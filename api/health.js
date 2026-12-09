@@ -6,7 +6,6 @@ const VERIFIED_MODELS = [
   "nvidia/nemotron-3.5-bolt-e4b",
   "poolside/laguna-xs-2.1",
   "nvidia/ising-calibration-1.5-31b",
-  "nvidia/riva-translate-4b-instruct-v2",
   "meta/llama-guard-4-12b",
   "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
 ];

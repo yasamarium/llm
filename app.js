@@ -257,15 +257,6 @@
       symClass: "sym-math",
       svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3.6" y1="9" x2="20.4" y2="9"/><line x1="3.6" y1="15" x2="20.4" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
     },
-    "nvidia/riva-translate-4b-instruct-v2": {
-      name: "Riva Translate 4B v2",
-      badge: "Multilingual",
-      title: "Riva Translate (Multilingual Neural Translation)",
-      placeholder: "Message Riva Translate...",
-      isExclusive: false,
-      symClass: "sym-phi",
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>`,
-    },
     "meta/llama-guard-4-12b": {
       name: "Llama Guard 4 12B",
       badge: "Moderation",

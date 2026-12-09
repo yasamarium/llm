@@ -14,7 +14,6 @@ const VERIFIED_MODELS = [
   { id: "nvidia/nemotron-3.5-bolt-e4b", name: "Nemotron 3.5 Bolt e4b", tag: "Ultra Fast", provider: "nvidia" },
   { id: "poolside/laguna-xs-2.1", name: "Laguna XS 2.1", tag: "Intelligence", provider: "poolside" },
   { id: "nvidia/ising-calibration-1.5-31b", name: "Ising Calibration 1.5 31B", tag: "Quantum", provider: "nvidia" },
-  { id: "nvidia/riva-translate-4b-instruct-v2", name: "Riva Translate 4B v2", tag: "Multilingual", provider: "nvidia" },
   { id: "meta/llama-guard-4-12b", name: "Llama Guard 4 12B", tag: "Moderation", provider: "meta" },
   { id: "nvidia/llama-3.1-nemotron-safety-guard-8b-v3", name: "Nemotron Safety Guard 8B v3", tag: "Security", provider: "nvidia" },
 ];
@@ -30,7 +29,6 @@ function resolveModel(raw) {
   if (m.includes("bolt") || m.includes("fast")) return "nvidia/nemotron-3.5-bolt-e4b";
   if (m.includes("laguna") || m.includes("poolside") || m.includes("code") || m.includes("coder")) return "poolside/laguna-xs-2.1";
   if (m.includes("ising") || m.includes("quantum") || m.includes("science")) return "nvidia/ising-calibration-1.5-31b";
-  if (m.includes("riva") || m.includes("translate")) return "nvidia/riva-translate-4b-instruct-v2";
   if (m.includes("llama-guard") || m.includes("guard-4")) return "meta/llama-guard-4-12b";
   if (m.includes("safety") || m.includes("guard")) return "nvidia/llama-3.1-nemotron-safety-guard-8b-v3";
 
