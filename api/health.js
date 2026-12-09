@@ -10,11 +10,7 @@ const VERIFIED_MODELS = [
   "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
   "openai/gpt-oss-120b",
   "openai/gpt-oss-20b",
-  "openai/gpt-oss-safeguard-20b",
   "qwen/qwen3.8-27b",
-  "allam-2-7b",
-  "meta-llama/llama-prompt-guard-2-86m",
-  "meta-llama/llama-prompt-guard-2-22m",
 ];
 
 const TG_API_ID   = parseInt(process.env.TELEGRAM_API_ID) || 38648695;

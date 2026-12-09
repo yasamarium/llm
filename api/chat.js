@@ -28,11 +28,7 @@ const VERIFIED_MODELS = [
   // Groq Ultra-Fast Cloud API
   { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", tag: "Groq 120B", provider: "groq" },
   { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", tag: "Groq Fast", provider: "groq" },
-  { id: "openai/gpt-oss-safeguard-20b", name: "Safety GPT OSS 20B", tag: "Groq Guard", provider: "groq" },
   { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", tag: "Groq Vision", provider: "groq" },
-  { id: "allam-2-7b", name: "ALLaM 2 7B", tag: "Groq Bilingual", provider: "groq" },
-  { id: "meta-llama/llama-prompt-guard-2-86m", name: "Prompt Guard 2 86M", tag: "Groq Safety", provider: "groq" },
-  { id: "meta-llama/llama-prompt-guard-2-22m", name: "Llama Prompt Guard 2 22M", tag: "Groq Micro", provider: "groq" },
 ];
 
 const VALID_MODEL_IDS = VERIFIED_MODELS.map((m) => m.id);
@@ -49,12 +45,8 @@ function resolveModel(raw) {
   if (m.includes("llama-guard") || m.includes("guard-4")) return "meta/llama-guard-4-12b";
   if (m.includes("safety-guard") || m.includes("nemotron-safety")) return "nvidia/llama-3.1-nemotron-safety-guard-8b-v3";
   if (m.includes("gpt-oss-120b")) return "openai/gpt-oss-120b";
-  if (m.includes("safeguard-20b")) return "openai/gpt-oss-safeguard-20b";
   if (m.includes("gpt-oss-20b")) return "openai/gpt-oss-20b";
   if (m.includes("qwen3.8") || m.includes("qwen/qwen3.8")) return "qwen/qwen3.8-27b";
-  if (m.includes("allam")) return "allam-2-7b";
-  if (m.includes("prompt-guard-2-86m") || m.includes("86m")) return "meta-llama/llama-prompt-guard-2-86m";
-  if (m.includes("prompt-guard-2-22m") || m.includes("22m")) return "meta-llama/llama-prompt-guard-2-22m";
 
   return DEFAULT_MODEL;
 }
@@ -196,13 +188,7 @@ export default async function handler(req, res) {
     let payloadMessages = effectiveMessages.slice(-24);
     let cappedMaxTokens = Number(max_tokens) || 2048;
 
-    // Groq Prompt Guard 2 models only accept a single user message and max 512 context
-    if (targetModel.includes("llama-prompt-guard")) {
-      payloadMessages = [{ role: "user", content: typeof lastUserMsg === "string" ? lastUserMsg : JSON.stringify(lastUserMsg) }];
-      cappedMaxTokens = Math.min(cappedMaxTokens, 64);
-    } else if (targetModel === "allam-2-7b") {
-      cappedMaxTokens = Math.min(cappedMaxTokens, 4096);
-    } else if (isGroq) {
+    if (isGroq) {
       cappedMaxTokens = Math.min(Math.max(cappedMaxTokens, 2048), 8192);
     }
 

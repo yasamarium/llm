@@ -55,7 +55,6 @@
 
   // Custom System Prompt Modal Elements
   const systemPromptBtn = document.getElementById("systemPromptBtn");
-  const systemPromptBtnLabel = document.getElementById("systemPromptBtnLabel");
   const systemPromptActiveDot = document.getElementById("systemPromptActiveDot");
   const systemPromptModal = document.getElementById("systemPromptModal");
   const closeSystemPromptBtn = document.getElementById("closeSystemPromptBtn");
@@ -308,15 +307,6 @@
       symClass: "sym-fast",
       svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
     },
-    "openai/gpt-oss-safeguard-20b": {
-      name: "Safety GPT OSS 20B",
-      badge: "Groq Guard",
-      title: "Safety GPT OSS 20B (Groq Policy Reasoning)",
-      placeholder: "Message Safety GPT OSS 20B...",
-      isExclusive: false,
-      symClass: "sym-llama3b",
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-    },
     "qwen/qwen3.8-27b": {
       name: "Qwen 3.8 27B",
       badge: "Groq Vision",
@@ -325,33 +315,6 @@
       isExclusive: false,
       symClass: "sym-coder",
       svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>`,
-    },
-    "allam-2-7b": {
-      name: "ALLaM 2 7B",
-      badge: "Groq Bilingual",
-      title: "ALLaM 2 7B (Arabic & English)",
-      placeholder: "Message ALLaM 2 7B...",
-      isExclusive: false,
-      symClass: "sym-phi",
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>`,
-    },
-    "meta-llama/llama-prompt-guard-2-86m": {
-      name: "Prompt Guard 2 86M",
-      badge: "Groq 86M",
-      title: "Prompt Guard 2 86M (Injection Classifier)",
-      placeholder: "Enter prompt text to score injection risk...",
-      isExclusive: false,
-      symClass: "sym-smol",
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
-    },
-    "meta-llama/llama-prompt-guard-2-22m": {
-      name: "Llama Prompt Guard 2 22M",
-      badge: "Groq 22M",
-      title: "Llama Prompt Guard 2 22M (Micro Guard)",
-      placeholder: "Enter prompt text to score safety risk...",
-      isExclusive: false,
-      symClass: "sym-smol",
-      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
     },
     "image": {
       name: "Image Generator",
@@ -533,11 +496,11 @@
   // ---------------------------------------------------------------------------
   function syncSystemPromptUI() {
     const hasCustom = Boolean(customSystemPrompt && customSystemPrompt.trim().length > 0);
-    if (systemPromptBtn) systemPromptBtn.classList.toggle("active", hasCustom);
-    if (systemPromptActiveDot) systemPromptActiveDot.classList.toggle("hidden", !hasCustom);
-    if (systemPromptBtnLabel) {
-      systemPromptBtnLabel.textContent = hasCustom ? "System Prompt • Active" : "System Prompt";
+    if (systemPromptBtn) {
+      systemPromptBtn.classList.toggle("active", hasCustom);
+      systemPromptBtn.title = hasCustom ? "Custom System Prompt (Active)" : "Custom System Prompt";
     }
+    if (systemPromptActiveDot) systemPromptActiveDot.classList.toggle("hidden", !hasCustom);
   }
 
   function openSystemPromptModal() {
