@@ -9,9 +9,7 @@ const PROVIDERS = [
   { id: "ascloud", name: "AS Cloud", domain: "asllm.vercel.app/s/", customAlias: true, badge: "Own Domain" },
   { id: "spoo", name: "spoo.me", domain: "spoo.me/", customAlias: true, badge: "Custom Alias" },
   { id: "zip1", name: "zip1.io", domain: "zip1.io/", customAlias: true, badge: "Custom Alias" },
-  { id: "tinyurl", name: "TinyURL", domain: "tinyurl.com/", customAlias: false, badge: "Auto Hash" },
   { id: "isgd", name: "is.gd", domain: "is.gd/", customAlias: true, badge: "Custom Alias" },
-  { id: "vgd", name: "v.gd", domain: "v.gd/", customAlias: true, badge: "Custom Alias" },
 ];
 
 function normalizeTargetUrl(raw) {
@@ -77,26 +75,10 @@ async function shortenExternal(provider, targetUrl, customAlias) {
     };
   }
 
-  if (provider === "tinyurl") {
-    const r = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(targetUrl)}`, {
-      headers,
-      signal: AbortSignal.timeout(10000),
-    });
-    const text = (await r.text()).trim();
-    if (!r.ok || !/^https?:\/\//i.test(text)) {
-      throw new Error(text || `TinyURL failed (HTTP ${r.status})`);
-    }
-    return {
-      shortUrl: text,
-      slug: text.split("/").pop() || "",
-    };
-  }
-
-  if (provider === "isgd" || provider === "vgd") {
-    const base = provider === "isgd" ? "https://is.gd/create.php" : "https://v.gd/create.php";
+  if (provider === "isgd") {
     const qs = new URLSearchParams({ format: "json", url: targetUrl });
     if (customAlias) qs.set("shorturl", customAlias);
-    const r = await fetch(`${base}?${qs.toString()}`, {
+    const r = await fetch(`https://is.gd/create.php?${qs.toString()}`, {
       headers,
       signal: AbortSignal.timeout(8000),
     });
@@ -104,7 +86,7 @@ async function shortenExternal(provider, targetUrl, customAlias) {
     let data = {};
     try { data = JSON.parse(text); } catch {}
     if (!r.ok || !data.shorturl) {
-      throw new Error(data.errormessage || `${provider === "isgd" ? "is.gd" : "v.gd"} failed (HTTP ${r.status})`);
+      throw new Error(data.errormessage || `is.gd failed (HTTP ${r.status})`);
     }
     return {
       shortUrl: data.shorturl,
@@ -187,7 +169,7 @@ export default async function handler(req, res) {
         targetUrl,
         shortUrl: extResult.shortUrl,
         redirectUrl: extResult.shortUrl,
-        customApplied: provider !== "tinyurl" && Boolean(extAlias),
+        customApplied: Boolean(extAlias),
       });
     } catch (err) {
       const code = err.statusCode || 500;
