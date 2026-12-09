@@ -199,9 +199,7 @@
       font-weight: 800;
       letter-spacing: -1px;
       line-height: 1.15;
-      background: linear-gradient(135deg, #ffffff 40%, #fda4af 80%, #f43f5e 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #ffffff;
     }
     .hero-subtitle {
       font-size: 15px;
@@ -216,33 +214,30 @@
       border: 1px solid var(--border-subtle);
       border-radius: 22px;
       padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(244, 63, 94, 0.08);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
       display: flex;
       flex-direction: column;
       gap: 18px;
       transition: border-color 0.2s;
     }
     .console-card:focus-within {
-      border-color: rgba(244, 63, 94, 0.45);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 40px rgba(244, 63, 94, 0.2);
+      border-color: rgba(255, 255, 255, 0.35);
     }
 
     .input-wrapper {
       position: relative;
       display: flex;
       align-items: center;
-      background: rgba(11, 14, 22, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
-      padding: 6px 8px 6px 16px;
-      gap: 10px;
-      transition: all 0.2s ease;
+      padding: 6px 8px 6px 14px;
+      gap: 8px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .input-wrapper:focus-within {
-      border-color: var(--accent-rose);
-      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.2);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
     }
     .input-icon {
       color: #94a3b8;
@@ -300,24 +295,30 @@
     .submit-btn {
       width: 100%;
       padding: 14px 20px;
-      border-radius: 14px;
+      border-radius: 999px;
       font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.2px;
-      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 8px 25px rgba(244, 63, 94, 0.35);
+      background: #ffffff;
+      color: #000000;
+      border: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     }
     .submit-btn:hover {
-      transform: translateY(-1.5px);
-      box-shadow: 0 12px 30px rgba(244, 63, 94, 0.5);
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+    @media (max-width: 640px) {
+      .console-card { padding: 18px 14px; border-radius: 18px; }
+      .input-wrapper { padding: 6px 6px 6px 12px; gap: 6px; min-height: 50px; }
+      .action-btn { padding: 8px 10px; font-size: 12px; }
+      .media-card { padding: 14px; border-radius: 16px; }
+      .media-card-grid { grid-template-columns: 1fr; gap: 14px; }
     }
     .submit-btn:active {
       transform: translateY(0);

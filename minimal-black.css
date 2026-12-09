@@ -41,16 +41,18 @@ a, button, input, select, textarea, [role="button"] {
 
 /* Phone Layout & 60fps Compositor Optimization */
 @media (max-width: 768px) {
-  /* Lighten heavy Gaussian blurs on mobile GPUs to lock 60fps while scrolling */
   .ios-navbar,
   .top-nav,
   .msg-navbar,
   .glass-nav,
+  .navbar,
+  .nav-bar,
   .apps-dropdown-panel,
   .user-profile-dropdown,
   .ios-model-popover,
   .sys-prompt-card,
-  .auth-modal-card {
+  .auth-gate-card,
+  .modal-card-custom {
     backdrop-filter: blur(14px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
   }
@@ -70,65 +72,137 @@ a, button, input, select, textarea, [role="button"] {
   input[type="tel"],
   textarea,
   select {
-    font-size: 16px;
+    font-size: 16px !important;
   }
 
-  /* Compact header bar on phones */
+  /* Clean, spacious phone navbar (move redundant shortcuts into Apps hub) */
   .ios-navbar {
-    padding: env(safe-area-inset-top, 0px) 10px 0 10px !important;
-    gap: 6px !important;
+    padding: env(safe-area-inset-top, 0px) 12px 0 12px !important;
+    height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+    gap: 8px !important;
   }
 
-  .ios-navbar .nav-left {
-    gap: 6px !important;
-    min-width: 0;
-  }
-
-  .ios-navbar .apps-nav-btn {
-    padding: 6px 9px !important;
-    font-size: 12px !important;
-    min-height: 36px;
-  }
-
-  .ios-navbar .brand-title {
-    font-size: 14px !important;
-    white-space: nowrap;
-  }
-
+  .ios-navbar #musicNavBtn,
+  .ios-navbar #updatesNavBtn,
+  .ios-navbar #voxelGameBtn,
   .ios-navbar .status-indicator {
     display: none !important;
   }
 
+  .ios-navbar .nav-left {
+    gap: 8px !important;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ios-navbar .apps-nav-btn {
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    min-height: 38px;
+    border-radius: 11px !important;
+  }
+
+  .ios-navbar .brand-title {
+    font-size: 15px !important;
+    white-space: nowrap;
+  }
+
   .ios-navbar .nav-actions {
-    gap: 5px !important;
+    gap: 8px !important;
     flex-shrink: 0;
   }
 
   .ios-navbar .ios-circle-btn {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px;
-    min-height: 34px;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px;
+    min-height: 38px;
   }
 
   .ios-navbar .user-profile-nav-btn {
-    padding: 3px 8px 3px 4px !important;
-    min-height: 34px;
+    padding: 4px 10px 4px 5px !important;
+    min-height: 38px;
   }
 
   .ios-navbar .user-name-text {
-    max-width: 62px !important;
-    font-size: 11px !important;
+    max-width: 72px !important;
+    font-size: 12px !important;
   }
 
-  /* Comfortable thumb-friendly composer dock */
+  /* Full-width phone popovers so menus never clip off-screen */
+  .apps-dropdown-panel,
+  .user-profile-dropdown {
+    position: fixed !important;
+    top: calc(60px + env(safe-area-inset-top, 0px)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 76dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 20px !important;
+  }
+
+  .apps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .app-item,
+  .user-dropdown-item {
+    min-height: 46px;
+    padding: 10px 12px !important;
+  }
+
+  /* Thumb-friendly chat viewport & bottom composer */
+  .ios-chat-viewport {
+    padding: calc(66px + env(safe-area-inset-top, 0px)) 12px calc(138px + env(safe-area-inset-bottom, 0px)) 12px !important;
+  }
+
+  .ios-bubble {
+    max-width: 90% !important;
+    padding: 11px 15px !important;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+  }
+
+  .suggestion-chip {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 12px 15px !important;
+    font-size: 13.5px !important;
+  }
+
   .composer-top-bar {
-    padding: 2px 4px 6px !important;
+    padding: 4px 4px 8px !important;
+    gap: 8px !important;
+  }
+
+  .model-picker-trigger {
+    min-height: 36px;
+    padding: 6px 12px !important;
   }
 
   .sys-prompt-trigger {
-    width: 32px !important;
-    height: 32px !important;
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .input-capsule {
+    min-height: 48px !important;
+    padding: 6px 7px 6px 12px !important;
+    border-radius: 26px !important;
+    gap: 8px !important;
+  }
+
+  .attach-capsule-btn,
+  .send-capsule-btn,
+  .stop-capsule-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px;
   }
 
   /* Full-width bottom-sheet feel for modals on phone */
@@ -140,19 +214,48 @@ a, button, input, select, textarea, [role="button"] {
   .ios-model-popover {
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 78dvh !important;
-    border-radius: 22px 22px 0 0 !important;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 82dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  .sys-prompt-card {
-    margin: 0 10px;
-    border-radius: 22px !important;
-    max-height: 86dvh;
-    overflow-y: auto;
+  .popover-item {
+    min-height: 52px;
+    padding: 11px 14px !important;
   }
 
-  /* Responsive grid stacking on standalone service pages */
+  .modal-backdrop-custom,
+  .auth-gate-overlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .modal-card-custom,
+  .auth-gate-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 88dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .auth-submit-btn,
+  .sys-prompt-save-btn,
+  .sys-prompt-reset-btn,
+  .auth-seg-tab,
+  .auth-email-btn,
+  .auth-telegram-btn,
+  .auth-wa-btn,
+  .support-submit-btn,
+  .run-btn,
+  .submit-btn {
+    min-height: 46px !important;
+    font-size: 14.5px !important;
+  }
+
+  /* Responsive spacing for standalone tools & pages */
   .container,
   .main-container,
   .page-container,
@@ -161,12 +264,24 @@ a, button, input, select, textarea, [role="button"] {
     padding-left: 14px !important;
     padding-right: 14px !important;
   }
-}
 
-@media (max-width: 400px) {
-  .ios-navbar .brand-title,
-  #navSupportBtn {
-    display: none !important;
+  .navbar,
+  .nav-bar,
+  .top-nav,
+  .services-navbar {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  .nav-links {
+    gap: 4px !important;
+  }
+
+  .nav-links .nav-btn,
+  .nav-link-btn {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    min-height: 36px;
   }
 }
 
