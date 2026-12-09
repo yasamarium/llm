@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>URL Shortener • AS Cloud Multi-Domain Link Studio</title>
+  <meta name="description" content="Shorten any URL across your own AS Cloud domain or spoo.me, zip1.io, TinyURL, is.gd, and v.gd with custom alias and instant QR support.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22black%22 stroke=%22white%22 stroke-width=%228%22/><path d=%22M35 50h30M50 35v30%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --danger: #ff453a;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Nav */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 10px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.2px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Apps Hub Dropdown */
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 20px);
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
+      animation: modalSpring 0.2s var(--ease) forwards;
+    }
+    @keyframes modalSpring { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .apps-panel-badge { font-size: 10px; font-family: var(--mono); background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .app-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 12px; text-decoration: none; color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: transform 0.18s var(--ease), background 0.18s ease, border-color 0.18s ease;
+      min-width: 0; overflow: hidden;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+    .app-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+    .app-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-btn {
+      padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      text-decoration: none; color: var(--text);
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      transition: background 0.16s ease; white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Main Container */
+    .container {
+      width: 100%; max-width: 780px; margin: 0 auto;
+      padding: 36px 20px 80px;
+      display: flex; flex-direction: column; gap: 22px;
+      flex: 1;
+    }
+
+    .hero { display: flex; flex-direction: column; gap: 10px; text-align: center; align-items: center; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+      color: #e4e4e7;
+    }
+    .hero-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .hero-title { font-size: 32px; font-weight: 800; letter-spacing: -0.9px; color: #ffffff; line-height: 1.15; }
+    .hero-sub { font-size: 14.5px; color: var(--muted); max-width: 560px; line-height: 1.55; }
+
+    /* Main Console Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .field-label {
+      font-size: 12px; font-weight: 600; color: #d4d4d8;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .field-hint { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .url-input-box {
+      display: flex; align-items: center; gap: 8px;
+      background: #000000; border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px; padding: 6px 8px 6px 14px; min-height: 52px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .url-input-box:focus-within {
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+    }
+    .url-input-box input {
+      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+      color: #ffffff; font-size: 15px; font-family: var(--font);
+    }
+    .url-input-box input::placeholder { color: #52525b; }
+    .mini-btn {
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f5f5f7; cursor: pointer; flex-shrink: 0; transition: background 0.15s ease;
+      font-family: inherit;
+    }
+    .mini-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Provider / Domain Selector Grid */
+    .domain-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .domain-card {
+      background: #000000; border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; text-align: left;
+      cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+      color: var(--text); font-family: inherit;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s var(--ease);
+    }
+    .domain-card:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+    .domain-card.active {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: #ffffff;
+    }
+    .domain-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .domain-name { font-size: 13.5px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .domain-badge {
+      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); color: #e4e4e7;
+      border: 1px solid rgba(255, 255, 255, 0.16); flex-shrink: 0;
+    }
+    .domain-card.active .domain-badge { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .domain-host { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Custom Alias Row */
+    .alias-box {
+      display: flex; align-items: center;
+      background: #000000; border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px; overflow: hidden; min-height: 48px;
+      transition: border-color 0.18s ease;
+    }
+    .alias-box:focus-within { border-color: rgba(255, 255, 255, 0.5); }
+    .alias-box.disabled { opacity: 0.5; pointer-events: none; }
+    .alias-prefix {
+      padding: 0 12px; font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+      background: rgba(255, 255, 255, 0.04); border-right: 1px solid var(--border);
+      align-self: stretch; display: flex; align-items: center; flex-shrink: 0;
+      max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .alias-box input {
+      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+      color: #ffffff; font-family: var(--mono); font-size: 14px; padding: 0 12px;
+    }
+    .alias-box input::placeholder { color: #52525b; font-family: var(--font); }
+
+    .submit-btn {
+      width: 100%; min-height: 48px; border-radius: 999px; border: none;
+      background: #ffffff; color: #000000;
+      font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.18s var(--ease), opacity 0.18s ease;
+    }
+    .submit-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    /* Error Alert */
+    .error-banner {
+      display: none; padding: 12px 14px; border-radius: 12px;
+      background: rgba(255, 69, 58, 0.12); border: 1px solid rgba(255, 69, 58, 0.35);
+      color: #ff6961; font-size: 13px; line-height: 1.45;
+    }
+
+    /* Result Card */
+    .result-card {
+      display: none; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 20px; padding: 20px; gap: 16px; flex-direction: column;
+      animation: fadeUp 0.22s var(--ease) forwards;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .result-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .result-meta-badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+      color: var(--success); background: rgba(48, 209, 88, 0.12); border: 1px solid rgba(48, 209, 88, 0.3);
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .result-body { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .result-link-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .result-short-url {
+      font-family: var(--mono); font-size: 17px; font-weight: 700; color: #ffffff;
+      text-decoration: none; word-break: break-all;
+    }
+    .result-short-url:hover { text-decoration: underline; }
+    .result-dest-url { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .pill-cta {
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      background: #ffffff; color: #000000; border: none; cursor: pointer; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .pill-secondary {
+      padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.08); color: #f5f5f7; border: 1px solid var(--border);
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .qr-box {
+      width: 96px; height: 96px; background: #ffffff; padding: 6px;
+      border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .qr-box img, .qr-box canvas { width: 100%; height: 100%; display: block; }
+
+    /* Recent History */
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #000000; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .history-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .history-short { font-family: var(--mono); font-size: 13px; font-weight: 600; color: #ffffff; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-orig { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    @media (max-width: 640px) {
+      .container { padding: 22px 14px 64px; gap: 16px; }
+      .hero-title { font-size: 24px; }
+      .card { padding: 16px 14px; border-radius: 18px; gap: 14px; }
+      .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .alias-prefix { max-width: 46%; font-size: 11.5px; padding: 0 9px; }
+      .result-body { flex-direction: column; align-items: flex-start; }
+      .qr-box { width: 88px; height: 88px; }
+      .history-item { flex-direction: column; align-items: flex-start; }
+      .history-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+  <link rel="stylesheet" href="minimal-black.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsMenuBtn" class="apps-nav-btn" onclick="toggleAppsMenu(event)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="3" y="3" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="9.75" y="3" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="16.5" y="3" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="3" y="9.75" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="3" y="16.5" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1.2"/>
+            <rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1.2"/>
+          </svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Ecosystem</span>
+            <span class="apps-panel-badge">10 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">AI Intelligence</div>
+                <div class="app-desc">Conversational LLM</div>
+              </div>
+            </a>
+
+            <a href="/shorten" class="app-item active">
+              <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">URL Shortener</div>
+                <div class="app-desc">Multi-Domain &amp; Custom Links</div>
+              </div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">API Services</div>
+                <div class="app-desc">High-Speed AI Endpoints</div>
+              </div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Live Messages</div>
+                <div class="app-desc">Direct &amp; Global Lounge</div>
+              </div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Audio Studio</div>
+                <div class="app-desc">Stream &amp; Lossless MP3</div>
+              </div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Media Downloader</div>
+                <div class="app-desc">Instagram HD &amp; Audio</div>
+              </div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20"/><path d="M5 20l5-14 4 14"/><path d="M7.5 13h5"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Telecom Relay</div>
+                <div class="app-desc">Virtual Numbers &amp; OTP</div>
+              </div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Code Studio</div>
+                <div class="app-desc">HTML/CSS/JS Sandbox</div>
+              </div>
+            </a>
+
+            <a href="/game" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Voxel Arena</div>
+                <div class="app-desc">3D Arcade Game</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </div>
+        <span>AS Shortener</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero">
+      <div class="hero-pill">
+        <span class="hero-dot"></span>
+        <span>Multi-Domain Link Shortener</span>
+      </div>
+      <h1 class="hero-title">Shorten &amp; Customize Any Link</h1>
+      <p class="hero-sub">Paste your URL, pick our own AS Cloud domain or an external shortener domain, and set a custom alias where supported.</p>
+    </header>
+
+    <section class="card">
+      <form id="shortenForm" onsubmit="handleShorten(event)" style="display:flex; flex-direction:column; gap:18px;">
+        <div>
+          <div class="field-label" style="margin-bottom:8px;">
+            <span>Destination URL</span>
+            <span class="field-hint">https:// required or auto-added</span>
+          </div>
+          <div class="url-input-box">
+            <input type="url" id="destUrlInput" placeholder="https://example.com/your-very-long-link" autocomplete="off" required>
+            <button type="button" class="mini-btn" onclick="pasteFromClipboard()">Paste</button>
+            <button type="button" class="mini-btn" onclick="clearUrlInput()">Clear</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:8px;">
+            <span>Choose Shortener Domain</span>
+            <span class="field-hint" id="providerHint">Own Domain • Custom URL enabled</span>
+          </div>
+          <div class="domain-grid" id="domainGrid">
+            <button type="button" class="domain-card active" data-provider="ascloud" data-prefix="" data-custom="1" data-note="Own Domain • Custom URL enabled">
+              <div class="domain-top">
+                <span class="domain-name">AS Cloud</span>
+                <span class="domain-badge">Custom</span>
+              </div>
+              <span class="domain-host" id="ownDomainHost">asllm.vercel.app/s/</span>
+            </button>
+
+            <button type="button" class="domain-card" data-provider="spoo" data-prefix="spoo.me/" data-custom="1" data-note="spoo.me • Custom Alias supported">
+              <div class="domain-top">
+                <span class="domain-name">spoo.me</span>
+                <span class="domain-badge">Custom</span>
+              </div>
+              <span class="domain-host">spoo.me/</span>
+            </button>
+
+            <button type="button" class="domain-card" data-provider="zip1" data-prefix="zip1.io/" data-custom="1" data-note="zip1.io • Custom Alias supported">
+              <div class="domain-top">
+                <span class="domain-name">zip1.io</span>
+                <span class="domain-badge">Custom</span>
+              </div>
+              <span class="domain-host">zip1.io/</span>
+            </button>
+
+            <button type="button" class="domain-card" data-provider="tinyurl" data-prefix="tinyurl.com/" data-custom="0" data-note="TinyURL • Auto-generated hash only">
+              <div class="domain-top">
+                <span class="domain-name">TinyURL</span>
+                <span class="domain-badge">Auto</span>
+              </div>
+              <span class="domain-host">tinyurl.com/</span>
+            </button>
+
+            <button type="button" class="domain-card" data-provider="isgd" data-prefix="is.gd/" data-custom="1" data-note="is.gd • Custom Alias supported">
+              <div class="domain-top">
+                <span class="domain-name">is.gd</span>
+                <span class="domain-badge">Custom</span>
+              </div>
+              <span class="domain-host">is.gd/</span>
+            </button>
+
+            <button type="button" class="domain-card" data-provider="vgd" data-prefix="v.gd/" data-custom="1" data-note="v.gd • Custom Alias supported">
+              <div class="domain-top">
+                <span class="domain-name">v.gd</span>
+                <span class="domain-badge">Custom</span>
+              </div>
+              <span class="domain-host">v.gd/</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:8px;">
+            <span>Custom URL Alias</span>
+            <span class="field-hint" id="aliasStatusText">Optional (letters, numbers, - or _)</span>
+          </div>
+          <div class="alias-box" id="aliasBox">
+            <span class="alias-prefix" id="aliasPrefix">asllm.vercel.app/s/</span>
+            <input type="text" id="customAliasInput" placeholder="my-custom-name (or leave blank)" maxlength="48" autocomplete="off">
+          </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner"></div>
+
+        <button type="submit" id="shortenSubmitBtn" class="submit-btn">
+          <span>Shorten Link</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="resultCard" class="result-card">
+      <div class="result-top">
+        <span class="result-meta-badge">Link Ready</span>
+        <span class="field-hint" id="resultProviderLabel">AS Cloud</span>
+      </div>
+      <div class="result-body">
+        <div class="result-link-wrap">
+          <a id="resultShortUrl" class="result-short-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <div id="resultDestUrl" class="result-dest-url"></div>
+          <div class="result-actions">
+            <button type="button" id="copyResultBtn" class="pill-cta" onclick="copyShortResult()">Copy Link</button>
+            <a id="openResultBtn" class="pill-secondary" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
+          </div>
+        </div>
+        <div id="qrBox" class="qr-box"></div>
+      </div>
+    </section>
+
+    <section class="card" id="historyCard" style="display:none;">
+      <div class="field-label">
+        <span>Recent Shortened Links</span>
+        <button type="button" class="mini-btn" onclick="clearHistory()">Clear All</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const ownHostPrefix = (window.location.host || "asllm.vercel.app") + "/s/";
+    document.getElementById("ownDomainHost").textContent = ownHostPrefix;
+    document.getElementById("aliasPrefix").textContent = ownHostPrefix;
+    document.querySelector('[data-provider="ascloud"]').setAttribute("data-prefix", ownHostPrefix);
+
+    let selectedProvider = "ascloud";
+    let customSupported = true;
+    let lastShortUrl = "";
+
+    function toggleAppsMenu(e) {
+      e.stopPropagation();
+      const btn = document.getElementById("appsMenuBtn");
+      const menu = document.getElementById("appsDropdownMenu");
+      const isOpen = menu.style.display === "flex";
+      menu.style.display = isOpen ? "none" : "flex";
+      btn.classList.toggle("open", !isOpen);
+    }
+    document.addEventListener("click", (e) => {
+      const wrap = document.querySelector(".apps-nav-wrapper");
+      const menu = document.getElementById("appsDropdownMenu");
+      const btn = document.getElementById("appsMenuBtn");
+      if (wrap && !wrap.contains(e.target)) {
+        menu.style.display = "none";
+        btn.classList.remove("open");
+      }
+    });
+
+    document.querySelectorAll(".domain-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".domain-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedProvider = card.getAttribute("data-provider") || "ascloud";
+        customSupported = card.getAttribute("data-custom") === "1";
+        document.getElementById("aliasPrefix").textContent = card.getAttribute("data-prefix") || ownHostPrefix;
+        document.getElementById("providerHint").textContent = card.getAttribute("data-note") || "";
+
+        const aliasBox = document.getElementById("aliasBox");
+        const aliasInput = document.getElementById("customAliasInput");
+        const aliasStatus = document.getElementById("aliasStatusText");
+        if (customSupported) {
+          aliasBox.classList.remove("disabled");
+          aliasInput.disabled = false;
+          aliasInput.placeholder = "my-custom-name (or leave blank)";
+          aliasStatus.textContent = "Optional (letters, numbers, - or _)";
+        } else {
+          aliasBox.classList.add("disabled");
+          aliasInput.disabled = true;
+          aliasInput.value = "";
+          aliasInput.placeholder = "Auto-generated on this domain";
+          aliasStatus.textContent = "Not supported on this domain";
+        }
+      });
+    });
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) document.getElementById("destUrlInput").value = text.trim();
+      } catch {
+        document.getElementById("destUrlInput").focus();
+      }
+    }
+
+    function clearUrlInput() {
+      document.getElementById("destUrlInput").value = "";
+      document.getElementById("destUrlInput").focus();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function renderQr(url) {
+      const box = document.getElementById("qrBox");
+      box.innerHTML = "";
+      if (typeof QRCode === "function") {
+        new QRCode(box, { text: url, width: 84, height: 84, colorDark: "#000000", colorLight: "#ffffff" });
+      }
+    }
+
+    function loadHistory() {
+      try {
+        const items = JSON.parse(localStorage.getItem("as_short_links") || "[]");
+        const card = document.getElementById("historyCard");
+        const list = document.getElementById("historyList");
+        if (!Array.isArray(items) || items.length === 0) {
+          card.style.display = "none";
+          return;
+        }
+        card.style.display = "flex";
+        list.innerHTML = items.slice(0, 12).map((it, idx) => `
+          <div class="history-item">
+            <div class="history-meta">
+              <a class="history-short" href="${it.shortUrl}" target="_blank" rel="noopener noreferrer">${it.shortUrl}</a>
+              <div class="history-orig">${it.providerName || it.provider} &bull; ${it.targetUrl}</div>
+            </div>
+            <div class="history-actions">
+              <button type="button" class="mini-btn" onclick="copyText('${it.shortUrl.replace(/'/g, "\\'")}', this)">Copy</button>
+              <button type="button" class="mini-btn" onclick="removeHistory(${idx})">Remove</button>
+            </div>
+          </div>
+        `).join("");
+      } catch {}
+    }
+
+    function saveHistory(entry) {
+      try {
+        const items = JSON.parse(localStorage.getItem("as_short_links") || "[]");
+        const filtered = (Array.isArray(items) ? items : []).filter((x) => x.shortUrl !== entry.shortUrl);
+        filtered.unshift(entry);
+        localStorage.setItem("as_short_links", JSON.stringify(filtered.slice(0, 20)));
+        loadHistory();
+      } catch {}
+    }
+
+    function removeHistory(idx) {
+      try {
+        const items = JSON.parse(localStorage.getItem("as_short_links") || "[]");
+        items.splice(idx, 1);
+        localStorage.setItem("as_short_links", JSON.stringify(items));
+        loadHistory();
+      } catch {}
+    }
+
+    function clearHistory() {
+      localStorage.removeItem("as_short_links");
+      loadHistory();
+    }
+
+    async function copyText(str, btn) {
+      try {
+        await navigator.clipboard.writeText(str);
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        }
+      } catch {}
+    }
+
+    function copyShortResult() {
+      if (lastShortUrl) copyText(lastShortUrl, document.getElementById("copyResultBtn"));
+    }
+
+    async function handleShorten(e) {
+      e.preventDefault();
+      showError("");
+      let rawUrl = (document.getElementById("destUrlInput").value || "").trim();
+      if (!rawUrl) return showError("Please enter a destination URL.");
+      if (!/^https?:\/\//i.test(rawUrl)) rawUrl = "https://" + rawUrl;
+
+      const customAlias = customSupported ? (document.getElementById("customAliasInput").value || "").trim() : "";
+      const btn = document.getElementById("shortenSubmitBtn");
+      btn.disabled = true;
+      btn.innerHTML = "<span>Shortening...</span>";
+
+      try {
+        const res = await fetch("/api/s", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: rawUrl,
+            provider: selectedProvider,
+            alias: customAlias,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Could not create short URL.");
+        }
+
+        lastShortUrl = data.shortUrl.startsWith("/") ? (window.location.origin + data.shortUrl) : data.shortUrl;
+        const activeName = document.querySelector(`.domain-card[data-provider="${selectedProvider}"] .domain-name`)?.textContent || selectedProvider;
+
+        document.getElementById("resultProviderLabel").textContent = activeName;
+        const linkEl = document.getElementById("resultShortUrl");
+        linkEl.href = lastShortUrl;
+        linkEl.textContent = lastShortUrl;
+        document.getElementById("resultDestUrl").textContent = "Destination: " + data.targetUrl;
+        document.getElementById("openResultBtn").href = lastShortUrl;
+        document.getElementById("resultCard").style.display = "flex";
+        renderQr(lastShortUrl);
+
+        saveHistory({
+          shortUrl: lastShortUrl,
+          targetUrl: data.targetUrl,
+          provider: selectedProvider,
+          providerName: activeName,
+          ts: Date.now(),
+        });
+      } catch (err) {
+        showError(err.message || "Failed to shorten link.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>Shorten Link</span>";
+      }
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>
