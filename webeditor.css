@@ -5,22 +5,22 @@
 */
 
 :root {
-  --we-bg: #0a0a0c;
-  --we-surface-1: #121318;
-  --we-surface-2: #191b22;
-  --we-surface-3: #22252f;
-  --we-surface-code: #0b0c10;
+  --we-bg: #000000;
+  --we-surface-1: #0a0a0c;
+  --we-surface-2: #121215;
+  --we-surface-3: #1a1a1e;
+  --we-surface-code: #060608;
   --we-border: rgba(255, 255, 255, 0.08);
   --we-border-hover: rgba(255, 255, 255, 0.16);
-  --we-border-active: rgba(10, 132, 255, 0.6);
-  --we-text-main: #f3f4f6;
-  --we-text-muted: #9ca3af;
+  --we-border-active: rgba(255, 255, 255, 0.45);
+  --we-text-main: #f5f5f7;
+  --we-text-muted: #8e8e93;
   --we-text-dim: #6b7280;
-  --we-primary: #0a84ff;
-  --we-primary-hover: #0070e0;
-  --we-primary-glow: rgba(10, 132, 255, 0.25);
-  --we-accent: #6366f1;
-  --we-accent-glow: rgba(99, 102, 241, 0.25);
+  --we-primary: #ffffff;
+  --we-primary-hover: #e4e4e7;
+  --we-primary-glow: rgba(255, 255, 255, 0.15);
+  --we-accent: #d4d4d8;
+  --we-accent-glow: rgba(255, 255, 255, 0.12);
   --we-danger: #ef4444;
   --we-danger-glow: rgba(239, 68, 68, 0.25);
   --we-success: #10b981;
@@ -383,7 +383,8 @@ html, body {
 
 .we-btn-primary {
   background: var(--we-primary);
-  color: #fff;
+  color: #000000;
+  font-weight: 700;
   box-shadow: 0 1px 4px var(--we-primary-glow);
 }
 
@@ -826,6 +827,7 @@ html, body {
 
 .we-switch input:checked + .we-slider::before {
   transform: translateX(16px);
+  background-color: #000000;
 }
 
 .we-plugin-fields {
@@ -1133,11 +1135,10 @@ html, body {
   gap: 6px;
   padding: 3px 12px;
   background: var(--we-primary);
-  color: #fff;
+  color: #000000;
   border-radius: var(--we-radius-full);
   font-size: 11px;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.5);
+  font-weight: 700;
   border: none;
   cursor: pointer;
 }

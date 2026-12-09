@@ -8,16 +8,16 @@
   <style>
     :root {
       --bg: #000000;
-      --card-bg: rgba(18, 19, 25, 0.88);
+      --card-bg: #0a0a0c;
       --border: rgba(255, 255, 255, 0.1);
-      --border-accent: rgba(99, 102, 241, 0.35);
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --accent: #38bdf8;
+      --border-accent: rgba(255, 255, 255, 0.18);
+      --primary: #ffffff;
+      --primary-hover: #e4e4e7;
+      --accent: #f5f5f7;
       --green: #30d158;
       --amber: #fbbf24;
       --text: #f5f5f7;
-      --text-muted: #8e92a2;
+      --text-muted: #8e8e93;
       --font-code: "JetBrains Mono", Menlo, Consolas, monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
     }
@@ -49,14 +49,14 @@
     }
     .brand-logo {
       width: 32px; height: 32px; border-radius: 10px;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(168, 85, 247, 0.35) 100%);
-      border: 1px solid rgba(99, 102, 241, 0.5);
-      color: #a5b4fc; display: flex; align-items: center; justify-content: center;
+      background: #141417;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff; display: flex; align-items: center; justify-content: center;
     }
     .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
     .brand-pill {
       font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-      background: rgba(99, 102, 241, 0.18); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.35);
+      background: rgba(255, 255, 255, 0.08); color: #e4e4e7; border: 1px solid rgba(255, 255, 255, 0.16);
       text-transform: uppercase; letter-spacing: 0.5px;
     }
 
@@ -86,16 +86,16 @@
 
     /* Hero */
     .hero-banner {
-      background: linear-gradient(180deg, rgba(99, 102, 241, 0.12) 0%, rgba(0, 0, 0, 0) 100%);
-      border: 1px solid var(--border-accent);
-      border-radius: 24px; padding: 36px 30px;
-      display: flex; flex-direction: column; gap: 16px;
+      background: #08080a;
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 32px 26px;
+      display: flex; flex-direction: column; gap: 14px;
       position: relative; overflow: hidden;
     }
     .hero-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(99, 102, 241, 0.15); color: #a5b4fc;
-      border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08); color: #f5f5f7;
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px;
       padding: 4px 12px; font-size: 11px; font-weight: 700; width: fit-content;
       text-transform: uppercase; letter-spacing: 0.6px;
     }
@@ -142,19 +142,19 @@
     .card-icon {
       width: 32px; height: 32px; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(99, 102, 241, 0.18); color: #a5b4fc;
+      background: #141417; border: 1px solid rgba(255, 255, 255, 0.12); color: #ffffff;
     }
     .card-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
     .card-desc { font-size: 13px; color: var(--text-muted); }
 
     /* API Key Box */
     .key-display-box {
-      background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #000000; border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
       gap: 12px; flex-wrap: wrap;
     }
     .key-text {
-      font-family: var(--font-code); font-size: 14px; color: #a5b4fc; letter-spacing: 0.5px;
+      font-family: var(--font-code); font-size: 14px; color: #f5f5f7; letter-spacing: 0.5px;
       word-break: break-all;
     }
     .key-actions { display: flex; align-items: center; gap: 8px; }
@@ -193,7 +193,7 @@
       outline: none; transition: border-color 0.2s, background 0.2s;
     }
     .form-select:focus, .form-input:focus, .form-textarea:focus {
-      border-color: rgba(99, 102, 241, 0.6); background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08);
     }
     .form-textarea { resize: vertical; min-height: 80px; font-family: inherit; }
 
@@ -204,12 +204,12 @@
     .slider-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
 
     .run-btn {
-      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-      color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700;
+      background: #ffffff;
+      color: #000000; border: none; border-radius: 999px; padding: 12px; font-size: 14px; font-weight: 700;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.35); transition: all 0.2s; font-family: inherit;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease; font-family: inherit;
     }
-    .run-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .run-btn:hover { opacity: 0.9; transform: translateY(-1px); }
     .run-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     /* JSON Output Box */
@@ -249,7 +249,7 @@
       border-radius: 8px; cursor: pointer; transition: all 0.18s; font-family: inherit;
     }
     .code-tab-btn.active {
-      background: rgba(99, 102, 241, 0.2); color: #fff; border-color: rgba(99, 102, 241, 0.4);
+      background: #ffffff; color: #000000; border-color: #ffffff;
     }
     .code-snippet-box {
       background: #06070a; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px;
@@ -270,18 +270,18 @@
       transition: all 0.2s;
     }
     .model-card:hover {
-      border-color: rgba(99, 102, 241, 0.4); transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+      border-color: rgba(255, 255, 255, 0.25); transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
     }
     .model-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
     .model-name { font-size: 15px; font-weight: 700; color: #fff; }
     .model-badge {
       font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
-      background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(255, 255, 255, 0.1); color: #f5f5f7; border: 1px solid rgba(255, 255, 255, 0.18);
     }
     .model-id-code {
-      font-family: var(--font-code); font-size: 11px; color: #818cf8;
-      background: rgba(99, 102, 241, 0.08); padding: 4px 8px; border-radius: 6px; width: fit-content;
+      font-family: var(--font-code); font-size: 11px; color: #e4e4e7;
+      background: #141417; padding: 4px 8px; border-radius: 6px; width: fit-content; border: 1px solid rgba(255,255,255,0.08);
     }
     .model-specs {
       display: flex; gap: 12px; font-size: 11px; color: var(--text-muted); font-family: var(--font-code);
@@ -296,7 +296,17 @@
       animation: toastIn 0.2s ease-out;
     }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 640px) {
+      .top-nav { padding: 10px 14px; }
+      .nav-status { display: none; }
+      .container { padding: 18px 14px; gap: 18px; }
+      .hero-banner { padding: 22px 18px; border-radius: 18px; }
+      .hero-title { font-size: 24px; }
+      .glass-card { padding: 18px 14px; border-radius: 16px; }
+      .param-sliders-row, .models-grid { grid-template-columns: 1fr; }
+    }
   </style>
+  <link rel="stylesheet" href="minimal-black.css">
 </head>
 <body>
 
@@ -415,9 +425,9 @@
               <option value="nvidia/nemotron-3-ultra-550b-a55b">Nemotron 3 Ultra 550B (Flagship Reasoning &bull; 128k)</option>
               <option value="poolside/laguna-xs-2.1">Laguna XS 2.1 (Programming & Code Logic)</option>
               <option value="nvidia/ising-calibration-1.5-31b">Ising Quantum 31B (Mathematics & Science)</option>
-              <option value="openai/gpt-oss-120b">GPT OSS 120B (Groq &bull; Flagship Reasoning)</option>
-              <option value="openai/gpt-oss-20b">GPT OSS 20B (Groq &bull; Fast Reasoning)</option>
-              <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (Groq &bull; Multimodal & Reasoning)</option>
+              <option value="openai/gpt-oss-120b">GPT OSS 120B (ASCloud &bull; Flagship Reasoning)</option>
+              <option value="openai/gpt-oss-20b">GPT OSS 20B (ASCloud &bull; Fast Reasoning)</option>
+              <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (ASCloud &bull; Multimodal & Reasoning)</option>
             </select>
           </div>
 
@@ -571,12 +581,48 @@
         <div class="model-card">
           <div class="model-card-top">
             <span class="model-name">Ising Calibration 1.5 31B</span>
-            <span class="model-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border-color: rgba(168, 85, 247, 0.3);">Quantum & Math</span>
+            <span class="model-badge">Quantum & Math</span>
           </div>
           <div class="model-id-code">nvidia/ising-calibration-1.5-31b</div>
           <p class="card-desc">Specialized mathematical formulation, physical simulation calculations, and scientific synthesis.</p>
           <div class="model-specs">
             <span>280 tok/sec</span> &bull; <span>32k Context</span> &bull; <span>STEM</span>
+          </div>
+        </div>
+
+        <div class="model-card">
+          <div class="model-card-top">
+            <span class="model-name">GPT OSS 120B</span>
+            <span class="model-badge">ASCloud 120B</span>
+          </div>
+          <div class="model-id-code">openai/gpt-oss-120b</div>
+          <p class="card-desc">Open-weight 120B flagship reasoning, tool calling, and structured generation running on ASCloud.</p>
+          <div class="model-specs">
+            <span>Ultra-Fast</span> &bull; <span>131k Context</span> &bull; <span>ASCloud</span>
+          </div>
+        </div>
+
+        <div class="model-card">
+          <div class="model-card-top">
+            <span class="model-name">GPT OSS 20B</span>
+            <span class="model-badge">ASCloud Fast</span>
+          </div>
+          <div class="model-id-code">openai/gpt-oss-20b</div>
+          <p class="card-desc">High-speed 20B reasoning and JSON engine optimized for low-latency chat on ASCloud.</p>
+          <div class="model-specs">
+            <span>Sub-Second</span> &bull; <span>131k Context</span> &bull; <span>ASCloud</span>
+          </div>
+        </div>
+
+        <div class="model-card">
+          <div class="model-card-top">
+            <span class="model-name">Qwen 3.8 27B</span>
+            <span class="model-badge">ASCloud Vision</span>
+          </div>
+          <div class="model-id-code">qwen/qwen3.8-27b</div>
+          <p class="card-desc">Multimodal text and reasoning powerhouse running on ASCloud infrastructure.</p>
+          <div class="model-specs">
+            <span>High Speed</span> &bull; <span>131k Context</span> &bull; <span>ASCloud</span>
           </div>
         </div>
       </div>

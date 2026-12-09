@@ -3,35 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#040508">
+  <meta name="theme-color" content="#000000">
   <title>AS Audio Studio - Lossless Stream & Downloader</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%236366f1%22/><polygon points=%2240,30 70,50 40,70%22 fill=%22white%22/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23141417%22 stroke=%22white%22 stroke-width=%226%22/><polygon points=%2240,30 70,50 40,70%22 fill=%22white%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="minimal-black.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #040508;
-      --surface: #0a0c12;
-      --card: rgba(18, 20, 28, 0.75);
-      --card-hover: rgba(28, 31, 45, 0.9);
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --card: #0e0e11;
+      --card-hover: #16161a;
       --border: rgba(255, 255, 255, 0.08);
-      --border-accent: rgba(99, 102, 241, 0.4);
+      --border-accent: rgba(255, 255, 255, 0.24);
       --text: #f5f5f7;
-      --text-muted: #8e92a2;
-      --primary: #6366f1;
-      --primary-dark: #4f46e5;
-      --primary-glow: rgba(99, 102, 241, 0.35);
-      --accent: #2AABEE;
-      --accent-glow: rgba(42, 171, 238, 0.35);
+      --text-muted: #8e8e93;
+      --primary: #ffffff;
+      --primary-dark: #e4e4e7;
+      --primary-glow: rgba(255, 255, 255, 0.12);
+      --accent: #e4e4e7;
+      --accent-glow: rgba(255, 255, 255, 0.1);
       --success: #30d158;
       --danger: #ff453a;
       --gold: #ffd60a;
       --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: 'JetBrains Mono', monospace;
-      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     body {
@@ -47,28 +48,17 @@
       padding-bottom: 110px; /* space for bottom player bar */
     }
 
-    /* Ambient lighting mesh */
     body::before {
-      content: '';
-      position: fixed;
-      top: -160px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 900px;
-      height: 480px;
-      background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.15) 0%, rgba(42, 171, 238, 0.06) 45%, transparent 75%);
-      pointer-events: none;
-      z-index: 0;
-      filter: blur(50px);
+      display: none;
     }
 
     /* Navbar */
     .navbar {
       height: 60px;
       padding: 0 22px;
-      background: rgba(10, 12, 18, 0.85);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -98,12 +88,12 @@
     .nav-logo-icon {
       width: 32px;
       height: 32px;
-      background: linear-gradient(135deg, #6366f1 0%, #2AABEE 100%);
+      background: #141417;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 20px var(--primary-glow);
       flex-shrink: 0;
       transition: transform 0.2s var(--ease-spring);
     }
@@ -565,7 +555,8 @@
 
     .track-card.playing .track-idx {
       background: var(--primary);
-      color: #fff;
+      color: #000000;
+      font-weight: 700;
     }
 
     .track-info {
@@ -608,9 +599,9 @@
       font-family: var(--mono);
       padding: 2px 6px;
       border-radius: 4px;
-      background: rgba(99, 102, 241, 0.15);
-      color: #a5b4fc;
-      border: 1px solid rgba(99, 102, 241, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e4e4e7;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       font-weight: 600;
     }
 
@@ -631,20 +622,20 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(99, 102, 241, 0.15);
-      color: #c7d2fe;
-      border: 1px solid rgba(99, 102, 241, 0.4);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f5f7;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 7px 14px;
-      border-radius: 8px;
+      border-radius: 999px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
     }
 
     .btn-play-track:hover {
       background: var(--primary);
-      color: #fff;
+      color: #000000;
       border-color: var(--primary);
       transform: scale(1.03);
     }
@@ -819,20 +810,19 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-      color: #fff;
+      background: #ffffff;
+      color: #000000;
       border: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 16px var(--primary-glow);
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, opacity 0.18s ease;
     }
 
     .player-play-btn:hover {
-      transform: scale(1.08);
-      box-shadow: 0 0 22px rgba(99, 102, 241, 0.6);
+      transform: scale(1.06);
+      opacity: 0.92;
     }
 
     /* Scrubber */
@@ -864,7 +854,7 @@
     .scrubber-bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #6366f1, #2AABEE);
+      background: #ffffff;
       border-radius: 4px;
       position: relative;
     }

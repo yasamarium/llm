@@ -9,28 +9,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="minimal-black.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #040507;
-      --surface: #0a0c10;
-      --card: #111318;
-      --card-hover: #151820;
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --card: #0e0e11;
+      --card-hover: #16161a;
       --border: rgba(255, 255, 255, 0.08);
-      --border-focus: rgba(42, 171, 238, 0.5);
+      --border-focus: rgba(255, 255, 255, 0.35);
       --text: #f5f5f7;
-      --text-muted: #8b8e96;
-      --tg: #2AABEE;
-      --tg-dark: #0077b6;
-      --tg-glow: rgba(42, 171, 238, 0.25);
+      --text-muted: #8e8e93;
+      --tg: #ffffff;
+      --tg-dark: #d4d4d8;
+      --tg-glow: rgba(255, 255, 255, 0.14);
       --success: #30d158;
       --danger: #ff453a;
       --warning: #ff9f0a;
       --gold: #ffd60a;
       --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: 'JetBrains Mono', monospace;
-      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     body {
@@ -45,28 +46,17 @@
       overflow-x: hidden;
     }
 
-    /* Subtle ambient mesh glow behind header */
     body::before {
-      content: '';
-      position: fixed;
-      top: -140px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 760px;
-      height: 420px;
-      background: radial-gradient(ellipse at center, rgba(42, 171, 238, 0.12) 0%, rgba(0, 119, 182, 0.04) 55%, transparent 75%);
-      pointer-events: none;
-      z-index: 0;
-      filter: blur(40px);
+      display: none;
     }
 
     /* Navbar */
     .navbar {
       height: 58px;
       padding: 0 20px;
-      background: rgba(10, 12, 16, 0.85);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -90,12 +80,12 @@
     .nav-logo-icon {
       width: 30px;
       height: 30px;
-      background: linear-gradient(135deg, #2AABEE 0%, #0077b6 100%);
+      background: #141417;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 18px rgba(42, 171, 238, 0.45);
       flex-shrink: 0;
       transition: transform 0.2s var(--ease-spring);
     }
@@ -590,13 +580,13 @@
     }
 
     .anb-copy {
-      background: var(--tg);
-      color: #fff;
-      box-shadow: 0 2px 10px rgba(42, 171, 238, 0.35);
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
     }
 
     .anb-copy:hover {
-      background: var(--tg-dark);
+      background: #e4e4e7;
       transform: translateY(-1px);
     }
 
@@ -904,19 +894,19 @@
     }
 
     .state-retry-btn {
-      background: var(--tg);
-      color: #fff;
+      background: #ffffff;
+      color: #000000;
       border: none;
       padding: 9px 18px;
-      border-radius: 10px;
+      border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.18s var(--ease-spring);
+      transition: transform 0.18s var(--ease-spring), opacity 0.18s ease;
     }
 
     .state-retry-btn:hover {
-      background: var(--tg-dark);
+      background: #e4e4e7;
       transform: translateY(-1px);
     }
 
@@ -1247,16 +1237,15 @@
     }
 
     .btn-blue {
-      background: var(--tg);
+      background: #ffffff;
       border: none;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(42, 171, 238, 0.35);
+      color: #000000;
+      font-weight: 700;
     }
 
     .btn-blue:hover {
-      background: var(--tg-dark);
-      transform: translateY(-1.5px);
-      box-shadow: 0 6px 18px rgba(42, 171, 238, 0.5);
+      background: #e4e4e7;
+      transform: translateY(-1px);
     }
 
     .btn-gray {

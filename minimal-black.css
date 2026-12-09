@@ -1,0 +1,180 @@
+/* Shared Minimalist Black Theme, 60fps GPU Smoothing & Mobile-First Ergonomics */
+
+:root {
+  color-scheme: dark;
+  --minimal-black: #000000;
+  --minimal-surface: #0a0a0c;
+  --minimal-elevated: #141417;
+  --minimal-border: rgba(255, 255, 255, 0.09);
+  --minimal-border-strong: rgba(255, 255, 255, 0.18);
+  --minimal-text: #f5f5f7;
+  --minimal-muted: #8e8e93;
+  --minimal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background-color: #000000;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Eliminate tap delay & smooth 60fps interaction feel */
+a, button, input, select, textarea, [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Crisp dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Phone Layout & 60fps Compositor Optimization */
+@media (max-width: 768px) {
+  /* Lighten heavy Gaussian blurs on mobile GPUs to lock 60fps while scrolling */
+  .ios-navbar,
+  .top-nav,
+  .msg-navbar,
+  .glass-nav,
+  .apps-dropdown-panel,
+  .user-profile-dropdown,
+  .ios-model-popover,
+  .sys-prompt-card,
+  .auth-modal-card {
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent mobile viewport zoom when tapping inputs */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="tel"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Compact header bar on phones */
+  .ios-navbar {
+    padding: env(safe-area-inset-top, 0px) 10px 0 10px !important;
+    gap: 6px !important;
+  }
+
+  .ios-navbar .nav-left {
+    gap: 6px !important;
+    min-width: 0;
+  }
+
+  .ios-navbar .apps-nav-btn {
+    padding: 6px 9px !important;
+    font-size: 12px !important;
+    min-height: 36px;
+  }
+
+  .ios-navbar .brand-title {
+    font-size: 14px !important;
+    white-space: nowrap;
+  }
+
+  .ios-navbar .status-indicator {
+    display: none !important;
+  }
+
+  .ios-navbar .nav-actions {
+    gap: 5px !important;
+    flex-shrink: 0;
+  }
+
+  .ios-navbar .ios-circle-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .ios-navbar .user-profile-nav-btn {
+    padding: 3px 8px 3px 4px !important;
+    min-height: 34px;
+  }
+
+  .ios-navbar .user-name-text {
+    max-width: 62px !important;
+    font-size: 11px !important;
+  }
+
+  /* Comfortable thumb-friendly composer dock */
+  .composer-top-bar {
+    padding: 2px 4px 6px !important;
+  }
+
+  .sys-prompt-trigger {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* Full-width bottom-sheet feel for modals on phone */
+  .ios-model-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .ios-model-popover {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 78dvh !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .sys-prompt-card {
+    margin: 0 10px;
+    border-radius: 22px !important;
+    max-height: 86dvh;
+    overflow-y: auto;
+  }
+
+  /* Responsive grid stacking on standalone service pages */
+  .container,
+  .main-container,
+  .page-container,
+  .studio-container,
+  .shell {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .ios-navbar .brand-title,
+  #navSupportBtn {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

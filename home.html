@@ -6,6 +6,7 @@
   <title>AS Messages • Live Cloud Messaging</title>
   <meta name="description" content="Next-generation real-time messaging on AS Cloud. Secure direct messaging, voice notes, media sharing, and channel communities.">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="minimal-black.css">
 </head>
 <body>
   <div id="msgApp" class="msg-app">
@@ -99,7 +100,7 @@
           <button class="wa-filter-chip filter-tab" data-filter="channels" type="button">Groups</button>
         </div>
 
-        <!-- iOS Pull to Refresh on Conversations -->
+        <!-- Pull to Refresh on Conversations -->
         <div class="ios-ptr-container" id="convoPtr">
           <div class="ios-ptr-spinner">
             <span class="ios-spinner-blade"></span>
@@ -168,7 +169,7 @@
 
         <!-- Messages History Stream -->
         <div class="chat-messages-container" id="chatMessagesContainer">
-          <!-- iOS Pull to Refresh on Messages History -->
+          <!-- Pull to Refresh on Messages History -->
           <div class="ios-ptr-container" id="chatPtr">
             <div class="ios-ptr-spinner">
               <span class="ios-spinner-blade"></span>
@@ -441,7 +442,7 @@
       </div>
     </div>
 
-    <!-- Modal: Contact Info & Profile Sheet (iOS Style) -->
+    <!-- Modal: Contact Info & Profile Sheet -->
     <div class="modal-overlay" id="contactInfoModal" style="display: none;">
       <div class="modal-card ios-sheet-card">
         <div class="modal-header">
@@ -1086,7 +1087,7 @@
       </div>
     </div>
 
-    <!-- iOS Two-Step Confirmation Modal (Block / Unblock Safety Guard) -->
+    <!-- Two-Step Confirmation Modal (Block / Unblock Safety Guard) -->
     <div id="twoStepConfirmModal" class="modal-overlay" style="display: none;">
       <div class="modal-card two-step-confirm-card" role="dialog" aria-modal="true" aria-labelledby="twoStepTitle">
         <div class="two-step-header">
@@ -1129,7 +1130,7 @@
     </div>
 
 
-    <!-- iOS Native Long-Press Context Menu & Tapback Reactions Overlay -->
+    <!-- Native Long-Press Context Menu & Tapback Reactions Overlay -->
     <div id="iosMessageContextMenu" class="ios-context-overlay" style="display: none;">
       <div class="ios-context-backdrop" id="iosContextBackdrop"></div>
       <div class="ios-context-wrapper" id="iosContextWrapper">
@@ -1164,7 +1165,7 @@
         <!-- Target Message Snapshot Preview -->
         <div class="ios-context-preview" id="iosContextPreview"></div>
 
-        <!-- iOS Frosted Glass Action Menu -->
+        <!-- Frosted Glass Action Menu -->
         <div class="ios-action-menu" id="iosActionMenu">
           <button class="ios-menu-item" id="ctxReplyBtn" type="button">
             <span>Reply</span>
@@ -1199,7 +1200,7 @@
       </div>
     </div>
 
-    <!-- iOS Native Offline Screen with Animated Walking Cat Searching for Internet (Strictly Zero Emojis) -->
+    <!-- Native Offline Screen with Animated Walking Cat Searching for Internet -->
   <div id="iosOfflineOverlay" class="ios-offline-overlay" aria-hidden="true" style="display: none;">
     <div class="ios-offline-backdrop"></div>
 

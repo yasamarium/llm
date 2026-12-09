@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="minimal-black.css">
   <!-- Markdown & Code Highlight -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
@@ -28,27 +29,27 @@
       color: #f5f5f7; cursor: pointer; transition: all 0.18s ease;
     }
     .apps-nav-btn:hover, .apps-nav-btn.open {
-      background: rgba(99, 102, 241, 0.15);
-      border-color: rgba(99, 102, 241, 0.4);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.26);
       color: #fff;
     }
     .apps-dropdown-panel {
       position: absolute; top: calc(100% + 10px); left: 0;
       width: 500px; max-width: calc(100vw - 20px);
       box-sizing: border-box;
-      background: rgba(11, 13, 20, 0.97);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
-      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(99, 102, 241, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
       overflow: hidden;
       animation: modalSpring 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #8e92a2; }
-    .apps-panel-badge { font-size: 10px; font-family: monospace; background: rgba(99, 102, 241, 0.15); color: #a5b4fc; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(99, 102, 241, 0.3); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #8e8e93; }
+    .apps-panel-badge { font-size: 10px; font-family: monospace; background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
     .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; box-sizing: border-box; }
     @media (max-width: 520px) {
       .apps-dropdown-panel { width: calc(100vw - 20px); left: -6px; }
@@ -63,12 +64,12 @@
       min-width: 0; box-sizing: border-box; overflow: hidden;
     }
     .app-item:hover {
-      background: rgba(255, 255, 255, 0.07);
-      border-color: rgba(99, 102, 241, 0.4);
-      transform: translateY(-1.5px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     }
-    .app-item.active { background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.5); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
     .app-icon {
       width: 36px; height: 36px; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
@@ -91,13 +92,13 @@
       font-family: inherit; outline: none;
     }
     .user-profile-nav-btn:hover {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(99, 102, 241, 0.4);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.24);
       transform: translateY(-1px);
     }
     .user-avatar-pill {
       width: 26px; height: 26px; border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      background: #1c1c20; border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff; font-size: 11px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden; flex-shrink: 0;
@@ -119,12 +120,12 @@
 
     .user-profile-dropdown {
       position: absolute; top: calc(100% + 8px); right: 0; width: 280px;
-      background: rgba(18, 18, 22, 0.94);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      background: rgba(12, 12, 14, 0.96);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(99, 102, 241, 0.15);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       padding: 14px; display: flex; flex-direction: column; gap: 12px; z-index: 1000;
       animation: modalSpring 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
@@ -134,7 +135,7 @@
     }
     .dropdown-avatar {
       width: 44px; height: 44px; border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      background: #1c1c20; border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff; font-size: 16px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden; flex-shrink: 0;
@@ -177,30 +178,29 @@
     /* Auth Gate Overlay */
     .auth-gate-overlay {
       position: fixed; inset: 0; z-index: 99999;
-      background: rgba(6, 7, 10, 0.88);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       display: flex; align-items: center; justify-content: center;
       padding: 16px; box-sizing: border-box;
-      animation: fadeIn 0.25s ease-out forwards;
+      animation: fadeIn 0.22s ease-out forwards;
     }
     .auth-gate-card {
       width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto;
-      background: rgba(18, 19, 24, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0a0a0c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 24px; padding: 28px 24px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(99, 102, 241, 0.16);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9);
       display: flex; flex-direction: column; gap: 18px;
       box-sizing: border-box;
-      animation: modalSpring 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: modalSpring 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .auth-gate-header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .auth-brand-glyph {
       width: 50px; height: 50px; border-radius: 16px;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(168, 85, 247, 0.25) 100%);
-      border: 1px solid rgba(99, 102, 241, 0.45);
-      color: #a5b4fc; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.2);
+      background: #141417;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff; display: flex; align-items: center; justify-content: center;
     }
     .auth-gate-title { font-size: 20px; font-weight: 700; color: #fff; margin: 0; }
     .auth-gate-sub { font-size: 13px; color: #8e92a2; line-height: 1.4; margin: 0; }
@@ -246,10 +246,10 @@
     }
     .auth-input-wrapper:focus-within {
       background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(99, 102, 241, 0.6);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
     }
-    .auth-input-prefix { color: #818cf8; font-weight: 700; margin-right: 4px; font-family: monospace; }
+    .auth-input-prefix { color: #e4e4e7; font-weight: 700; margin-right: 4px; font-family: monospace; }
     .auth-input-wrapper input {
       flex: 1; background: transparent; border: none; outline: none;
       color: #fff; font-size: 14px; padding: 12px 0; font-family: inherit; width: 100%;
@@ -261,7 +261,7 @@
     .auth-avatar-picker-row { display: flex; align-items: center; gap: 14px; padding: 4px 0; }
     .auth-avatar-preview-slot {
       width: 52px; height: 52px; border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      background: #1c1c20;
       color: #fff; font-size: 18px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       border: 2px solid rgba(255, 255, 255, 0.2); overflow: hidden; flex-shrink: 0;
@@ -278,25 +278,25 @@
     .auth-avatar-subtext { font-size: 11px; color: #8e92a2; }
 
     .auth-submit-btn {
-      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-      color: #fff; border: none; border-radius: 12px; padding: 13px;
+      background: #ffffff;
+      color: #000000; border: none; border-radius: 999px; padding: 13px;
       font-size: 14px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.38); font-family: inherit;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      font-family: inherit;
     }
-    .auth-submit-btn:hover { filter: brightness(1.1); transform: translateY(-1.5px); }
+    .auth-submit-btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .auth-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .auth-bottom-switch {
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      font-size: 12px; color: #8e92a2; margin-top: 4px;
+      font-size: 12px; color: #8e8e93; margin-top: 4px;
     }
     .auth-switch-link {
-      background: transparent; border: none; color: #818cf8;
+      background: transparent; border: none; color: #ffffff;
       font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; font-family: inherit;
     }
-    .auth-switch-link:hover { text-decoration: underline; color: #a5b4fc; }
+    .auth-switch-link:hover { text-decoration: underline; color: #d4d4d8; }
 
     /* Telegram Instant Verification & Auth Components */
     .auth-divider {
@@ -875,7 +875,7 @@
     .edit-avatar-center { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 4px; }
     .edit-avatar-slot {
       width: 64px; height: 64px; border-radius: 50%;
-      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      background: #1c1c20;
       color: #fff; font-size: 22px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       border: 2px solid rgba(255, 255, 255, 0.2); overflow: hidden;
@@ -1077,14 +1077,14 @@
       border-color: rgba(255, 255, 255, 0.24);
     }
     .sys-prompt-trigger.active {
-      background: rgba(168, 85, 247, 0.22);
-      border-color: rgba(168, 85, 247, 0.5);
-      color: #e9d5ff;
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
     }
     .sys-prompt-dot {
       position: absolute; top: 3px; right: 3px;
       width: 6px; height: 6px; border-radius: 50%;
-      background: #a855f7; box-shadow: 0 0 8px #a855f7;
+      background: #30d158; box-shadow: 0 0 6px rgba(48, 209, 88, 0.8);
     }
     .sys-prompt-dot.hidden { display: none; }
     .sys-prompt-preset-row {
@@ -1093,24 +1093,24 @@
     .sys-prompt-preset-chip {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #cbd5e1; border-radius: 999px;
+      color: #d4d4d8; border-radius: 999px;
       padding: 4px 10px; font-size: 11px; font-weight: 600;
       cursor: pointer; font-family: inherit; transition: all 0.15s ease;
     }
     .sys-prompt-preset-chip:hover {
-      background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.5); color: #fff;
+      background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); color: #fff;
     }
     .sys-prompt-textarea {
       width: 100%; box-sizing: border-box;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px; padding: 10px 12px;
       color: #fff; font-size: 13px; font-family: inherit; line-height: 1.5;
       resize: vertical; min-height: 110px; outline: none;
     }
     .sys-prompt-textarea:focus {
-      border-color: rgba(168, 85, 247, 0.65);
-      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
     }
     .sys-prompt-actions {
       display: flex; gap: 8px; justify-content: flex-end; align-items: center;
@@ -1118,23 +1118,22 @@
     .sys-prompt-reset-btn {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #cbd5e1; border-radius: 10px; padding: 9px 14px;
+      color: #cbd5e1; border-radius: 999px; padding: 9px 14px;
       font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
     }
     .sys-prompt-reset-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
     .sys-prompt-save-btn {
-      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
-      border: none; color: #fff; border-radius: 10px; padding: 9px 16px;
+      background: #ffffff;
+      border: none; color: #000000; border-radius: 999px; padding: 9px 18px;
       font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
-      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
     }
-    .sys-prompt-save-btn:hover { filter: brightness(1.1); }
+    .sys-prompt-save-btn:hover { opacity: 0.9; }
     
   </style>
 </head>
 <body>
   <div id="app" class="ios-app">
-    <!-- Clean Minimalist iOS Navigation Bar with Safe Area Insets -->
+    <!-- Clean Minimalist Navigation Bar with Safe Area Insets -->
     <header class="ios-navbar">
       <div class="nav-left">
         <!-- Apps Hub Dropdown -->
@@ -1272,14 +1271,14 @@
 
       <!-- Navigation Actions -->
       <div class="nav-actions">
-        <a href="/music" id="musicNavBtn" class="ios-circle-btn" title="AS Audio Studio" aria-label="Audio Studio" style="border-color:rgba(99,102,241,0.4); color:#818cf8;">
+        <a href="/music" id="musicNavBtn" class="ios-circle-btn" title="AS Audio Studio" aria-label="Audio Studio">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l12-2v13"/>
             <circle cx="6" cy="18" r="3"/>
             <circle cx="18" cy="16" r="3"/>
           </svg>
         </a>
-        <a href="/updates" id="updatesNavBtn" class="ios-circle-btn" title="Telecom Virtual Lines" aria-label="Telecom Lines" style="border-color:rgba(42,171,238,0.4); color:#2AABEE;">
+        <a href="/updates" id="updatesNavBtn" class="ios-circle-btn" title="Telecom Virtual Lines" aria-label="Telecom Lines">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
             <line x1="12" y1="18" x2="12.01" y2="18"/>
@@ -1337,7 +1336,7 @@
                   <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/>
                 </svg>
                 <span>API Services & Keys</span>
-                <span class="item-tag-pill" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35);">REST</span>
+                <span class="item-tag-pill" style="background: rgba(255, 255, 255, 0.1); color: #e4e4e7; border-color: rgba(255, 255, 255, 0.2);">REST</span>
               </a>
               <a href="/home" class="user-dropdown-item">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1382,7 +1381,7 @@
 
     <!-- Chat Messages Viewport -->
     <main class="ios-chat-viewport" id="chatViewport">
-      <!-- iOS Pull-To-Refresh Activity Spinner (Strictly Zero Emojis) -->
+      <!-- Pull-To-Refresh Activity Spinner -->
       <div class="ios-ptr-container" id="aiPtr">
         <div class="ios-spinner-blade"></div>
         <div class="ios-spinner-blade"></div>
@@ -1498,7 +1497,7 @@
     </footer>
   </div>
 
-  <!-- iOS 18 Model Selector Modal / Native Bottom Sheet -->
+  <!-- Model Selector Modal / Bottom Sheet -->
   <div id="modelModal" class="ios-model-modal hidden" aria-modal="true" role="dialog">
     <div id="popoverBackdrop" class="popover-backdrop"></div>
     <div id="modelPopover" class="ios-model-popover" role="menu">
@@ -1508,7 +1507,7 @@
       <div class="popover-header">
         <div class="popover-header-text">
           <span class="popover-title">Select AS Cloud Model</span>
-          <span class="popover-subtitle">NVIDIA NIM &amp; Groq Ultra-Fast Cloud API</span>
+          <span class="popover-subtitle">NVIDIA NIM &amp; ASCloud Ultra-Fast API</span>
         </div>
         <button id="closePopoverBtn" class="popover-close-btn" type="button" aria-label="Close Model Menu">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1634,7 +1633,7 @@
           </span>
         </button>
 
-        <div class="popover-group-label">GROQ ULTRA-FAST CLOUD API</div>
+        <div class="popover-group-label">ASCLOUD ULTRA-FAST API</div>
 
         <button class="popover-item" data-model="openai/gpt-oss-120b" role="menuitem">
           <span class="popover-item-icon">
@@ -1644,9 +1643,9 @@
           </span>
           <div class="popover-item-info">
             <div class="popover-item-name">GPT OSS 120B</div>
-            <div class="popover-item-desc">OpenAI open-weight 120B flagship reasoning &amp; tools (131k)</div>
+            <div class="popover-item-desc">Open-weight 120B flagship reasoning &amp; tools (131k)</div>
           </div>
-          <span class="popover-node-count badge-exclusive-s62">Groq 120B</span>
+          <span class="popover-node-count badge-exclusive-s62">ASCloud 120B</span>
           <span class="popover-check">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"/>
@@ -1664,7 +1663,7 @@
             <div class="popover-item-name">GPT OSS 20B</div>
             <div class="popover-item-desc">High-speed 20B reasoning, structured JSON &amp; chat (131k)</div>
           </div>
-          <span class="popover-node-count badge-maiko-yen">Groq Fast</span>
+          <span class="popover-node-count badge-maiko-yen">ASCloud Fast</span>
           <span class="popover-check">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"/>
@@ -1680,9 +1679,9 @@
           </span>
           <div class="popover-item-info">
             <div class="popover-item-name">Qwen 3.8 27B</div>
-            <div class="popover-item-desc">Alibaba Cloud multimodal text+vision reasoning model (131k)</div>
+            <div class="popover-item-desc">Multimodal text+vision reasoning model (131k)</div>
           </div>
-          <span class="popover-node-count">Groq Vision</span>
+          <span class="popover-node-count">ASCloud Vision</span>
           <span class="popover-check">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"/>
@@ -1719,7 +1718,7 @@
     </div>
   </div>
 
-  <!-- iOS 18 Fullscreen Image Lightbox Modal -->
+  <!-- Fullscreen Image Lightbox Modal -->
   <div id="imageLightbox" class="ios-lightbox hidden" aria-modal="true" role="dialog">
     <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
     <div class="lightbox-dialog">
@@ -1759,7 +1758,7 @@
     </div>
   </div>
 
-  <!-- iOS 18 Context Menu & Floating Tapback Bar for AI messages (Strictly Zero Emojis) -->
+  <!-- Context Menu & Floating Tapback Bar for AI messages -->
   <div id="aiMessageContextMenu" class="ios-context-overlay" style="display: none;">
     <div class="ios-context-backdrop" id="aiContextBackdrop"></div>
     <div class="ios-context-wrapper" id="aiContextWrapper">
@@ -1797,7 +1796,7 @@
     </div>
   </div>
 
-    <!-- iOS Native Offline Screen with Animated Walking Cat Searching for Internet (Strictly Zero Emojis) -->
+    <!-- Native Offline Screen with Animated Walking Cat Searching for Internet -->
   <div id="iosOfflineOverlay" class="ios-offline-overlay" aria-hidden="true" style="display: none;">
     <div class="ios-offline-backdrop"></div>
 
@@ -2550,7 +2549,7 @@
     <div class="modal-card-custom support-modal-card">
       <div class="modal-header-custom">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div class="support-header-glyph" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(99, 102, 241, 0.25)); border-color: rgba(168, 85, 247, 0.45); color: #d8b4fe;">
+          <div class="support-header-glyph" style="background: #141417; border-color: rgba(255, 255, 255, 0.18); color: #ffffff;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>

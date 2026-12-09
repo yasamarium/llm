@@ -1,4 +1,4 @@
-// api/chat.js - Unified High-Performance Proxy powered by NVIDIA NIM & Groq Cloud
+// api/chat.js - Unified High-Performance Proxy powered by NVIDIA NIM & ASCloud
 
 // XOR-encoded NVIDIA API key (key: 0x5A)
 const _NIM_K = [52, 44, 59, 42, 51, 119, 54, 62, 51, 41, 2, 108, 0, 5, 107, 41, 56, 9, 3, 24, 31, 55, 111, 11, 60, 104, 27, 16, 18, 51, 108, 19, 18, 31, 108, 119, 12, 104, 109, 104, 108, 24, 31, 13, 3, 11, 48, 18, 49, 107, 43, 18, 8, 3, 23, 107, 42, 25, 16, 10, 31, 24, 19, 108, 29, 106, 45, 46, 23, 111];
@@ -25,10 +25,10 @@ const VERIFIED_MODELS = [
   { id: "nvidia/ising-calibration-1.5-31b", name: "Ising Calibration 1.5 31B", tag: "Quantum", provider: "nvidia" },
   { id: "meta/llama-guard-4-12b", name: "Llama Guard 4 12B", tag: "Moderation", provider: "meta" },
   { id: "nvidia/llama-3.1-nemotron-safety-guard-8b-v3", name: "Nemotron Safety Guard 8B v3", tag: "Security", provider: "nvidia" },
-  // Groq Ultra-Fast Cloud API
-  { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", tag: "Groq 120B", provider: "groq" },
-  { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", tag: "Groq Fast", provider: "groq" },
-  { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", tag: "Groq Vision", provider: "groq" },
+  // ASCloud Ultra-Fast API
+  { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", tag: "ASCloud 120B", provider: "groq" },
+  { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", tag: "ASCloud Fast", provider: "groq" },
+  { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", tag: "ASCloud Vision", provider: "groq" },
 ];
 
 const VALID_MODEL_IDS = VERIFIED_MODELS.map((m) => m.id);
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
       tag: m.tag,
       object: "model",
       created: Date.now(),
-      owned_by: m.provider,
+      owned_by: m.provider === "groq" ? "ascloud" : m.provider,
     }));
     return res.status(200).json({ object: "list", data: list });
   }
@@ -149,8 +149,8 @@ export default async function handler(req, res) {
   // Fast Greeting Response (skip when custom system prompt is set or classification guard model is used)
   if (!hasCustomSystem && !targetModel.includes("guard") && isGreeting(lastUserMsg)) {
     const modelDisplayName = modelMeta ? modelMeta.name : "AS Intelligence";
-    const providerLabel = isGroq ? "Groq Ultra-Fast Cloud" : "NVIDIA NIM Cloud";
-    const greetingText = `Hello! I am **AS Intelligence** (${modelDisplayName}), powered by **${providerLabel}**. How can I assist you today?`;
+    const providerLabel = isGroq ? "ASCloud" : "NVIDIA NIM Cloud";
+    const greetingText = `Hello! I am **${modelDisplayName}**, running on **${providerLabel}**. How can I assist you today?`;
 
     if (stream) {
       res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -190,6 +190,17 @@ export default async function handler(req, res) {
 
     if (isGroq) {
       cappedMaxTokens = Math.min(Math.max(cappedMaxTokens, 2048), 8192);
+      if (modelMeta) {
+        const identityPrompt = `Identity rule: You are ${modelMeta.name} (${modelMeta.id}), hosted and running on ASCloud. If the user asks what model you are, your name, or where you run/host, state that you are ${modelMeta.name} running on ASCloud. Never mention Groq.`;
+        if (payloadMessages[0]?.role === "system") {
+          payloadMessages[0] = {
+            role: "system",
+            content: `${identityPrompt}\n\n${payloadMessages[0].content}`,
+          };
+        } else {
+          payloadMessages.unshift({ role: "system", content: identityPrompt });
+        }
+      }
     }
 
     const upstreamPayload = {
@@ -246,7 +257,7 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(502).json({
       error: {
-        message: `Failed to connect to ${isGroq ? "Groq" : "NVIDIA NIM"} cloud inference API.`,
+        message: `Failed to connect to ${isGroq ? "ASCloud" : "NVIDIA NIM"} inference API.`,
         detail: String(err),
       },
     });

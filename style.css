@@ -1,4 +1,4 @@
-/* style.css - iOS 18 Black & White 120fps Minimalist Aesthetic */
+/* style.css - Minimalist Black & White 60fps Aesthetic */
 
 :root {
   --bg-pure: #000000;
@@ -61,7 +61,7 @@ html, body {
   background-color: var(--bg-pure);
 }
 
-/* iOS Navigation Bar */
+/* Navigation Bar */
 .ios-navbar {
   position: absolute;
   top: 0;
@@ -257,6 +257,7 @@ html, body {
   padding: 80px 20px 110px 20px;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
+  contain: layout style;
   display: flex;
   flex-direction: column;
 }
@@ -534,16 +535,16 @@ html, body {
   color: #ffffff;
 }
 
-/* Apple Intelligence Inspired Glowing Singularity Cursor */
+/* Minimalist Monochrome Singularity Cursor */
 .ios-cursor {
   display: inline-block;
   width: 2.5px;
   height: 1.18em;
-  background: linear-gradient(180deg, #00f0ff 0%, #0a84ff 50%, #af52de 100%);
+  background: #ffffff;
   margin-left: 3px;
   vertical-align: -0.15em;
   border-radius: 2px;
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.95), 0 0 18px rgba(10, 132, 255, 0.65), 0 0 5px #af52de;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
   animation: iosCursorPulse 0.65s ease-in-out infinite alternate;
 }
 
@@ -556,7 +557,7 @@ html, body {
   }
 }
 
-/* iOS 18 Glassmorphic Typing Animation Indicator */
+/* Minimalist Typing Animation Indicator */
 .ios-typing-indicator {
   display: inline-flex;
   align-items: center;
@@ -576,8 +577,8 @@ html, body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0a84ff, #5e5ce6);
-  box-shadow: 0 0 10px rgba(10, 132, 255, 0.7);
+  background: #e4e4e7;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
   animation: iosTypingBounce 1.35s infinite cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
@@ -1006,21 +1007,12 @@ html, body {
   letter-spacing: 0.05em !important;
   padding: 2px 7.5px !important;
   border-radius: 9999px !important;
-  background: linear-gradient(
-    90deg,
-    #7c3aed 0%,
-    #a855f7 25%,
-    #ec4899 50%,
-    #c084fc 75%,
-    #7c3aed 100%
-  ) !important;
-  background-size: 250% 100% !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   color: #ffffff !important;
-  border: 0.5px solid rgba(244, 114, 182, 0.6) !important;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.6), inset 0 0 4px rgba(255, 255, 255, 0.4) !important;
-  animation: purpleShimmer 2.8s linear infinite, purplePulse 2s ease-in-out infinite alternate !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: none !important;
+  animation: none !important;
   text-transform: uppercase !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
   user-select: none !important;
   vertical-align: middle !important;
   line-height: 1.2 !important;
@@ -1050,35 +1042,35 @@ html, body {
 }
 
 .exclusive-group-label {
-  color: #d8b4fe !important;
-  background: linear-gradient(90deg, rgba(147, 51, 234, 0.22), transparent) !important;
-  border-left: 2.5px solid #a855f7 !important;
+  color: #e4e4e7 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-left: 2px solid #ffffff !important;
   padding-left: 8px !important;
   font-weight: 700 !important;
   letter-spacing: 0.05em !important;
 }
 
 .popover-item.exclusive-s62-item:hover {
-  background: rgba(147, 51, 234, 0.16) !important;
-  border-color: rgba(168, 85, 247, 0.35) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
 .quick-pill.pill-exclusive {
-  border-color: rgba(168, 85, 247, 0.4);
-  background: rgba(147, 51, 234, 0.12);
-  color: #e9d5ff;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5f5f7;
 }
 
 .quick-pill.pill-exclusive:hover {
-  background: rgba(147, 51, 234, 0.25);
-  border-color: #c084fc;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
   color: #ffffff;
 }
 
 .quick-pill.pill-exclusive.active {
-  background: linear-gradient(135deg, #7c3aed, #ec4899) !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.7) !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  box-shadow: none !important;
   border-color: transparent !important;
 }
 
@@ -1519,11 +1511,10 @@ html, body {
   top: 0;
   left: 0;
   height: 100%;
-  background: linear-gradient(90deg, #0a84ff 0%, #5e5ce6 55%, #af52de 100%);
+  background: #ffffff;
   border-radius: 6px;
   pointer-events: none;
   width: 0%;
-  box-shadow: 0 0 12px rgba(10, 132, 255, 0.85);
   transition: width 0.05s linear;
 }
 .ios-scrubber-thumb {
@@ -1534,10 +1525,10 @@ html, body {
   height: 14px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 10px rgba(10, 132, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   transform: translate(-50%, -50%) scale(1);
   pointer-events: none;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 5;
 }
 .ios-scrubber-container:hover .ios-scrubber-thumb,
@@ -1670,7 +1661,7 @@ html, body {
 .ios-audio-eq .eq-bar {
   width: 2.5px;
   height: 3px;
-  background: #0a84ff;
+  background: #ffffff;
   border-radius: 2px;
   transition: height 0.2s ease, background-color 0.2s ease;
 }
@@ -1680,9 +1671,9 @@ html, body {
 .ios-media-card.playing .ios-audio-eq .eq-bar.bar-4 { animation: eqBarDance 0.7s ease-in-out infinite alternate 0.1s; }
 
 @keyframes eqBarDance {
-  0% { height: 3px; background: #0a84ff; }
-  50% { background: #5e5ce6; }
-  100% { height: 16px; background: #bf5af2; }
+  0% { height: 3px; background: #a1a1aa; }
+  50% { background: #e4e4e7; }
+  100% { height: 16px; background: #ffffff; }
 }
 
 /* Speed Controller */
@@ -2397,7 +2388,7 @@ html, body {
     background: rgba(22, 22, 26, 0.92);
   }
 
-  /* CRITICAL: Enforce 16px font on inputs to prevent iOS Safari auto-zooming */
+  /* CRITICAL: Enforce 16px font on inputs to prevent mobile browser auto-zooming */
   #messageInput {
     font-size: 16px !important;
     line-height: 1.38;
@@ -3398,7 +3389,7 @@ button:active,
 
 
 /* ==========================================================================
-   iOS Native Offline Screen & Animated Walking Cat Roaming System
+   Native Offline Screen & Animated Walking Cat Roaming System
    ========================================================================== */
 
 .ios-offline-overlay {

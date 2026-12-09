@@ -1,4 +1,4 @@
-// app.js - 120fps Fluid iOS Client with Claude/DeepSeek Bottom Selector & Separated Thinking
+// app.js - 60fps Fluid Client with Bottom Selector & Separated Thinking
 
 (function () {
   "use strict";
@@ -290,8 +290,8 @@
     },
     "openai/gpt-oss-120b": {
       name: "GPT OSS 120B",
-      badge: "Groq 120B",
-      title: "GPT OSS 120B (Groq Cloud Reasoning)",
+      badge: "ASCloud 120B",
+      title: "GPT OSS 120B (ASCloud Reasoning)",
       placeholder: "Message GPT OSS 120B...",
       isExclusive: true,
       symClass: "sym-17b",
@@ -299,8 +299,8 @@
     },
     "openai/gpt-oss-20b": {
       name: "GPT OSS 20B",
-      badge: "Groq Fast",
-      title: "GPT OSS 20B (Groq Ultra-Fast Reasoning)",
+      badge: "ASCloud Fast",
+      title: "GPT OSS 20B (ASCloud Ultra-Fast Reasoning)",
       placeholder: "Message GPT OSS 20B...",
       isExclusive: false,
       isMaiko: true,
@@ -309,8 +309,8 @@
     },
     "qwen/qwen3.8-27b": {
       name: "Qwen 3.8 27B",
-      badge: "Groq Vision",
-      title: "Qwen 3.8 27B (Groq Multimodal Reasoning)",
+      badge: "ASCloud Vision",
+      title: "Qwen 3.8 27B (ASCloud Multimodal Reasoning)",
       placeholder: "Message Qwen 3.8 27B...",
       isExclusive: false,
       symClass: "sym-coder",
