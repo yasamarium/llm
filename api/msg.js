@@ -1353,10 +1353,11 @@ export default async function handler(req, res) {
     }
 
     // -------------------------------------------------------------------------
-    // 3.10 WhatsApp Login Start (Generate unique code & wa.me link by Phone Number)
+    // 3.10 WhatsApp OTP Start (Generate 6-digit code & send from linked WA account)
     // -------------------------------------------------------------------------
     if (action === "wa_login_start") {
-      const rawPhone = (url.searchParams.get("phone") || req.body?.phone || url.searchParams.get("username") || req.body?.username || "").trim();
+      const rawPhone = (url.searchParams.get("phone") || req.body?.phone || "").trim();
+      const rawHandle = (url.searchParams.get("username") || req.body?.username || "").trim();
       const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
 
       if (!cleanPhone || cleanPhone.length < 7 || cleanPhone.length > 16) {
@@ -1365,9 +1366,8 @@ export default async function handler(req, res) {
         });
       }
 
-      // Check if user already exists with this phone number
       const users = await loadUsers(true);
-      let existingUser = users.find((u) => {
+      const existingUser = users.find((u) => {
         const p1 = (u.phone || "").replace(/[^0-9]/g, "");
         const p2 = (u.whatsapp?.phone || "").replace(/[^0-9]/g, "");
         return (
@@ -1376,125 +1376,108 @@ export default async function handler(req, res) {
         );
       });
 
-      const assignedUsername = existingUser ? existingUser.username : `wa_${cleanPhone.slice(-6)}`;
-      const randomCode = `AS-${Math.floor(10000 + Math.random() * 90000)}`;
+      const cleanHandle = rawHandle
+        ? rawHandle.toLowerCase().replace(/[^a-z0-9_]/g, "").substring(0, 20)
+        : "";
+      const assignedUsername = existingUser ? existingUser.username : (cleanHandle || `wa_${cleanPhone.slice(-6)}`);
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
       const now = Date.now();
+
       const record = {
-        code: randomCode,
+        code: otpCode,
         phone: cleanPhone,
         username: assignedUsername,
         status: "pending",
         createdAt: now,
         expiresAt: now + 10 * 60 * 1000,
-        whatsapp: null,
+        whatsapp: { phone: cleanPhone },
       };
 
-      MEM_WA_VERIFICATIONS.set(randomCode, record);
+      MEM_WA_VERIFICATIONS.set(cleanPhone, record);
       saveWaVerifications();
 
-      let targetPhone = "919627404432";
+      let waDispatched = false;
+      let dispatchErr = null;
       try {
         const relayUrl = await getRelayServerUrl();
         if (relayUrl) {
-          fetch(`${relayUrl}/api/wa/register_code`, {
+          const rRes = await fetch(`${relayUrl}/api/wa/send_otp`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(1500),
-            body: JSON.stringify({ code: randomCode, phone: cleanPhone, username: assignedUsername }),
-          }).catch(() => {});
-
-          const sRes = await fetch(`${relayUrl}/api/wa/status`, { signal: AbortSignal.timeout(1000) });
-          if (sRes.ok) {
-            const sData = await sRes.json();
-            if (sData.phone) targetPhone = sData.phone;
+            signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({
+              phone: cleanPhone,
+              code: otpCode,
+              username: assignedUsername,
+            }),
+          });
+          const rData = await rRes.json().catch(() => ({}));
+          if (rRes.ok && rData.success) {
+            waDispatched = true;
+          } else {
+            dispatchErr = rData.error || `Relay HTTP ${rRes.status}`;
           }
+        } else {
+          dispatchErr = "Relay URL unavailable";
         }
-      } catch (_) {}
+      } catch (err) {
+        dispatchErr = err.message || "WhatsApp relay unreachable";
+      }
 
-      const cleanTargetPhone = targetPhone.replace(/[^0-9]/g, "");
-      const waLink = `https://wa.me/${cleanTargetPhone}?text=VERIFY%20${randomCode}`;
+      if (!waDispatched) {
+        return res.status(503).json({
+          error: `Could not send WhatsApp OTP (${dispatchErr}). Ensure WhatsApp relay is linked.`,
+        });
+      }
 
       return res.status(200).json({
         status: "ok",
-        code: randomCode,
         phone: cleanPhone,
         username: assignedUsername,
-        targetPhone: cleanTargetPhone,
-        link: waLink,
+        message: "Verification OTP sent to your WhatsApp.",
       });
     }
 
     // -------------------------------------------------------------------------
-    // 3.11 WhatsApp Login Check (Polled by browser to detect verification)
+    // 3.11 WhatsApp OTP Check (Verify 6-digit OTP & authenticate)
     // -------------------------------------------------------------------------
     if (action === "wa_login_check") {
-      const code = (url.searchParams.get("code") || req.body?.code || "").toUpperCase().trim();
-      if (!code) {
-        return res.status(400).json({ error: "Verification code is required." });
+      const rawPhone = (url.searchParams.get("phone") || req.body?.phone || "").trim();
+      const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
+      const inputCode = (url.searchParams.get("code") || req.body?.code || "").trim();
+
+      if (!cleanPhone || !inputCode) {
+        return res.status(400).json({ error: "Phone number and 6-digit OTP are required." });
       }
 
-      let record = MEM_WA_VERIFICATIONS.get(code);
-
-      if (!record || record.status !== "verified") {
-        try {
-          const relayUrl = await getRelayServerUrl();
-          if (relayUrl) {
-            const rRes = await fetch(`${relayUrl}/api/wa/check_code?code=${encodeURIComponent(code)}`, {
-              signal: AbortSignal.timeout(1000),
-            });
-            if (rRes.ok) {
-              const rData = await rRes.json();
-              if (rData.success && rData.record?.status === "verified") {
-                record = {
-                  ...(record || {}),
-                  ...rData.record,
-                  status: "verified",
-                };
-                MEM_WA_VERIFICATIONS.set(code, record);
-                saveWaVerifications();
-              }
-            }
-          }
-        } catch (_) {}
-      }
-
+      const record = MEM_WA_VERIFICATIONS.get(cleanPhone);
       if (!record) {
-        return res.status(404).json({ error: "Verification session expired or not found. Please try again." });
+        return res.status(404).json({ error: "WhatsApp verification session expired or not found. Request a new code." });
       }
 
-      if (record.status !== "verified") {
-        return res.status(200).json({
-          status: "pending",
-          verified: false,
-          code,
-          phone: record.phone || null,
-          username: record.username,
-        });
+      if (Date.now() > record.expiresAt) {
+        MEM_WA_VERIFICATIONS.delete(cleanPhone);
+        saveWaVerifications();
+        return res.status(400).json({ error: "Verification code has expired. Please request a new OTP." });
       }
 
-      // User verified! Auto-register or login by Phone Number
-      const verifiedPhone = (record.whatsapp?.phone || record.phone || "").replace(/[^0-9]/g, "");
+      if (record.code !== inputCode) {
+        return res.status(400).json({ error: "Invalid WhatsApp verification code." });
+      }
+
       const users = await loadUsers(true);
-      let user = null;
-
-      if (verifiedPhone) {
-        user = users.find((u) => {
-          const p1 = (u.phone || "").replace(/[^0-9]/g, "");
-          const p2 = (u.whatsapp?.phone || "").replace(/[^0-9]/g, "");
-          return (
-            (p1 && (p1 === verifiedPhone || (p1.length >= 10 && verifiedPhone.endsWith(p1.slice(-10))))) ||
-            (p2 && (p2 === verifiedPhone || (p2.length >= 10 && verifiedPhone.endsWith(p2.slice(-10)))))
-          );
-        });
-      }
-
-      if (!user && record.username) {
-        user = users.find((u) => u.username.toLowerCase() === record.username.toLowerCase());
-      }
+      let user = users.find((u) => {
+        const p1 = (u.phone || "").replace(/[^0-9]/g, "");
+        const p2 = (u.whatsapp?.phone || "").replace(/[^0-9]/g, "");
+        return (
+          (p1 && (p1 === cleanPhone || (p1.length >= 10 && cleanPhone.endsWith(p1.slice(-10))))) ||
+          (p2 && (p2 === cleanPhone || (p2.length >= 10 && cleanPhone.endsWith(p2.slice(-10)))))
+        );
+      });
 
       if (!user) {
-        let baseHandle = record.username || (verifiedPhone ? `wa_${verifiedPhone.slice(-6)}` : `wa_${Math.floor(100000 + Math.random() * 900000)}`);
-        baseHandle = baseHandle.toLowerCase().replace(/[^a-z0-9_]/g, "");
+        let baseHandle = record.username || `wa_${cleanPhone.slice(-6)}`;
+        baseHandle = baseHandle.toLowerCase().replace(/[^a-z0-9_]/g, "") || `wa_${cleanPhone.slice(-6)}`;
         let chosenHandle = baseHandle;
         let counter = 1;
         while (users.some((u) => u.username.toLowerCase() === chosenHandle.toLowerCase())) {
@@ -1503,33 +1486,35 @@ export default async function handler(req, res) {
 
         user = {
           username: chosenHandle,
-          displayName: record.whatsapp?.pushName || (verifiedPhone ? `+${verifiedPhone}` : chosenHandle),
+          displayName: `+${cleanPhone}`,
           pfp: null,
-          bio: verifiedPhone ? `Verified via WhatsApp (+${verifiedPhone})` : "Verified via WhatsApp",
-          phone: verifiedPhone || null,
+          bio: `Verified via WhatsApp (+${cleanPhone})`,
+          phone: cleanPhone,
           role: chosenHandle === "as" ? "owner" : "user",
           verified: true,
           createdAt: Date.now(),
           lastSeen: Date.now(),
           passwordHash: null,
           salt: null,
-          whatsapp: record.whatsapp || (verifiedPhone ? { phone: verifiedPhone } : null),
+          whatsapp: { phone: cleanPhone },
           blockedUsers: [],
           chats: ["room_general"],
         };
         users.push(user);
-        await saveUsers(users);
       } else {
         user.verified = true;
-        if (verifiedPhone && !user.phone) user.phone = verifiedPhone;
-        if (record.whatsapp) user.whatsapp = record.whatsapp;
+        if (!user.phone) user.phone = cleanPhone;
+        user.whatsapp = { ...(user.whatsapp || {}), phone: cleanPhone };
         user.lastSeen = Date.now();
-        await saveUsers(users);
       }
+      await saveUsers(users);
+
+      MEM_WA_VERIFICATIONS.delete(cleanPhone);
+      saveWaVerifications();
 
       logLoginAttempt({
         username: user.username,
-        method: `WhatsApp (+${verifiedPhone || "Direct"})`,
+        method: `WhatsApp OTP (+${cleanPhone})`,
         status: "SUCCESS",
         ip: getClientIp(req),
         userAgent: req.headers["user-agent"],
