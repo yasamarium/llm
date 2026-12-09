@@ -4095,11 +4095,13 @@
   const chatWaBackBtn = document.getElementById("chatWaBackBtn");
 
   let chatActiveWaPhone = "";
+  let chatActiveWaChallenge = "";
 
   function stopChatWaPolling() {}
 
   function resetChatWaView() {
     chatActiveWaPhone = "";
+    chatActiveWaChallenge = "";
     if (chatWaStepInput) chatWaStepInput.style.display = "block";
     if (chatWaStepVerify) chatWaStepVerify.style.display = "none";
     if (chatWaCodeInput) chatWaCodeInput.value = "";
@@ -4147,6 +4149,7 @@
       }
 
       chatActiveWaPhone = data.phone || cleanPhone;
+      chatActiveWaChallenge = data.challenge || "";
       if (chatWaTargetDisplay) chatWaTargetDisplay.textContent = `+${chatActiveWaPhone}`;
       if (chatWaStepInput) chatWaStepInput.style.display = "none";
       if (chatWaStepVerify) chatWaStepVerify.style.display = "block";
@@ -4178,7 +4181,7 @@
   }
 
   async function handleChatVerifyWaCode() {
-    const codeVal = (chatWaCodeInput?.value || "").trim();
+    const codeVal = (chatWaCodeInput?.value || "").replace(/\D/g, "").slice(0, 6);
     if (!codeVal || codeVal.length < 5) {
       showAuthError("Please enter the 6-digit verification code sent to your WhatsApp.");
       return;
@@ -4191,7 +4194,7 @@
     }
 
     try {
-      const res = await fetch(`/api/msg?action=wa_login_check&phone=${encodeURIComponent(chatActiveWaPhone)}&code=${encodeURIComponent(codeVal)}`);
+      const res = await fetch(`/api/msg?action=wa_login_check&phone=${encodeURIComponent(chatActiveWaPhone)}&code=${encodeURIComponent(codeVal)}&challenge=${encodeURIComponent(chatActiveWaChallenge)}`);
       const data = await res.json();
 
       if (!res.ok) {
@@ -4974,7 +4977,7 @@
       if (formEm) formEm.style.display = "none";
 
       const prefill = (signInUsername?.value || signUpUsername?.value || "").trim();
-      if (prefill && chatWaPhone && !chatWaPhone.value && /^\+?[0-9\s-]{7,20}$/.test(prefill)) {
+      if (prefill && chatWaPhone && !chatWaPhone.value && /^\+?[\d\s().\u00A0\u202F-]{7,28}$/.test(prefill)) {
         chatWaPhone.value = prefill;
       }
       resetChatWaView();
@@ -5094,8 +5097,9 @@
         }
       });
       chatWaCodeInput.addEventListener("input", () => {
-        const val = chatWaCodeInput.value.trim();
-        if (val.length === 6 && /^\d{6}$/.test(val)) {
+        const clean = chatWaCodeInput.value.replace(/\D/g, "").slice(0, 6);
+        if (chatWaCodeInput.value !== clean) chatWaCodeInput.value = clean;
+        if (clean.length === 6) {
           handleChatVerifyWaCode();
         }
       });

@@ -343,6 +343,7 @@
   const switchToLoginFromWaBtn = document.getElementById("switchToLoginFromWaBtn");
 
   let activeWaPhone = "";
+  let activeWaChallenge = "";
 
   // Email Auth Elements
   const tabEmail = document.getElementById("tabEmail");
@@ -685,6 +686,7 @@
   function resetWaView() {
     stopWaPolling();
     activeWaPhone = "";
+    activeWaChallenge = "";
     if (waStepInput) waStepInput.style.display = "block";
     if (waStepVerify) waStepVerify.style.display = "none";
     if (waCodeInput) waCodeInput.value = "";
@@ -909,7 +911,7 @@
       if (emailForm) emailForm.style.display = "none";
 
       const prefill = (loginUsername?.value || signupUsername?.value || "").trim();
-      if (prefill && waPhone && !waPhone.value && /^\+?[0-9\s-]{7,20}$/.test(prefill)) {
+      if (prefill && waPhone && !waPhone.value && /^\+?[\d\s().\u00A0\u202F-]{7,28}$/.test(prefill)) {
         waPhone.value = prefill;
       }
       resetWaView();
@@ -1060,6 +1062,7 @@
       }
 
       activeWaPhone = data.phone || cleanPhone;
+      activeWaChallenge = data.challenge || "";
       if (waTargetDisplay) waTargetDisplay.textContent = `+${activeWaPhone}`;
       if (waStepInput) waStepInput.style.display = "none";
       if (waStepVerify) waStepVerify.style.display = "block";
@@ -1091,7 +1094,7 @@
   }
 
   async function handleVerifyHomeWaCode() {
-    const codeVal = (waCodeInput?.value || "").trim();
+    const codeVal = (waCodeInput?.value || "").replace(/\D/g, "").slice(0, 6);
     if (!codeVal || codeVal.length < 5) {
       showAuthError("Please enter the 6-digit verification code sent to your WhatsApp.");
       return;
@@ -1104,7 +1107,7 @@
     }
 
     try {
-      const res = await fetch(`/api/msg?action=wa_login_check&phone=${encodeURIComponent(activeWaPhone)}&code=${encodeURIComponent(codeVal)}`);
+      const res = await fetch(`/api/msg?action=wa_login_check&phone=${encodeURIComponent(activeWaPhone)}&code=${encodeURIComponent(codeVal)}&challenge=${encodeURIComponent(activeWaChallenge)}`);
       const data = await res.json();
 
       if (!res.ok) {
@@ -1399,8 +1402,9 @@
       }
     });
     waCodeInput.addEventListener("input", () => {
-      const val = waCodeInput.value.trim();
-      if (val.length === 6 && /^\d{6}$/.test(val)) {
+      const clean = waCodeInput.value.replace(/\D/g, "").slice(0, 6);
+      if (waCodeInput.value !== clean) waCodeInput.value = clean;
+      if (clean.length === 6) {
         handleVerifyHomeWaCode();
       }
     });

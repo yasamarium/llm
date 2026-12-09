@@ -170,28 +170,16 @@ async function logLoginAttempt({ username, method, status, ip, userAgent }) {
 }
 
 let RELAY_ENDPOINT_CACHE = { url: null, timestamp: 0 };
-async function getRelayServerUrl() {
+async function getRelayServerUrl(forceRefresh = false) {
   const now = Date.now();
-  if (RELAY_ENDPOINT_CACHE.url && now - RELAY_ENDPOINT_CACHE.timestamp < 30000) {
+  if (!forceRefresh && RELAY_ENDPOINT_CACHE.url && now - RELAY_ENDPOINT_CACHE.timestamp < 30000) {
     return RELAY_ENDPOINT_CACHE.url;
   }
-  try {
-    const rawRes = await fetch(`https://raw.githubusercontent.com/ugv0/as-telegram-relay/main/endpoint.txt?t=${now}`, {
-      signal: AbortSignal.timeout(1200),
-      cache: "no-store",
-    });
-    if (rawRes.ok) {
-      const text = (await rawRes.text()).trim();
-      if (text && text.startsWith("https://") && text.includes(".trycloudflare.com")) {
-        RELAY_ENDPOINT_CACHE = { url: text, timestamp: now };
-        return text;
-      }
-    }
-  } catch (_) {}
 
   try {
-    const apiRes = await fetch("https://api.github.com/repos/ugv0/as-telegram-relay/contents/endpoint.txt", {
-      signal: AbortSignal.timeout(1500),
+    const apiRes = await fetch(`https://api.github.com/repos/ugv0/as-telegram-relay/contents/endpoint.txt?t=${now}`, {
+      signal: AbortSignal.timeout(2000),
+      cache: "no-store",
       headers: {
         Authorization: `token ${GITHUB_TOKEN}`,
         Accept: "application/vnd.github+json",
@@ -201,6 +189,20 @@ async function getRelayServerUrl() {
     if (apiRes.ok) {
       const data = await apiRes.json();
       const text = Buffer.from(data.content, "base64").toString("utf-8").trim();
+      if (text && text.startsWith("https://") && text.includes(".trycloudflare.com")) {
+        RELAY_ENDPOINT_CACHE = { url: text, timestamp: now };
+        return text;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const rawRes = await fetch(`https://raw.githubusercontent.com/ugv0/as-telegram-relay/main/endpoint.txt?t=${now}`, {
+      signal: AbortSignal.timeout(1500),
+      cache: "no-store",
+    });
+    if (rawRes.ok) {
+      const text = (await rawRes.text()).trim();
       if (text && text.startsWith("https://") && text.includes(".trycloudflare.com")) {
         RELAY_ENDPOINT_CACHE = { url: text, timestamp: now };
         return text;
@@ -1382,6 +1384,7 @@ export default async function handler(req, res) {
       const assignedUsername = existingUser ? existingUser.username : (cleanHandle || `wa_${cleanPhone.slice(-6)}`);
       const otpCode = String(Math.floor(100000 + Math.random() * 900000));
       const now = Date.now();
+      const expiresAt = now + 10 * 60 * 1000;
 
       const record = {
         code: otpCode,
@@ -1389,36 +1392,52 @@ export default async function handler(req, res) {
         username: assignedUsername,
         status: "pending",
         createdAt: now,
-        expiresAt: now + 10 * 60 * 1000,
+        expiresAt,
         whatsapp: { phone: cleanPhone },
       };
 
       MEM_WA_VERIFICATIONS.set(cleanPhone, record);
       saveWaVerifications();
 
+      const challengePayload = Buffer.from(JSON.stringify({
+        p: cleanPhone,
+        u: assignedUsername,
+        h: crypto.createHash("sha256").update(`${cleanPhone}:${otpCode}:${AUTH_SECRET}`).digest("hex"),
+        e: expiresAt,
+      })).toString("base64url");
+      const challengeSig = crypto.createHmac("sha256", AUTH_SECRET).update(challengePayload).digest("base64url");
+      const challengeToken = `${challengePayload}.${challengeSig}`;
+
       let waDispatched = false;
       let dispatchErr = null;
+      const sendToRelay = async (urlToUse) => {
+        const rRes = await fetch(`${urlToUse}/api/wa/send_otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            phone: cleanPhone,
+            code: otpCode,
+            username: assignedUsername,
+          }),
+        });
+        const rData = await rRes.json().catch(() => ({}));
+        return { ok: rRes.ok, status: rRes.status, data: rData };
+      };
+
       try {
-        const relayUrl = await getRelayServerUrl();
-        if (relayUrl) {
-          const rRes = await fetch(`${relayUrl}/api/wa/send_otp`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(8000),
-            body: JSON.stringify({
-              phone: cleanPhone,
-              code: otpCode,
-              username: assignedUsername,
-            }),
-          });
-          const rData = await rRes.json().catch(() => ({}));
-          if (rRes.ok && rData.success) {
-            waDispatched = true;
-          } else {
-            dispatchErr = rData.error || `Relay HTTP ${rRes.status}`;
+        let relayUrl = await getRelayServerUrl();
+        let attempt = relayUrl ? await sendToRelay(relayUrl).catch((e) => ({ ok: false, status: 0, error: e.message })) : null;
+        if (!attempt || (!attempt.ok && [0, 502, 503, 521, 522, 530].includes(attempt.status))) {
+          const freshUrl = await getRelayServerUrl(true);
+          if (freshUrl && freshUrl !== relayUrl) {
+            attempt = await sendToRelay(freshUrl).catch((e) => ({ ok: false, status: 0, error: e.message }));
           }
+        }
+        if (attempt?.ok && attempt?.data?.success) {
+          waDispatched = true;
         } else {
-          dispatchErr = "Relay URL unavailable";
+          dispatchErr = attempt?.data?.error || attempt?.error || (attempt?.status ? `Relay HTTP ${attempt.status}` : "Relay URL unavailable");
         }
       } catch (err) {
         dispatchErr = err.message || "WhatsApp relay unreachable";
@@ -1434,6 +1453,7 @@ export default async function handler(req, res) {
         status: "ok",
         phone: cleanPhone,
         username: assignedUsername,
+        challenge: challengeToken,
         message: "Verification OTP sent to your WhatsApp.",
       });
     }
@@ -1444,25 +1464,51 @@ export default async function handler(req, res) {
     if (action === "wa_login_check") {
       const rawPhone = (url.searchParams.get("phone") || req.body?.phone || "").trim();
       const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
-      const inputCode = (url.searchParams.get("code") || req.body?.code || "").trim();
+      const rawCode = (url.searchParams.get("code") || req.body?.code || "").trim();
+      const inputCode = rawCode.replace(/[^0-9]/g, "");
+      const challengeToken = (url.searchParams.get("challenge") || req.body?.challenge || "").trim();
 
       if (!cleanPhone || !inputCode) {
         return res.status(400).json({ error: "Phone number and 6-digit OTP are required." });
       }
 
-      const record = MEM_WA_VERIFICATIONS.get(cleanPhone);
-      if (!record) {
-        return res.status(404).json({ error: "WhatsApp verification session expired or not found. Request a new code." });
+      let record = MEM_WA_VERIFICATIONS.get(cleanPhone);
+      let verifiedViaChallenge = false;
+
+      if (challengeToken && challengeToken.includes(".")) {
+        try {
+          const [payloadB64, sigB64] = challengeToken.split(".");
+          const expectedSig = crypto.createHmac("sha256", AUTH_SECRET).update(payloadB64).digest("base64url");
+          if (sigB64 === expectedSig) {
+            const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+            if (parsed.p === cleanPhone) {
+              if (Date.now() > Number(parsed.e || 0)) {
+                return res.status(400).json({ error: "Verification code has expired. Please request a new OTP." });
+              }
+              const expectedHash = crypto.createHash("sha256").update(`${cleanPhone}:${inputCode}:${AUTH_SECRET}`).digest("hex");
+              if (parsed.h === expectedHash) {
+                verifiedViaChallenge = true;
+                if (!record) record = { username: parsed.u, phone: cleanPhone };
+              } else {
+                return res.status(400).json({ error: "Invalid WhatsApp verification code." });
+              }
+            }
+          }
+        } catch (_) {}
       }
 
-      if (Date.now() > record.expiresAt) {
-        MEM_WA_VERIFICATIONS.delete(cleanPhone);
-        saveWaVerifications();
-        return res.status(400).json({ error: "Verification code has expired. Please request a new OTP." });
-      }
-
-      if (record.code !== inputCode) {
-        return res.status(400).json({ error: "Invalid WhatsApp verification code." });
+      if (!verifiedViaChallenge) {
+        if (!record) {
+          return res.status(404).json({ error: "WhatsApp verification session expired or not found. Request a new code." });
+        }
+        if (Date.now() > record.expiresAt) {
+          MEM_WA_VERIFICATIONS.delete(cleanPhone);
+          saveWaVerifications();
+          return res.status(400).json({ error: "Verification code has expired. Please request a new OTP." });
+        }
+        if (String(record.code).replace(/[^0-9]/g, "") !== inputCode) {
+          return res.status(400).json({ error: "Invalid WhatsApp verification code." });
+        }
       }
 
       const users = await loadUsers(true);
