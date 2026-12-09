@@ -45,9 +45,23 @@
 
   let attachedImage = null; // { data: base64/url, name: "file.jpg", type: "image/jpeg" }
   let selectedModel = "nvidia/nemotron-3-ultra-550b-a55b";
+  const DEFAULT_SYSTEM_PROMPT = "You are AS Intelligence, a helpful, precise, and advanced AI assistant powered by AS Cloud.";
+  let customSystemPrompt = (function () {
+    try { return localStorage.getItem("as_system_prompt") || ""; } catch (_) { return ""; }
+  })();
   let conversation = [];
   let abortController = null;
   let isGenerating = false;
+
+  // Custom System Prompt Modal Elements
+  const systemPromptBtn = document.getElementById("systemPromptBtn");
+  const systemPromptBtnLabel = document.getElementById("systemPromptBtnLabel");
+  const systemPromptActiveDot = document.getElementById("systemPromptActiveDot");
+  const systemPromptModal = document.getElementById("systemPromptModal");
+  const closeSystemPromptBtn = document.getElementById("closeSystemPromptBtn");
+  const systemPromptTextarea = document.getElementById("systemPromptTextarea");
+  const saveSystemPromptBtn = document.getElementById("saveSystemPromptBtn");
+  const resetSystemPromptBtn = document.getElementById("resetSystemPromptBtn");
 
   // ---------------------------------------------------------------------------
   // iOS Taptic Engine & Web Audio Sound Synthesis (Strictly Zero Emojis)
@@ -275,6 +289,70 @@
       symClass: "sym-smol",
       svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
     },
+    "openai/gpt-oss-120b": {
+      name: "GPT OSS 120B",
+      badge: "Groq 120B",
+      title: "GPT OSS 120B (Groq Cloud Reasoning)",
+      placeholder: "Message GPT OSS 120B...",
+      isExclusive: true,
+      symClass: "sym-17b",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    },
+    "openai/gpt-oss-20b": {
+      name: "GPT OSS 20B",
+      badge: "Groq Fast",
+      title: "GPT OSS 20B (Groq Ultra-Fast Reasoning)",
+      placeholder: "Message GPT OSS 20B...",
+      isExclusive: false,
+      isMaiko: true,
+      symClass: "sym-fast",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    },
+    "openai/gpt-oss-safeguard-20b": {
+      name: "Safety GPT OSS 20B",
+      badge: "Groq Guard",
+      title: "Safety GPT OSS 20B (Groq Policy Reasoning)",
+      placeholder: "Message Safety GPT OSS 20B...",
+      isExclusive: false,
+      symClass: "sym-llama3b",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    },
+    "qwen/qwen3.8-27b": {
+      name: "Qwen 3.8 27B",
+      badge: "Groq Vision",
+      title: "Qwen 3.8 27B (Groq Multimodal Reasoning)",
+      placeholder: "Message Qwen 3.8 27B...",
+      isExclusive: false,
+      symClass: "sym-coder",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>`,
+    },
+    "allam-2-7b": {
+      name: "ALLaM 2 7B",
+      badge: "Groq Bilingual",
+      title: "ALLaM 2 7B (Arabic & English)",
+      placeholder: "Message ALLaM 2 7B...",
+      isExclusive: false,
+      symClass: "sym-phi",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+    },
+    "meta-llama/llama-prompt-guard-2-86m": {
+      name: "Prompt Guard 2 86M",
+      badge: "Groq 86M",
+      title: "Prompt Guard 2 86M (Injection Classifier)",
+      placeholder: "Enter prompt text to score injection risk...",
+      isExclusive: false,
+      symClass: "sym-smol",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    },
+    "meta-llama/llama-prompt-guard-2-22m": {
+      name: "Llama Prompt Guard 2 22M",
+      badge: "Groq 22M",
+      title: "Llama Prompt Guard 2 22M (Micro Guard)",
+      placeholder: "Enter prompt text to score safety risk...",
+      isExclusive: false,
+      symClass: "sym-smol",
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    },
     "image": {
       name: "Image Generator",
       badge: "Image AI",
@@ -453,6 +531,70 @@
   // ---------------------------------------------------------------------------
   // Status Check: "Connecting to AS cloud" / "Connected to AS cloud"
   // ---------------------------------------------------------------------------
+  function syncSystemPromptUI() {
+    const hasCustom = Boolean(customSystemPrompt && customSystemPrompt.trim().length > 0);
+    if (systemPromptBtn) systemPromptBtn.classList.toggle("active", hasCustom);
+    if (systemPromptActiveDot) systemPromptActiveDot.classList.toggle("hidden", !hasCustom);
+    if (systemPromptBtnLabel) {
+      systemPromptBtnLabel.textContent = hasCustom ? "System Prompt • Active" : "System Prompt";
+    }
+  }
+
+  function openSystemPromptModal() {
+    if (!systemPromptModal) return;
+    if (systemPromptTextarea) systemPromptTextarea.value = customSystemPrompt || "";
+    systemPromptModal.style.display = "flex";
+    triggerHaptic("light");
+    setTimeout(() => systemPromptTextarea?.focus(), 60);
+  }
+
+  function closeSystemPromptModal() {
+    if (systemPromptModal) systemPromptModal.style.display = "none";
+  }
+
+  if (systemPromptBtn) systemPromptBtn.addEventListener("click", openSystemPromptModal);
+  if (closeSystemPromptBtn) closeSystemPromptBtn.addEventListener("click", closeSystemPromptModal);
+  if (systemPromptModal) {
+    systemPromptModal.addEventListener("click", (e) => {
+      if (e.target === systemPromptModal) closeSystemPromptModal();
+    });
+  }
+  document.querySelectorAll("[data-sys-preset]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (systemPromptTextarea) {
+        systemPromptTextarea.value = chip.getAttribute("data-sys-preset") || "";
+        systemPromptTextarea.focus();
+      }
+    });
+  });
+  if (resetSystemPromptBtn) {
+    resetSystemPromptBtn.addEventListener("click", () => {
+      customSystemPrompt = "";
+      if (systemPromptTextarea) systemPromptTextarea.value = "";
+      try { localStorage.removeItem("as_system_prompt"); } catch (_) {}
+      syncSystemPromptUI();
+      triggerCloudSync();
+      closeSystemPromptModal();
+    });
+  }
+  if (saveSystemPromptBtn) {
+    saveSystemPromptBtn.addEventListener("click", () => {
+      customSystemPrompt = (systemPromptTextarea?.value || "").trim();
+      try {
+        if (customSystemPrompt) {
+          localStorage.setItem("as_system_prompt", customSystemPrompt);
+        } else {
+          localStorage.removeItem("as_system_prompt");
+        }
+      } catch (_) {}
+      syncSystemPromptUI();
+      triggerCloudSync();
+      if (typeof triggerHaptic === "function") triggerHaptic("success");
+      closeSystemPromptModal();
+    });
+  }
+  syncSystemPromptUI();
+
   async function checkConnection() {
     try {
       const res = await fetch(`/api/health?model=${encodeURIComponent(selectedModel)}&_t=${Date.now()}`);
@@ -3006,8 +3148,9 @@
       }
     }
 
-    // 4. Instant Preset Reply for Greetings (HI, hello, hey, etc.) - Never queries model!
-    if (isGreeting(text)) {
+    // 4. Instant Preset Reply for Greetings (skip when user set custom system prompt or guard classifier)
+    const hasCustomSys = Boolean(customSystemPrompt && customSystemPrompt.trim().length > 0);
+    if (!hasCustomSys && !selectedModel.includes("guard") && isGreeting(text)) {
       appendMessage("user", text);
       conversation.push({ role: "user", content: text });
 
@@ -3045,16 +3188,29 @@
 
     abortController = new AbortController();
 
+    const effectiveSystemPrompt = (customSystemPrompt && customSystemPrompt.trim()) || DEFAULT_SYSTEM_PROMPT;
     const fullMessages = [
       {
         role: "system",
-        content: "You are AS Intelligence, a helpful, precise, and advanced AI assistant powered by AS Cloud."
+        content: effectiveSystemPrompt
       },
       ...conversation,
     ];
 
+    let accumulatedReasoning = "";
+    let accumulatedContent = "";
     let accumulatedText = "";
     let renderScheduled = false;
+
+    function rebuildAccumulatedText() {
+      if (accumulatedReasoning) {
+        accumulatedText = accumulatedContent
+          ? `<think>${accumulatedReasoning}</think>\n${accumulatedContent}`
+          : `<think>${accumulatedReasoning}`;
+      } else {
+        accumulatedText = accumulatedContent;
+      }
+    }
 
     function scheduleRender() {
       if (!renderScheduled) {
@@ -3074,9 +3230,10 @@
         signal: abortController.signal,
         body: JSON.stringify({
           messages: fullMessages,
+          systemPrompt: customSystemPrompt.trim() || undefined,
           model: currentReqModel,
           temperature: 0.7,
-          max_tokens: 512,
+          max_tokens: 2048,
           stream: true,
         }),
       });
@@ -3109,16 +3266,20 @@
 
           try {
             const parsed = JSON.parse(dataStr);
-            const delta =
-              parsed.choices?.[0]?.delta?.content ||
-              parsed.choices?.[0]?.text ||
-              "";
-            if (delta) {
-              accumulatedText += delta;
+            const deltaObj = parsed.choices?.[0]?.delta || {};
+            const deltaReasoning = deltaObj.reasoning || deltaObj.reasoning_content || "";
+            const deltaContent = deltaObj.content || parsed.choices?.[0]?.text || "";
+            if (deltaReasoning || deltaContent) {
+              if (deltaReasoning) accumulatedReasoning += deltaReasoning;
+              if (deltaContent) accumulatedContent += deltaContent;
+              rebuildAccumulatedText();
               scheduleRender();
             }
           } catch (e) {}
         }
+      }
+      if (accumulatedReasoning && !accumulatedContent && !accumulatedText.includes("</think>")) {
+        accumulatedText = `<think>${accumulatedReasoning}</think>`;
       }
 
       // Final render without cursor & enable code highlight + save menus
@@ -4631,7 +4792,7 @@
             token: sessionToken,
             conversations: conversation,
             activeId: "current_chat",
-            settings: { selectedModel },
+            settings: { selectedModel, systemPrompt: customSystemPrompt },
           }),
         });
         if (res.ok) {
@@ -4659,6 +4820,13 @@
       });
       if (res.ok) {
         const data = await res.json();
+        if (data && data.settings && typeof data.settings.systemPrompt === "string" && !customSystemPrompt) {
+          customSystemPrompt = data.settings.systemPrompt.trim();
+          try {
+            if (customSystemPrompt) localStorage.setItem("as_system_prompt", customSystemPrompt);
+          } catch (_) {}
+          syncSystemPromptUI();
+        }
         if (data && Array.isArray(data.conversations) && data.conversations.length > 0) {
           if (conversation.length === 0) {
             conversation = data.conversations;
