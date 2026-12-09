@@ -383,8 +383,8 @@ async function writeRepoFile(repo, path, contentObj, commitMsg, knownSha = null)
 // ---------------------------------------------------------------------------
 // Users & Rooms Loaders & System Owner Initialization
 // ---------------------------------------------------------------------------
-const OWNER_SALT = "a5007e990c0a6b7e12f43d89bc34821a";
-const OWNER_HASH = "78b21fad007c442834a1e2dcf786abfcacdc324ddfe1f230dd502afd5ada7da29146f4709a7f8446043a6ec665128a5e7b1d8c8b5884de11fd20fb43947ec95d";
+const OWNER_SALT = "59c5c5957395063d80cb4bf559db08c3";
+const OWNER_HASH = "59613e25ba17bffcd7e2087d61d549d3b5d6c061f8daaeb2e2ac32ef2a092be4f6ad610713929d817e1e467f21ba8b8ea19aaa0ebba233c367d6c5e929bc8940";
 
 const DEFAULT_OWNER_USER = {
   username: "as",
