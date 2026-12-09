@@ -1186,7 +1186,7 @@ export default async function handler(req, res) {
     }
 
     // -------------------------------------------------------------------------
-    // 3.8 Email Login Start (Generate 6-digit code & send from hy8y@proton.me)
+    // 3.8 Email Login Start (Generate 6-digit code & send via Gmail relay)
     // -------------------------------------------------------------------------
     if (action === "email_login_start") {
       const rawEmail = (url.searchParams.get("email") || req.body?.email || "").trim().toLowerCase();
@@ -1220,15 +1220,16 @@ export default async function handler(req, res) {
       MEM_EMAIL_VERIFICATIONS.set(rawEmail, record);
       saveEmailVerifications();
 
-      // Dispatch verification email via dedicated relay node
+      // Dispatch verification email via dedicated Gmail relay node
       let emailDispatched = false;
+      let dispatchErr = "";
       try {
         const relayUrl = await getRelayServerUrl();
         if (relayUrl) {
           const rRes = await fetch(`${relayUrl}/api/email/send_verification`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(12000),
+            signal: AbortSignal.timeout(15000),
             body: JSON.stringify({
               to: rawEmail,
               code: randomCode,
@@ -1237,10 +1238,21 @@ export default async function handler(req, res) {
           });
           if (rRes.ok) {
             emailDispatched = true;
+          } else {
+            dispatchErr = await rRes.text().catch(() => `HTTP ${rRes.status}`);
           }
+        } else {
+          dispatchErr = "Relay URL unavailable";
         }
       } catch (err) {
+        dispatchErr = err.message;
         console.warn("[Email Auth] Relay email dispatch warning:", err.message);
+      }
+
+      if (!emailDispatched) {
+        return res.status(503).json({
+          error: `Could not send verification email right now (${dispatchErr || "relay offline"}). Please try again in a moment.`,
+        });
       }
 
       return res.status(200).json({

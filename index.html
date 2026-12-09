@@ -1021,6 +1021,44 @@
       padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
       background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399;
     }
+
+    /* Status Overlays ("Coming Soon" & "Temporarily Unavailable") */
+    .status-overlay-container {
+      position: relative; border-radius: 14px; overflow: hidden;
+    }
+    .status-dim-layer {
+      filter: blur(2.5px); opacity: 0.34; pointer-events: none; user-select: none;
+    }
+    .status-overlay-cover {
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 20px 18px; text-align: center;
+      background: rgba(9, 12, 20, 0.64);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .status-overlay-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 13px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .status-overlay-pill.coming-soon {
+      background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.55); color: #fbbf24;
+    }
+    .status-overlay-pill.unavailable {
+      background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.55); color: #f87171;
+    }
+    .status-overlay-title { font-size: 15px; font-weight: 700; color: #ffffff; margin: 0; }
+    .status-overlay-desc { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.78); margin: 0; max-width: 280px; }
+    .status-mini-tag {
+      display: inline-block; font-size: 8px; font-weight: 800; padding: 1px 5px;
+      border-radius: 5px; text-transform: uppercase; letter-spacing: 0.03em;
+      background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);
+      line-height: 1.25;
+    }
+    .status-mini-tag.unavailable {
+      background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: rgba(239, 68, 68, 0.45);
+    }
     
   </style>
 </head>
@@ -1185,12 +1223,12 @@
           </svg>
         </a>
         <!-- 24/7 AI Support Button (Visible on login) -->
-        <button id="navSupportBtn" class="nav-support-btn" type="button" onclick="window.openASSupportModal && window.openASSupportModal()" title="24/7 AI Platform Support" style="display: none;">
+        <button id="navSupportBtn" class="nav-support-btn" type="button" onclick="window.openASSupportModal && window.openASSupportModal()" title="Support Email (Temporarily Unavailable)" style="display: none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
           </svg>
           <span>Support</span>
-          <span class="nav-support-badge">AI</span>
+          <span class="nav-support-badge" style="background: rgba(239, 68, 68, 0.22); color: #f87171;">Unavailable</span>
         </button>
         <!-- Unified User Account & Git-Sync Hub -->
         <div class="user-nav-wrapper" id="userNavWrapper">
@@ -1251,7 +1289,7 @@
                   <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
                 </svg>
                 <span>Help &amp; Support</span>
-                <span class="item-tag-pill" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.35);">Instant AI</span>
+                <span class="item-tag-pill" style="background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.35);">Unavailable</span>
               </button>
 
               <button id="userSignOutBtn" class="user-dropdown-item danger-item" type="button">
@@ -1938,17 +1976,17 @@
           </svg>
           Email
         </button>
-        <button type="button" id="tabAuthTelegram" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('telegram')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 4px;">
+        <button type="button" id="tabAuthTelegram" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;">
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 3px;">
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-          </svg>
-          Telegram
+          </svg>Telegram</span>
+          <span class="status-mini-tag">Coming Soon</span>
         </button>
-        <button type="button" id="tabAuthWhatsApp" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 4px; color: #22c55e;">
+        <button type="button" id="tabAuthWhatsApp" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;">
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 3px; color: #22c55e;">
             <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-          </svg>
-          WhatsApp
+          </svg>WhatsApp</span>
+          <span class="status-mini-tag">Coming Soon</span>
         </button>
       </div>
 
@@ -1999,17 +2037,17 @@
             </svg>
             Email Code
           </button>
-          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="flex-direction:column;gap:3px;padding:8px 8px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>
-            Telegram
+            </svg>Telegram</span>
+            <span class="status-mini-tag">Coming Soon</span>
           </button>
-          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')" style="flex-direction:column;gap:3px;padding:8px 8px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-            </svg>
-            WhatsApp
+            </svg>WhatsApp</span>
+            <span class="status-mini-tag">Coming Soon</span>
           </button>
         </div>
       </form>
@@ -2082,23 +2120,25 @@
             </svg>
             Email Code
           </button>
-          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="flex-direction:column;gap:3px;padding:8px 8px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>
-            Telegram
+            </svg>Telegram</span>
+            <span class="status-mini-tag">Coming Soon</span>
           </button>
-          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')" style="flex-direction:column;gap:3px;padding:8px 8px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-            </svg>
-            WhatsApp
+            </svg>WhatsApp</span>
+            <span class="status-mini-tag">Coming Soon</span>
           </button>
         </div>
       </form>
 
       <!-- Form 3: Telegram Instant Verification -->
       <div id="authTelegramForm" class="auth-gate-form" style="display: none;">
+        <div class="status-overlay-container">
+          <div class="status-dim-layer">
         <!-- Step 1: Input Handle -->
         <div id="chatTgStepInput">
           <div class="tg-intro-box">
@@ -2164,6 +2204,13 @@
             </div>
           </div>
         </div>
+          </div>
+          <div class="status-overlay-cover">
+            <span class="status-overlay-pill coming-soon">Coming Soon</span>
+            <h4 class="status-overlay-title">Telegram Verification</h4>
+            <p class="status-overlay-desc">Telegram instant verification is coming soon. Please use Email verification or Password sign in.</p>
+          </div>
+        </div>
 
         <div class="auth-bottom-switch" style="margin-top: 10px;">
           <span>Prefer standard password?</span>
@@ -2173,6 +2220,8 @@
 
       <!-- Form 3b: WhatsApp Instant Verification -->
       <div id="authWhatsAppForm" class="auth-gate-form" style="display: none;">
+        <div class="status-overlay-container">
+          <div class="status-dim-layer">
         <!-- Step 1: Input Phone Number -->
         <div id="chatWaStepInput">
           <div class="wa-intro-box">
@@ -2236,6 +2285,13 @@
             <div class="wa-secondary-actions">
               <button type="button" id="chatWaBackBtn" class="auth-switch-link">← Use different phone number</button>
             </div>
+          </div>
+        </div>
+          </div>
+          <div class="status-overlay-cover">
+            <span class="status-overlay-pill coming-soon">Coming Soon</span>
+            <h4 class="status-overlay-title">WhatsApp Verification</h4>
+            <p class="status-overlay-desc">WhatsApp instant verification is coming soon. Please use Email verification or Password sign in.</p>
           </div>
         </div>
 
@@ -2400,7 +2456,8 @@
         </button>
       </div>
 
-      <div class="support-modal-body">
+      <div class="support-modal-body status-overlay-container">
+        <div class="status-dim-layer" style="display: flex; flex-direction: column; gap: 14px;">
         <!-- AI Instant Responder Badge -->
         <div class="support-ai-banner">
           <div class="support-ai-dot"></div>
@@ -2456,6 +2513,12 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </form>
+        </div>
+        <div class="status-overlay-cover">
+          <span class="status-overlay-pill unavailable">Temporarily Unavailable</span>
+          <h4 class="status-overlay-title">Support Email Unavailable</h4>
+          <p class="status-overlay-desc">Support email service is temporarily unavailable. Please check back later.</p>
+        </div>
       </div>
     </div>
   </div>
