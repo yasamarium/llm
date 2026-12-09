@@ -39,6 +39,33 @@ a, button, input, select, textarea, [role="button"] {
   background: rgba(255, 255, 255, 0.28);
 }
 
+/* Global overlap prevention inside bars */
+.composer-top-bar .model-picker-wrapper {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 44px);
+}
+.composer-top-bar .model-picker-trigger {
+  max-width: 100%;
+  overflow: hidden;
+}
+.input-capsule #messageInput {
+  min-width: 0;
+  flex: 1 1 0%;
+}
+.input-capsule .attach-capsule-btn,
+.input-capsule .dock-actions {
+  flex-shrink: 0;
+}
+
+/* Prevent header overlap on compact tablets & laptops */
+@media (max-width: 820px) {
+  .ios-navbar #navSupportBtn,
+  .ios-navbar .status-indicator {
+    display: none !important;
+  }
+}
+
 /* Phone Layout & 60fps Compositor Optimization */
 @media (max-width: 768px) {
   .ios-navbar,
@@ -47,6 +74,7 @@ a, button, input, select, textarea, [role="button"] {
   .glass-nav,
   .navbar,
   .nav-bar,
+  .services-navbar,
   .apps-dropdown-panel,
   .user-profile-dropdown,
   .ios-model-popover,
@@ -75,16 +103,18 @@ a, button, input, select, textarea, [role="button"] {
     font-size: 16px !important;
   }
 
-  /* Clean, spacious phone navbar (move redundant shortcuts into Apps hub) */
+  /* Zero-overlap spacious phone navbar (shortcuts live in Apps & Account menus) */
   .ios-navbar {
     padding: env(safe-area-inset-top, 0px) 12px 0 12px !important;
     height: calc(56px + env(safe-area-inset-top, 0px)) !important;
     gap: 8px !important;
+    overflow: visible !important;
   }
 
   .ios-navbar #musicNavBtn,
   .ios-navbar #updatesNavBtn,
   .ios-navbar #voxelGameBtn,
+  .ios-navbar #navSupportBtn,
   .ios-navbar .status-indicator {
     display: none !important;
   }
@@ -92,24 +122,40 @@ a, button, input, select, textarea, [role="button"] {
   .ios-navbar .nav-left {
     gap: 8px !important;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 0%;
+    overflow: hidden;
   }
 
   .ios-navbar .apps-nav-btn {
-    padding: 7px 12px !important;
+    padding: 7px 11px !important;
     font-size: 13px !important;
     min-height: 38px;
     border-radius: 11px !important;
+    flex-shrink: 0;
+  }
+
+  .ios-navbar .nav-brand {
+    min-width: 0;
+    overflow: hidden;
+    gap: 7px !important;
+  }
+
+  .ios-navbar .brand-glyph {
+    flex-shrink: 0;
   }
 
   .ios-navbar .brand-title {
-    font-size: 15px !important;
+    font-size: 14.5px !important;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ios-navbar .nav-actions {
-    gap: 8px !important;
+    gap: 6px !important;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
   }
 
   .ios-navbar .ios-circle-btn {
@@ -117,19 +163,91 @@ a, button, input, select, textarea, [role="button"] {
     height: 38px !important;
     min-width: 38px;
     min-height: 38px;
+    flex-shrink: 0;
   }
 
   .ios-navbar .user-profile-nav-btn {
     padding: 4px 10px 4px 5px !important;
     min-height: 38px;
+    flex-shrink: 0;
+    max-width: 128px;
   }
 
   .ios-navbar .user-name-text {
-    max-width: 72px !important;
+    max-width: 66px !important;
     font-size: 12px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* Full-width phone popovers so menus never clip off-screen */
+  /* Secondary page navbars: prevent nav links/badges from colliding with brand */
+  .navbar,
+  .nav-bar,
+  .top-nav,
+  .services-navbar {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    gap: 8px !important;
+  }
+
+  .navbar > div:first-child,
+  .nav-bar .nav-left,
+  .services-navbar .services-nav-left,
+  .nav-brand {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .nav-brand span,
+  .brand-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-badge,
+  .brand-pill,
+  .studio-badge,
+  .nav-status-pill,
+  .model-count-chip,
+  .nav-spacer {
+    display: none !important;
+  }
+
+  .nav-links,
+  .services-nav-right,
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 6px !important;
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .nav-links::-webkit-scrollbar,
+  .services-nav-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links .nav-btn,
+  .nav-link-btn {
+    padding: 6px 9px !important;
+    font-size: 12px !important;
+    min-height: 34px;
+    flex-shrink: 0;
+  }
+
+  /* Keep navbar items within 375px width on small phones without clipping */
+  .navbar .nav-btn.active,
+  .navbar .nav-btn-active {
+    display: none !important;
+  }
+
+  /* Full-width phone popovers so menus never clip or overlap */
   .apps-dropdown-panel,
   .user-profile-dropdown {
     position: fixed !important;
@@ -153,6 +271,24 @@ a, button, input, select, textarea, [role="button"] {
   .user-dropdown-item {
     min-height: 46px;
     padding: 10px 12px !important;
+  }
+
+  /* Auth gate 3-button alt row: stack Email full width + TG/WA cleanly side-by-side */
+  .auth-alt-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .auth-alt-row .auth-email-btn {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+
+  .auth-alt-row .auth-telegram-btn,
+  .auth-alt-row .auth-wa-btn {
+    width: 100% !important;
+    min-width: 0;
   }
 
   /* Thumb-friendly chat viewport & bottom composer */
@@ -188,6 +324,7 @@ a, button, input, select, textarea, [role="button"] {
   .sys-prompt-trigger {
     width: 34px !important;
     height: 34px !important;
+    flex-shrink: 0;
   }
 
   .input-capsule {
@@ -203,6 +340,15 @@ a, button, input, select, textarea, [role="button"] {
     width: 38px !important;
     height: 38px !important;
     min-width: 38px;
+  }
+
+  /* Wrap action bars cleanly so buttons never overlap */
+  .edit-actions-bar,
+  .sys-prompt-actions,
+  .two-step-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   /* Full-width bottom-sheet feel for modals on phone */
@@ -263,25 +409,6 @@ a, button, input, select, textarea, [role="button"] {
   .shell {
     padding-left: 14px !important;
     padding-right: 14px !important;
-  }
-
-  .navbar,
-  .nav-bar,
-  .top-nav,
-  .services-navbar {
-    padding-left: 14px !important;
-    padding-right: 14px !important;
-  }
-
-  .nav-links {
-    gap: 4px !important;
-  }
-
-  .nav-links .nav-btn,
-  .nav-link-btn {
-    padding: 7px 10px !important;
-    font-size: 12px !important;
-    min-height: 36px;
   }
 }
 

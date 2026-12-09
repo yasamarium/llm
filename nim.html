@@ -184,6 +184,8 @@
 
     .model-select {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       padding: 8px 12px;
       background: var(--card);
       border: 1px solid var(--border2);
@@ -554,7 +556,7 @@
   <!-- Model Selector Strip -->
   <div class="model-strip">
     <span class="model-label">Model</span>
-    <div id="modelSelectWrapper" style="flex:1; display:flex; align-items:center; gap:8px;">
+    <div id="modelSelectWrapper" style="flex:1; min-width:0; display:flex; align-items:center; gap:8px;">
       <div class="model-loading">
         <div class="spinner"></div>
         <span>Loading verified models...</span>

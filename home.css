@@ -325,21 +325,21 @@ html, body {
 }
 
 .wa-new-chat-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: #0a84ff;
-  color: #ffffff;
+  background: #ffffff;
+  color: #000000;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .wa-new-chat-btn:hover {
-  background: #0071e3;
+  background: #e4e4e7;
   transform: scale(1.05);
 }
 

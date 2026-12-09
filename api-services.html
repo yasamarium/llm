@@ -297,11 +297,16 @@
     }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 640px) {
+      html, body { overflow-x: hidden; max-width: 100%; }
       .top-nav { padding: 10px 14px; }
       .nav-status { display: none; }
-      .container { padding: 18px 14px; gap: 18px; }
-      .hero-banner { padding: 22px 18px; border-radius: 18px; }
+      .container { padding: 18px 14px; gap: 18px; max-width: 100%; overflow-x: hidden; }
+      .hero-banner { padding: 22px 18px; border-radius: 18px; max-width: 100%; }
       .hero-title { font-size: 24px; }
+      .hero-endpoint-bar { width: 100%; justify-content: space-between; font-size: 11.5px; gap: 6px; padding: 8px 10px; }
+      .endpoint-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .copy-btn-mini { flex-shrink: 0; }
+      .glass-card, .playground-grid > *, .json-output-wrap, .code-snippet-box { min-width: 0; max-width: 100%; }
       .glass-card { padding: 18px 14px; border-radius: 16px; }
       .param-sliders-row, .models-grid { grid-template-columns: 1fr; }
     }
