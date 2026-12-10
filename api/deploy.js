@@ -389,13 +389,14 @@ export default async function handler(req, res) {
 
       const slug = await resolveUniqueSlug(requestedSlug);
 
-      // Upload files in parallel batches of 5
-      for (let i = 0; i < normalizedFiles.length; i += 5) {
-        const batch = normalizedFiles.slice(i, i + 5);
-        await Promise.all(
-          batch.map((f) =>
-            putStorageFile(`sites/${slug}/files/${f.path}`, f.contentB64, `Deploy ${slug}: ${f.path}`)
-          )
+      // Upload files sequentially to avoid GitHub Contents API branch HEAD 409 races
+      for (const f of normalizedFiles) {
+        const existingFile = await getStorageFile(`sites/${slug}/files/${f.path}`);
+        await putStorageFile(
+          `sites/${slug}/files/${f.path}`,
+          f.contentB64,
+          `Deploy ${slug}: ${f.path}`,
+          existingFile?.sha || null
         );
       }
 
