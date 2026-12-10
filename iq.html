@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>IQ Test • AS Cloud Cognitive Assessment</title>
+  <meta name="description" content="20-question honest, age-calibrated MCQ IQ test with dynamic visual matrices, spatial reasoning, and zero sugarcoating.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22black%22 stroke=%22white%22 stroke-width=%228%22/><path d=%22M35 50h30M50 35v30%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --danger: #ff453a;
+      --warn: #ffd60a;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Nav */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.2px; min-width: 0;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 20px);
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
+    }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .apps-panel-badge { font-size: 10px; font-family: var(--mono); background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .app-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 12px; text-decoration: none; color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      min-width: 0; overflow: hidden;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+    .app-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+    .app-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-btn {
+      padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      text-decoration: none; color: var(--text);
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Main */
+    .container {
+      width: 100%; max-width: 760px; margin: 0 auto;
+      padding: 32px 18px 80px;
+      display: flex; flex-direction: column; gap: 20px; flex: 1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .hero { text-align: center; align-items: center; display: flex; flex-direction: column; gap: 10px; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; color: #d4d4d8;
+    }
+    .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.7px; color: #fff; }
+    .hero p { font-size: 14px; color: var(--muted); max-width: 540px; line-height: 1.55; }
+
+    .spec-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .spec-box {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 12px; text-align: center;
+    }
+    .spec-val { font-size: 18px; font-weight: 800; color: #fff; font-family: var(--mono); }
+    .spec-lbl { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    .age-wrap {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .age-wrap label { font-size: 12.5px; font-weight: 600; color: #d4d4d8; }
+    .age-input {
+      width: 100%; height: 48px; padding: 0 16px;
+      border-radius: 13px; border: 1px solid var(--border);
+      background: var(--elevated); color: #fff;
+      font-family: var(--mono); font-size: 18px; font-weight: 700; outline: none;
+    }
+    .age-input:focus { border-color: rgba(255, 255, 255, 0.4); }
+
+    .primary-btn {
+      width: 100%; height: 48px; border-radius: 13px; border: none;
+      background: #ffffff; color: #000000;
+      font-family: var(--font); font-size: 15px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.16s ease;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ghost-btn {
+      padding: 10px 16px; border-radius: 11px;
+      border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.06);
+      color: #fff; font-family: var(--font); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .ghost-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .ghost-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .error-banner {
+      display: none; padding: 12px 14px; border-radius: 12px;
+      background: rgba(255, 69, 58, 0.12); border: 1px solid rgba(255, 69, 58, 0.35);
+      color: #ff6961; font-size: 13px;
+    }
+
+    /* Quiz Stage */
+    .quiz-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .q-counter { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; }
+    .q-cat-pill {
+      font-size: 11.5px; font-weight: 600; color: #e4e4e7;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border);
+    }
+    .q-timer { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+    .progress-track {
+      width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: #ffffff; width: 5%; transition: width 0.25s var(--ease);
+    }
+
+    .q-text {
+      font-size: 17px; font-weight: 600; line-height: 1.5; color: #ffffff;
+    }
+
+    /* Visual Puzzle Stage */
+    .visual-stage {
+      display: none;
+      background: #050507;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* MCQ Options */
+    .options-grid {
+      display: grid; grid-template-columns: 1fr; gap: 10px;
+    }
+    .options-grid.visual-opts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .opt-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 15px; border-radius: 13px;
+      background: var(--elevated); border: 1px solid var(--border);
+      color: #f5f5f7; font-family: var(--font); font-size: 14px; font-weight: 500;
+      text-align: left; cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .opt-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--border-strong); }
+    .opt-btn.selected {
+      background: #ffffff; color: #000000; border-color: #ffffff; font-weight: 700;
+    }
+    .opt-btn.selected .opt-key {
+      background: #000000; color: #ffffff; border-color: #000000;
+    }
+    .opt-btn.selected svg { filter: invert(1); }
+    .opt-key {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 12px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); color: #fff;
+    }
+
+    .quiz-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px;
+    }
+    .dot-strip {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    }
+    .q-dot {
+      width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--elevated); color: var(--muted);
+      font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .q-dot.answered { background: rgba(255, 255, 255, 0.18); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+    .q-dot.current { border-color: #ffffff; color: #fff; }
+
+    /* Results */
+    .iq-hero {
+      text-align: center; padding: 14px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .iq-score-big {
+      font-family: var(--mono); font-size: 64px; font-weight: 800; line-height: 1; color: #ffffff; letter-spacing: -2px;
+    }
+    .iq-band {
+      font-size: 14px; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.08);
+    }
+    .verdict-box {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; font-size: 14px; line-height: 1.6; color: #e4e4e7;
+    }
+
+    .cat-list { display: flex; flex-direction: column; gap: 10px; }
+    .cat-row { display: flex; flex-direction: column; gap: 5px; }
+    .cat-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
+    .cat-bar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .cat-fill { height: 100%; background: #fff; border-radius: 999px; }
+
+    .review-list { display: flex; flex-direction: column; gap: 10px; }
+    .review-item {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .review-item.ok { border-color: rgba(48, 209, 88, 0.3); }
+    .review-item.bad { border-color: rgba(255, 69, 58, 0.35); }
+    .review-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .review-q { font-size: 13.5px; font-weight: 600; color: #fff; }
+    .review-ans { font-size: 12.5px; color: var(--muted); }
+    .review-exp { font-size: 12px; color: #a1a1aa; line-height: 1.45; }
+
+    @media (max-width: 640px) {
+      .navbar { padding: 0 12px; }
+      .apps-dropdown-panel { width: calc(100vw - 20px); left: -6px; }
+      .apps-grid { grid-template-columns: 1fr; }
+      .container { padding: 20px 12px 60px; }
+      .card { padding: 16px; border-radius: 16px; }
+      .hero h1 { font-size: 25px; }
+      .spec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .spec-val { font-size: 15px; }
+      .options-grid.visual-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsMenuBtn" class="apps-nav-btn" type="button" onclick="toggleAppsMenu(event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/>
+            <circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>
+            <circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/>
+          </svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Ecosystem</span>
+            <span class="apps-panel-badge">12 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">AI Intelligence</div><div class="app-desc">Conversational LLM</div></div>
+            </a>
+
+            <a href="/iq" class="app-item active">
+              <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">IQ Test</div><div class="app-desc">20-Q Honest Assessment</div></div>
+            </a>
+
+            <a href="/deploy" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Static Deployment</div><div class="app-desc">Files &amp; GitHub Hosting</div></div>
+            </a>
+
+            <a href="/shorten" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">URL Shortener</div><div class="app-desc">Multi-Domain &amp; Custom Links</div></div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">API Services</div><div class="app-desc">High-Speed AI Endpoints</div></div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Live Messages</div><div class="app-desc">Direct &amp; Global Lounge</div></div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Audio Studio</div><div class="app-desc">Stream &amp; Lossless MP3</div></div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Media Fetch</div><div class="app-desc">Instagram Reels &amp; Stories</div></div>
+            </a>
+
+            <a href="/youtube" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Video Studio</div><div class="app-desc">YouTube 4K &amp; Shorts</div></div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">HTML Studio</div><div class="app-desc">Live Code Sandbox</div></div>
+            </a>
+
+            <a href="/services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Utility Tools</div><div class="app-desc">QR, Pastebin &amp; Helpers</div></div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">System Updates</div><div class="app-desc">Live Platform Feed</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+        </div>
+        <span>IQ Test</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Stage 1: Setup -->
+    <section id="setupStage" class="card">
+      <div class="hero">
+        <div class="hero-pill">Brutally Honest • Age-Calibrated • Zero Sugarcoating</div>
+        <h1>AS Cloud IQ Assessment</h1>
+        <p>20 brand-new MCQ questions generated live per session, including dynamic visual matrices, spatial grids, numerical sequences, and formal deduction.</p>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-box">
+          <div class="spec-val">20</div>
+          <div class="spec-lbl">Fresh MCQs</div>
+        </div>
+        <div class="spec-box">
+          <div class="spec-val">~7</div>
+          <div class="spec-lbl">Visual Puzzles</div>
+        </div>
+        <div class="spec-box">
+          <div class="spec-val">100%</div>
+          <div class="spec-lbl">Honest Scoring</div>
+        </div>
+      </div>
+
+      <div class="age-wrap">
+        <label for="ageInput">Your Exact Age (Years, 5–99)</label>
+        <input type="number" id="ageInput" class="age-input" min="5" max="99" value="20" placeholder="e.g. 19">
+      </div>
+
+      <div id="setupError" class="error-banner"></div>
+
+      <button type="button" id="startBtn" class="primary-btn" onclick="startIqTest()">
+        <span id="startBtnText">Generate &amp; Start 20-Question Test</span>
+      </button>
+    </section>
+
+    <!-- Stage 2: Quiz -->
+    <section id="quizStage" class="card" style="display: none;">
+      <div class="quiz-topbar">
+        <span id="qCounter" class="q-counter">Q1 / 20</span>
+        <span id="qCatPill" class="q-cat-pill">Visual Matrix</span>
+        <span id="qTimer" class="q-timer">00:00</span>
+      </div>
+
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+
+      <div id="qText" class="q-text"></div>
+
+      <div id="visualStage" class="visual-stage"></div>
+
+      <div id="optionsGrid" class="options-grid"></div>
+
+      <div class="quiz-nav">
+        <button type="button" id="prevBtn" class="ghost-btn" onclick="prevQuestion()">Previous</button>
+        <button type="button" id="nextBtn" class="ghost-btn" onclick="nextQuestion()">Next</button>
+      </div>
+
+      <div id="dotStrip" class="dot-strip"></div>
+
+      <button type="button" id="submitBtn" class="primary-btn" style="display:none;" onclick="finishTest()">Submit &amp; Get Honest IQ</button>
+    </section>
+
+    <!-- Stage 3: Result -->
+    <section id="resultStage" class="card" style="display: none;">
+      <div class="iq-hero">
+        <div class="hero-pill" id="resultAgeMeta">Age-Adjusted Deviation IQ</div>
+        <div id="iqScoreBig" class="iq-score-big">100</div>
+        <div id="iqBand" class="iq-band">Average</div>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-box">
+          <div class="spec-val" id="resRaw">0/20</div>
+          <div class="spec-lbl">Raw Score</div>
+        </div>
+        <div class="spec-box">
+          <div class="spec-val" id="resWeighted">0%</div>
+          <div class="spec-lbl">Weighted</div>
+        </div>
+        <div class="spec-box">
+          <div class="spec-val" id="resTime">0:00</div>
+          <div class="spec-lbl">Time Taken</div>
+        </div>
+      </div>
+
+      <div id="verdictBox" class="verdict-box">Evaluating your performance honestly...</div>
+
+      <div class="cat-list" id="catList"></div>
+
+      <button type="button" class="primary-btn" onclick="resetToSetup()">Take a New 20-Question Test</button>
+
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-top:6px;">Question-by-Question Breakdown</div>
+      <div id="reviewList" class="review-list"></div>
+    </section>
+  </main>
+
+  <script>
+    function toggleAppsMenu(e) {
+      e.stopPropagation();
+      const btn = document.getElementById("appsMenuBtn");
+      const menu = document.getElementById("appsDropdownMenu");
+      const isOpen = menu.style.display === "flex";
+      menu.style.display = isOpen ? "none" : "flex";
+      btn.classList.toggle("open", !isOpen);
+    }
+    document.addEventListener("click", (e) => {
+      const wrap = document.querySelector(".apps-nav-wrapper");
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById("appsDropdownMenu").style.display = "none";
+        document.getElementById("appsMenuBtn").classList.remove("open");
+      }
+    });
+
+    let testAge = 20;
+    let questions = [];
+    let answers = [];
+    let currentIdx = 0;
+    let startTimestamp = 0;
+    let timerInterval = null;
+
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    // SVG Visual Renderer for Fresh Matrix / Sequence / Grid / Odd-One-Out Puzzles
+    function renderShapeSvg(cell, size = 58) {
+      if (!cell) return `<svg width="${size}" height="${size}" viewBox="0 0 60 60"><text x="30" y="38" text-anchor="middle" fill="#fff" font-size="26" font-weight="800" font-family="monospace">?</text></svg>`;
+      if (Array.isArray(cell) && cell.length === 9) {
+        let dots = "";
+        for (let i = 0; i < 9; i++) {
+          const r = Math.floor(i / 3), c = i % 3;
+          const cx = 12 + c * 18, cy = 12 + r * 18;
+          dots += cell[i]
+            ? `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#ffffff"/>`
+            : `<circle cx="${cx}" cy="${cy}" r="4.5" fill="none" stroke="#3f3f46" stroke-width="1.4"/>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 60 60">${dots}</svg>`;
+      }
+
+      const count = Math.min(4, Math.max(1, Number(cell.count) || 1));
+      const rot = Number(cell.rot) || 0;
+      const fillMode = cell.fill || "outline";
+      const shape = cell.shape || "circle";
+      const hasDot = Boolean(cell.dot);
+      const pid = "stripe_" + Math.random().toString(36).slice(2, 7);
+      const fillAttr = fillMode === "solid" ? "#ffffff" : fillMode === "striped" ? `url(#${pid})` : "none";
+      const strokeAttr = "#ffffff";
+
+      const singleShape = (cx, cy, s) => {
+        let el = "";
+        if (shape === "circle") {
+          el = `<circle cx="${cx}" cy="${cy}" r="${s}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.4"/>`;
+        } else if (shape === "square") {
+          el = `<rect x="${cx - s}" y="${cy - s}" width="${s * 2}" height="${s * 2}" rx="2" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.4"/>`;
+        } else if (shape === "triangle") {
+          el = `<polygon points="${cx},${cy - s} ${cx + s},${cy + s * 0.85} ${cx - s},${cy + s * 0.85}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.4" stroke-linejoin="round"/>`;
+        } else if (shape === "diamond") {
+          el = `<polygon points="${cx},${cy - s} ${cx + s},${cy} ${cx},${cy + s} ${cx - s},${cy}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.4" stroke-linejoin="round"/>`;
+        } else if (shape === "hex") {
+          const pts = [0,1,2,3,4,5].map(k => {
+            const a = (k * 60 - 30) * Math.PI / 180;
+            return `${(cx + s * Math.cos(a)).toFixed(1)},${(cy + s * Math.sin(a)).toFixed(1)}`;
+          }).join(" ");
+          el = `<polygon points="${pts}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.4" stroke-linejoin="round"/>`;
+        } else if (shape === "cross") {
+          const w = s * 0.42;
+          el = `<path d="M${cx-w},${cy-s} h${w*2} v${s-w} h${s-w} v${w*2} h-${s-w} v${s-w} h-${w*2} v-${s-w} h-${s-w} v-${w*2} h${s-w} z" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.2" stroke-linejoin="round"/>`;
+        } else {
+          // star / arrow-star
+          const pts = [];
+          for (let k = 0; k < 10; k++) {
+            const rad = k % 2 === 0 ? s : s * 0.45;
+            const a = (k * 36 - 90) * Math.PI / 180;
+            pts.push(`${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`);
+          }
+          el = `<polygon points="${pts.join(" ")}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="2.2" stroke-linejoin="round"/>`;
+        }
+        return el;
+      };
+
+      const positions =
+        count === 1 ? [[30, 30, 17]] :
+        count === 2 ? [[19, 30, 10], [41, 30, 10]] :
+        count === 3 ? [[30, 17, 8.5], [18, 41, 8.5], [42, 41, 8.5]] :
+        [[18, 18, 8], [42, 18, 8], [18, 42, 8], [42, 42, 8]];
+
+      const shapesSvg = positions.map(([cx, cy, r]) => singleShape(cx, cy, r)).join("");
+      const dotColor = fillMode === "solid" ? "#000000" : "#ffffff";
+      const dotSvg = hasDot ? `<circle cx="30" cy="30" r="3.4" fill="${dotColor}"/>` : "";
+
+      return `<svg width="${size}" height="${size}" viewBox="0 0 60 60">
+        <defs><pattern id="${pid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" stroke-width="2.5"/></pattern></defs>
+        <g transform="rotate(${rot} 30 30)">${shapesSvg}${dotSvg}</g>
+      </svg>`;
+    }
+
+    function renderVisualSpec(visual) {
+      const stage = document.getElementById("visualStage");
+      if (!visual || !visual.type) {
+        stage.style.display = "none";
+        stage.innerHTML = "";
+        return;
+      }
+      stage.style.display = "flex";
+
+      if (visual.type === "matrix_3x3" && Array.isArray(visual.cells)) {
+        const cells = visual.cells.slice(0, 9);
+        while (cells.length < 9) cells.push(null);
+        const tiles = cells.map((c, idx) =>
+          `<div style="width:74px;height:74px;background:#111115;border:1px solid ${idx === 8 ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.12)'};border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(idx === 8 ? null : c, 54)}</div>`
+        ).join("");
+        stage.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,74px);gap:8px;">${tiles}</div>`;
+        return;
+      }
+
+      if (visual.type === "sequence" && Array.isArray(visual.steps)) {
+        const steps = visual.steps.slice(0, 4);
+        const items = steps.map((s) =>
+          `<div style="width:62px;height:62px;background:#111115;border:1px solid rgba(255,255,255,0.12);border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(s, 48)}</div><span style="color:#71717a;font-weight:700;">&rarr;</span>`
+        ).join("") + `<div style="width:62px;height:62px;background:#111115;border:1px solid rgba(255,255,255,0.45);border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(null, 48)}</div>`;
+        stage.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">${items}</div>`;
+        return;
+      }
+
+      if (visual.type === "grid_pattern" && Array.isArray(visual.grids)) {
+        const grids = visual.grids.slice(0, 4);
+        const items = grids.map((g) =>
+          `<div style="width:64px;height:64px;background:#111115;border:1px solid rgba(255,255,255,0.12);border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(g, 50)}</div><span style="color:#71717a;font-weight:700;">&rarr;</span>`
+        ).join("") + `<div style="width:64px;height:64px;background:#111115;border:1px solid rgba(255,255,255,0.45);border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(null, 50)}</div>`;
+        stage.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">${items}</div>`;
+        return;
+      }
+
+      if (visual.type === "odd_one_out" && Array.isArray(visual.items)) {
+        const labels = ["A", "B", "C", "D"];
+        const tiles = visual.items.slice(0, 4).map((it, i) =>
+          `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="width:74px;height:74px;background:#111115;border:1px solid rgba(255,255,255,0.14);border-radius:12px;display:flex;align-items:center;justify-content:center;">${renderShapeSvg(it, 52)}</div>
+            <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:#a1a1aa;">${labels[i]}</span>
+          </div>`
+        ).join("");
+        stage.innerHTML = `<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">${tiles}</div>`;
+        return;
+      }
+
+      stage.style.display = "none";
+    }
+
+    async function startIqTest() {
+      const ageVal = parseInt(document.getElementById("ageInput").value, 10);
+      const errEl = document.getElementById("setupError");
+      errEl.style.display = "none";
+
+      if (!Number.isFinite(ageVal) || ageVal < 5 || ageVal > 99) {
+        errEl.textContent = "Please enter a valid age between 5 and 99.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      testAge = ageVal;
+      const btn = document.getElementById("startBtn");
+      const btnText = document.getElementById("startBtnText");
+      btn.disabled = true;
+      btnText.textContent = "Generating 20 Fresh Questions...";
+
+      try {
+        const res = await fetch("/api/chat?action=iq_generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ age: testAge }),
+        });
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.questions) || data.questions.length < 20) {
+          throw new Error(data?.error?.message || "Failed to generate IQ test. Please try again.");
+        }
+
+        questions = data.questions;
+        answers = new Array(20).fill(null);
+        currentIdx = 0;
+        startTimestamp = Date.now();
+
+        document.getElementById("setupStage").style.display = "none";
+        document.getElementById("resultStage").style.display = "none";
+        document.getElementById("quizStage").style.display = "flex";
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTimestamp) / 1000);
+          document.getElementById("qTimer").textContent = formatClock(elapsed);
+        }, 1000);
+
+        renderQuestion();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Generate & Start 20-Question Test";
+      }
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIdx];
+      document.getElementById("qCounter").textContent = `Q${currentIdx + 1} / 20`;
+      document.getElementById("qCatPill").textContent = `${q.category} • L${q.difficulty}`;
+      document.getElementById("progressFill").style.width = `${((currentIdx + 1) / 20) * 100}%`;
+      document.getElementById("qText").textContent = q.question;
+
+      renderVisualSpec(q.visual);
+
+      const grid = document.getElementById("optionsGrid");
+      const hasOptVisuals = Array.isArray(q.optionVisuals) && q.optionVisuals.length === 4;
+      grid.className = hasOptVisuals ? "options-grid visual-opts" : "options-grid";
+      grid.innerHTML = "";
+
+      const keys = ["A", "B", "C", "D"];
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn" + (answers[currentIdx] === idx ? " selected" : "");
+        const visualHtml = hasOptVisuals ? `<span style="margin-left:auto;display:flex;">${renderShapeSvg(q.optionVisuals[idx], 44)}</span>` : "";
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span style="flex:1;"></span>${visualHtml}`;
+        btn.querySelectorAll("span")[1].textContent = hasOptVisuals ? "" : optText;
+        btn.onclick = () => {
+          answers[currentIdx] = idx;
+          renderQuestion();
+          if (currentIdx < 19) {
+            setTimeout(() => {
+              if (currentIdx < 19) { currentIdx++; renderQuestion(); }
+            }, 180);
+          }
+        };
+        grid.appendChild(btn);
+      });
+
+      document.getElementById("prevBtn").disabled = currentIdx === 0;
+      document.getElementById("nextBtn").disabled = currentIdx === 19;
+      const allAnswered = answers.every((a) => a !== null);
+      const submitBtn = document.getElementById("submitBtn");
+      submitBtn.style.display = (currentIdx === 19 || allAnswered) ? "inline-flex" : "none";
+
+      const strip = document.getElementById("dotStrip");
+      strip.innerHTML = "";
+      for (let i = 0; i < 20; i++) {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "q-dot" + (answers[i] !== null ? " answered" : "") + (i === currentIdx ? " current" : "");
+        d.textContent = String(i + 1);
+        d.onclick = () => { currentIdx = i; renderQuestion(); };
+        strip.appendChild(d);
+      }
+    }
+
+    function prevQuestion() { if (currentIdx > 0) { currentIdx--; renderQuestion(); } }
+    function nextQuestion() { if (currentIdx < 19) { currentIdx++; renderQuestion(); } }
+
+    function computeHonestAgeIq(age, rawScore, weightedScore, maxWeighted, timeSeconds) {
+      const expectedRatio =
+        age < 9 ? 0.36 :
+        age < 13 ? 0.45 :
+        age < 18 ? 0.53 :
+        age <= 35 ? 0.58 :
+        age <= 55 ? 0.55 : 0.51;
+
+      const actualRatio = maxWeighted > 0 ? weightedScore / maxWeighted : rawScore / 20;
+      const sd = 0.16;
+      const z = (actualRatio - expectedRatio) / sd;
+      let iq = 100 + z * 15;
+
+      // Penalize random rapid clicking (< 45s for 20 questions); slight speed bonus only on high accuracy
+      if (timeSeconds < 45 && rawScore < 14) iq -= 8;
+      else if (timeSeconds <= 600 && rawScore >= 15) iq += 3;
+
+      return Math.min(148, Math.max(65, Math.round(iq)));
+    }
+
+    function getIqBand(iq) {
+      if (iq >= 130) return "Very Superior (Top 2%)";
+      if (iq >= 120) return "Superior";
+      if (iq >= 110) return "High Average";
+      if (iq >= 90) return "Average";
+      if (iq >= 80) return "Low Average";
+      return "Below Average";
+    }
+
+    async function finishTest() {
+      clearInterval(timerInterval);
+      const elapsedSec = Math.max(1, Math.floor((Date.now() - startTimestamp) / 1000));
+
+      let rawScore = 0;
+      let weightedScore = 0;
+      let maxWeighted = 0;
+      const breakdown = {};
+
+      questions.forEach((q, i) => {
+        const w = Number(q.difficulty) || 3;
+        maxWeighted += w;
+        if (!breakdown[q.category]) breakdown[q.category] = { correct: 0, total: 0 };
+        breakdown[q.category].total++;
+        if (answers[i] === q.correctIndex) {
+          rawScore++;
+          weightedScore += w;
+          breakdown[q.category].correct++;
+        }
+      });
+
+      const iq = computeHonestAgeIq(testAge, rawScore, weightedScore, maxWeighted, elapsedSec);
+
+      document.getElementById("quizStage").style.display = "none";
+      document.getElementById("resultStage").style.display = "flex";
+      document.getElementById("resultAgeMeta").textContent = `Age ${testAge} • Calibrated Deviation IQ`;
+      document.getElementById("iqScoreBig").textContent = String(iq);
+      document.getElementById("iqBand").textContent = getIqBand(iq);
+      document.getElementById("resRaw").textContent = `${rawScore}/20`;
+      document.getElementById("resWeighted").textContent = `${Math.round((weightedScore / maxWeighted) * 100)}%`;
+      document.getElementById("resTime").textContent = formatClock(elapsedSec);
+
+      const catList = document.getElementById("catList");
+      catList.innerHTML = "";
+      for (const [cat, stat] of Object.entries(breakdown)) {
+        const pct = Math.round((stat.correct / stat.total) * 100);
+        const row = document.createElement("div");
+        row.className = "cat-row";
+        row.innerHTML = `<div class="cat-head"><span>${cat}</span><span>${stat.correct}/${stat.total} (${pct}%)</span></div><div class="cat-bar"><div class="cat-fill" style="width:${pct}%"></div></div>`;
+        catList.appendChild(row);
+      }
+
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      questions.forEach((q, i) => {
+        const picked = answers[i];
+        const ok = picked === q.correctIndex;
+        const item = document.createElement("div");
+        item.className = `review-item ${ok ? "ok" : "bad"}`;
+        item.innerHTML = `
+          <div class="review-head">
+            <span>Q${i + 1} • ${q.category}</span>
+            <span style="color:${ok ? "var(--success)" : "var(--danger)"};">${ok ? "Correct" : "Wrong"}</span>
+          </div>
+          <div class="review-q"></div>
+          <div class="review-ans"></div>
+          <div class="review-exp"></div>
+        `;
+        item.querySelector(".review-q").textContent = q.question;
+        item.querySelector(".review-ans").textContent =
+          `Your Answer: ${picked !== null ? keys[picked] + " (" + q.options[picked] + ")" : "Skipped"} • Correct: ${keys[q.correctIndex]} (${q.options[q.correctIndex]})`;
+        item.querySelector(".review-exp").textContent = q.explanation || "";
+        reviewList.appendChild(item);
+      });
+
+      const verdictBox = document.getElementById("verdictBox");
+      verdictBox.textContent = "Generating blunt cognitive assessment...";
+      try {
+        const res = await fetch("/api/chat?action=iq_evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ age: testAge, iq, rawScore, total: 20, timeSeconds: elapsedSec, breakdown }),
+        });
+        const d = await res.json();
+        verdictBox.textContent = d.verdict || `Age ${testAge}, score ${rawScore}/20, IQ ${iq}.`;
+      } catch {
+        verdictBox.textContent = `At age ${testAge}, ${rawScore}/20 corresponds to an age-adjusted IQ of ${iq}.`;
+      }
+    }
+
+    function resetToSetup() {
+      clearInterval(timerInterval);
+      document.getElementById("resultStage").style.display = "none";
+      document.getElementById("quizStage").style.display = "none";
+      document.getElementById("setupStage").style.display = "flex";
+    }
+  </script>
+</body>
+</html>

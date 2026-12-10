@@ -101,6 +101,204 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: { message: "Method not allowed." } });
   }
 
+  const action = String(req.query?.action || req.body?.action || "").trim();
+
+  // ---------------------------------------------------------------------------
+  // IQ Test Generator (20 Fresh MCQ Questions incl. Visual Specs via Groq)
+  // ---------------------------------------------------------------------------
+  if (action === "iq_generate") {
+    const rawAge = Number(req.body?.age || 20);
+    const age = Number.isFinite(rawAge) ? Math.min(99, Math.max(5, Math.round(rawAge))) : 20;
+    const seed = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const ageTier =
+      age < 13 ? `child/pre-teen (age ${age}, clear concrete patterns & foundational logic)` :
+      age < 18 ? `teenager (age ${age}, standardized Raven-style matrices & high-school quantitative logic)` :
+      age <= 45 ? `adult (age ${age}, rigorous Mensa-grade Raven matrices, multi-step sequences & formal deduction)` :
+      `mature adult (age ${age}, rigorous fluid & crystal reasoning calibrated for age ${age})`;
+
+    const systemInstruction = `You are a strict psychometric test author. Generate EXACTLY 20 brand-new, unambiguous, 4-option multiple-choice IQ questions calibrated for a ${ageTier}. Random seed: ${seed}.
+Return ONLY valid JSON: { "questions": [ ...20 items... ] }.
+
+Distribution across the 20 questions:
+- 7 Visual Pattern questions (categories: "Visual Matrix" or "Spatial Reasoning") using our structured "visual" JSON renderer:
+  1) "matrix_3x3": { "type": "matrix_3x3", "cells": [8 cell objects + null at index 8] } AND "optionVisuals": [4 cell objects matching options A..D]. Each cell object: { "shape": "circle"|"square"|"triangle"|"diamond"|"hex"|"cross"|"star", "fill": "solid"|"outline"|"striped", "rot": 0|45|90|135|180|270, "count": 1|2|3|4, "dot": true|false }.
+  2) "sequence": { "type": "sequence", "steps": [4 cell objects] } AND "optionVisuals": [4 cell objects].
+  3) "grid_pattern": { "type": "grid_pattern", "grids": [3 arrays of 9 binary ints (0 or 1) representing 3x3 dot grids] } AND "optionVisuals": [4 arrays of 9 binary ints].
+  4) "odd_one_out": { "type": "odd_one_out", "items": [4 cell objects corresponding to options A, B, C, D] }.
+  IMPORTANT: For visual questions, the rule MUST be 100% mathematically/geometrically deterministic (row-wise XOR, rotation +90deg per step, count progression +1, fill cycle solid->outline->striped), and the 4 options must be distinct with ONLY ONE unambiguous right answer.
+- 5 "Numerical Logic" questions (multi-step sequences, primes, squares/cubes, interleaved patterns, algebraic grids; visual: null).
+- 4 "Deductive Reasoning" questions (syllogisms, truth-tellers/liars, ordering constraints, formal logic; visual: null).
+- 4 "Abstract Analogy" questions (conceptual & structural analogies; visual: null).
+
+Each item MUST have:
+{
+  "id": 1..20,
+  "category": "Visual Matrix" | "Spatial Reasoning" | "Numerical Logic" | "Deductive Reasoning" | "Abstract Analogy",
+  "difficulty": 1..5,
+  "question": "Clear concise question prompt",
+  "visual": null | { ...visual spec... },
+  "optionVisuals": null | [4 visual items for A,B,C,D],
+  "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+  "correctIndex": 0 | 1 | 2 | 3,
+  "explanation": "1-2 sentence exact logical proof"
+}`;
+
+    const groqKey = getGroqKey();
+    const modelsToTry = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+    let questions = [];
+
+    for (const mId of modelsToTry) {
+      try {
+        const gRes = await fetch(`${GROQ_BASE}/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(45000),
+          body: JSON.stringify({
+            model: mId,
+            response_format: { type: "json_object" },
+            temperature: 0.85,
+            max_tokens: 7500,
+            messages: [
+              { role: "system", content: systemInstruction },
+              { role: "user", content: `Generate 20 fresh IQ questions for age ${age}. Seed: ${seed}` },
+            ],
+          }),
+        });
+        if (!gRes.ok) continue;
+        const gData = await gRes.json();
+        const rawText = gData?.choices?.[0]?.message?.content || "";
+        const parsed = JSON.parse(rawText);
+        const list = Array.isArray(parsed?.questions) ? parsed.questions : [];
+        const valid = list.filter(
+          (q) =>
+            q &&
+            typeof q.question === "string" &&
+            Array.isArray(q.options) &&
+            q.options.length === 4 &&
+            Number.isInteger(q.correctIndex) &&
+            q.correctIndex >= 0 &&
+            q.correctIndex <= 3
+        );
+        if (valid.length >= 15) {
+          questions = valid.slice(0, 20);
+          break;
+        }
+      } catch (_) {}
+    }
+
+    if (questions.length < 15) {
+      return res.status(502).json({ error: { message: "Could not generate a complete 20-question IQ test right now. Please try again." } });
+    }
+
+    // If Groq returned 15-19 valid questions, top up cleanly to exactly 20 with deterministic fresh visual/numeric items
+    const shapes = ["circle", "square", "triangle", "diamond", "hex", "cross", "star"];
+    const fills = ["solid", "outline", "striped"];
+    while (questions.length < 20) {
+      const idx = questions.length;
+      const baseRot = (idx * 90) % 360;
+      const s = shapes[idx % shapes.length];
+      const f = fills[idx % fills.length];
+      if (idx % 2 === 0) {
+        const steps = [0, 1, 2, 3].map((k) => ({ shape: s, fill: f, rot: (baseRot + k * 90) % 360, count: 1, dot: k % 2 === 0 }));
+        const ansRot = (baseRot + 4 * 90) % 360;
+        const ansObj = { shape: s, fill: f, rot: ansRot, count: 1, dot: true };
+        const d1 = { shape: s, fill: fills[(idx + 1) % 3], rot: (ansRot + 90) % 360, count: 1, dot: false };
+        const d2 = { shape: s, fill: f, rot: (ansRot + 180) % 360, count: 2, dot: true };
+        const d3 = { shape: shapes[(idx + 2) % shapes.length], fill: f, rot: ansRot, count: 1, dot: false };
+        questions.push({
+          id: idx + 1,
+          category: "Visual Matrix",
+          difficulty: 3,
+          question: "Which figure completes the visual sequence?",
+          visual: { type: "sequence", steps },
+          optionVisuals: [d1, ansObj, d2, d3],
+          options: ["Option A", "Option B", "Option C", "Option D"],
+          correctIndex: 1,
+          explanation: "The figure rotates 90° per step and toggles the center dot.",
+        });
+      } else {
+        const a = 3 + (idx % 5);
+        const seq = [1, 2, 3, 4, 5].map((n) => n * n + a);
+        const ans = 36 + a;
+        questions.push({
+          id: idx + 1,
+          category: "Numerical Logic",
+          difficulty: 3,
+          question: `Find the next number in the sequence: ${seq.join(", ")}, ?`,
+          visual: null,
+          optionVisuals: null,
+          options: [String(ans - 2), String(ans), String(ans + 4), String(ans + 7)],
+          correctIndex: 1,
+          explanation: `Pattern is n² + ${a}; 6² + ${a} = ${ans}.`,
+        });
+      }
+    }
+
+    const normalized = questions.slice(0, 20).map((q, i) => ({
+      id: i + 1,
+      category: String(q.category || "Logical Reasoning"),
+      difficulty: Math.min(5, Math.max(1, Number(q.difficulty) || 3)),
+      question: q.question,
+      visual: q.visual || null,
+      optionVisuals: Array.isArray(q.optionVisuals) && q.optionVisuals.length === 4 ? q.optionVisuals : null,
+      options: q.options.map((o) => String(o)),
+      correctIndex: q.correctIndex,
+      explanation: String(q.explanation || ""),
+    }));
+
+    return res.status(200).json({ success: true, age, seed, questions: normalized });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Brutally Honest IQ Evaluation Critique via Groq
+  // ---------------------------------------------------------------------------
+  if (action === "iq_evaluate") {
+    const { age = 20, iq = 100, rawScore = 0, total = 20, timeSeconds = 0, breakdown = {} } = req.body || {};
+    const groqKey = getGroqKey();
+    const promptText = `User completed a 20-question MCQ IQ test.
+Age: ${age}
+Age-Adjusted IQ Score: ${iq}
+Raw Score: ${rawScore}/${total}
+Time Taken: ${timeSeconds}s
+Category Breakdown: ${JSON.stringify(breakdown)}
+
+Write a brutally honest, zero-sugarcoating 3-4 sentence cognitive assessment. Do NOT flatter or inflate weak results. Directly state what the score means for age ${age}, highlight their weakest cognitive area, and give 1 concrete takeaway.`;
+
+    try {
+      const gRes = await fetch(`${GROQ_BASE}/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({
+          model: "openai/gpt-oss-120b",
+          temperature: 0.5,
+          max_tokens: 300,
+          messages: [
+            { role: "system", content: "You are a blunt, objective psychometrician. Never sugarcoat low or average scores. Never mention Groq." },
+            { role: "user", content: promptText },
+          ],
+        }),
+      });
+      if (gRes.ok) {
+        const d = await gRes.json();
+        const verdict = d?.choices?.[0]?.message?.content?.trim();
+        if (verdict) return res.status(200).json({ success: true, verdict });
+      }
+    } catch (_) {}
+
+    return res.status(200).json({
+      success: true,
+      verdict: `At age ${age}, scoring ${rawScore}/${total} yields an age-adjusted IQ of ${iq}. Review the missed items below to see exactly where your pattern recognition or deductive rigor broke down.`,
+    });
+  }
+
   const startTime = Date.now();
 
   const {
