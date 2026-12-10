@@ -126,7 +126,10 @@ Distribution across the 20 questions:
   2) "sequence": { "type": "sequence", "steps": [4 cell objects] } AND "optionVisuals": [4 cell objects].
   3) "grid_pattern": { "type": "grid_pattern", "grids": [3 arrays of 9 binary ints (0 or 1) representing 3x3 dot grids] } AND "optionVisuals": [4 arrays of 9 binary ints].
   4) "odd_one_out": { "type": "odd_one_out", "items": [4 cell objects corresponding to options A, B, C, D] }.
-  IMPORTANT: For visual questions, the rule MUST be 100% mathematically/geometrically deterministic (row-wise XOR, rotation +90deg per step, count progression +1, fill cycle solid->outline->striped), and the 4 options must be distinct with ONLY ONE unambiguous right answer.
+  IMPORTANT: For visual questions, the rule MUST be 100% mathematically/geometrically deterministic (row-wise XOR, rotation +90deg per step, count progression +1 within 1..4, fill cycle solid->outline->striped).
+  STRICT UNIQUENESS RULES:
+  - "count" MUST ONLY be 1, 2, 3, or 4 (NEVER 5, 6, 8, 16, etc.).
+  - ALL 4 options ("options" and "optionVisuals") MUST be 100% visually and textually distinct. NEVER make two options look identical (e.g. do NOT differentiate options by rotating a circle, and do NOT repeat the same shape+fill+count+dot). There must be ONLY ONE unambiguous right answer.
 - 5 "Numerical Logic" questions (multi-step sequences, primes, squares/cubes, interleaved patterns, algebraic grids; visual: null).
 - 4 "Deductive Reasoning" questions (syllogisms, truth-tellers/liars, ordering constraints, formal logic; visual: null).
 - 4 "Abstract Analogy" questions (conceptual & structural analogies; visual: null).
@@ -172,17 +175,102 @@ Each item MUST have:
         const gData = await gRes.json();
         const rawText = gData?.choices?.[0]?.message?.content || "";
         const parsed = JSON.parse(rawText);
+        const visualRenderKey = (cell) => {
+          if (!cell) return "null";
+          if (Array.isArray(cell)) return "g:" + cell.slice(0, 9).map((v) => (v ? 1 : 0)).join("");
+          const shape = String(cell.shape || "circle");
+          const fill = String(cell.fill || "outline");
+          const count = Math.min(9, Math.max(1, Number(cell.count) || 1));
+          const dot = Boolean(cell.dot) ? 1 : 0;
+          let rot = ((Number(cell.rot) || 0) % 360 + 360) % 360;
+          if (fill === "striped") rot = rot % 180;
+          else if (count === 1) {
+            if (shape === "circle") rot = 0;
+            else if (shape === "square" || shape === "cross") rot = rot % 90;
+            else if (shape === "diamond") rot = rot % 180;
+            else if (shape === "hex") rot = rot % 60;
+          } else if (count === 2) rot = rot % 180;
+          else if (count === 4) rot = rot % 90;
+          return `${shape}|${fill}|${count}|${dot}|${rot}`;
+        };
+
+        const dedupeVisuals = (arr, correctIdx) => {
+          if (!Array.isArray(arr) || arr.length !== 4) return arr;
+          const shapesPool = ["triangle", "square", "diamond", "hex", "cross", "star", "circle"];
+          const fillsPool = ["solid", "outline", "striped"];
+          const out = arr.map((x) => (Array.isArray(x) ? [...x] : x ? { ...x } : x));
+          const used = new Set([visualRenderKey(out[correctIdx])]);
+          for (let i = 0; i < 4; i++) {
+            if (i === correctIdx) continue;
+            let k = visualRenderKey(out[i]);
+            if (!used.has(k)) {
+              used.add(k);
+              continue;
+            }
+            if (Array.isArray(out[i])) {
+              for (let bit = 0; bit < 9 && used.has(k); bit++) {
+                const cand = [...out[i]];
+                cand[bit] = cand[bit] ? 0 : 1;
+                const ck = visualRenderKey(cand);
+                if (!used.has(ck)) {
+                  out[i] = cand;
+                  k = ck;
+                }
+              }
+            } else if (out[i] && typeof out[i] === "object") {
+              outer: for (const f of fillsPool) {
+                for (const c of [1, 2, 3, 4]) {
+                  for (const sh of shapesPool) {
+                    for (const d of [false, true]) {
+                      const cand = { ...out[i], fill: f, count: c, shape: sh, dot: d };
+                      const ck = visualRenderKey(cand);
+                      if (!used.has(ck)) {
+                        out[i] = cand;
+                        k = ck;
+                        break outer;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            used.add(k);
+          }
+          return out;
+        };
+
         const list = Array.isArray(parsed?.questions) ? parsed.questions : [];
-        const valid = list.filter(
-          (q) =>
-            q &&
-            typeof q.question === "string" &&
-            Array.isArray(q.options) &&
-            q.options.length === 4 &&
-            Number.isInteger(q.correctIndex) &&
-            q.correctIndex >= 0 &&
-            q.correctIndex <= 3
-        );
+        const valid = list
+          .filter((q) => {
+            if (
+              !q ||
+              typeof q.question !== "string" ||
+              !Array.isArray(q.options) ||
+              q.options.length !== 4 ||
+              !Number.isInteger(q.correctIndex) ||
+              q.correctIndex < 0 ||
+              q.correctIndex > 3
+            ) {
+              return false;
+            }
+            const hasVisualOpts =
+              (Array.isArray(q.optionVisuals) && q.optionVisuals.length === 4) ||
+              (q.visual?.type === "odd_one_out" && Array.isArray(q.visual.items) && q.visual.items.length === 4);
+            if (!hasVisualOpts) {
+              const normOpts = q.options.map((o) => String(o).trim().toLowerCase());
+              if (new Set(normOpts).size !== 4) return false;
+            }
+            return true;
+          })
+          .map((q) => {
+            if (Array.isArray(q.optionVisuals) && q.optionVisuals.length === 4) {
+              q.optionVisuals = dedupeVisuals(q.optionVisuals, q.correctIndex);
+            }
+            if (q.visual?.type === "odd_one_out" && Array.isArray(q.visual.items) && q.visual.items.length === 4) {
+              q.visual.items = dedupeVisuals(q.visual.items, q.correctIndex);
+            }
+            return q;
+          });
         if (valid.length >= 15) {
           questions = valid.slice(0, 20);
           break;

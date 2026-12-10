@@ -567,7 +567,7 @@
         return `<svg width="${size}" height="${size}" viewBox="0 0 60 60">${dots}</svg>`;
       }
 
-      const count = Math.min(4, Math.max(1, Number(cell.count) || 1));
+      const count = Math.min(9, Math.max(1, Number(cell.count) || 1));
       const rot = Number(cell.rot) || 0;
       const fillMode = cell.fill || "outline";
       const shape = cell.shape || "circle";
@@ -612,7 +612,11 @@
         count === 1 ? [[30, 30, 17]] :
         count === 2 ? [[19, 30, 10], [41, 30, 10]] :
         count === 3 ? [[30, 17, 8.5], [18, 41, 8.5], [42, 41, 8.5]] :
-        [[18, 18, 8], [42, 18, 8], [18, 42, 8], [42, 42, 8]];
+        count === 4 ? [[18, 18, 8], [42, 18, 8], [18, 42, 8], [42, 42, 8]] :
+        Array.from({ length: count }, (_, idx) => {
+          const r = Math.floor(idx / 3), c = idx % 3;
+          return [13 + c * 17, 13 + r * 17, 5.5];
+        });
 
       const shapesSvg = positions.map(([cx, cy, r]) => singleShape(cx, cy, r)).join("");
       const dotColor = fillMode === "solid" ? "#000000" : "#ffffff";
