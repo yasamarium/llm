@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Static Deployment • AS Cloud</title>
+  <meta name="description" content="Deploy static HTML/CSS/JS files or static GitHub repositories instantly under your custom AS Cloud domain link.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22black%22 stroke=%22white%22 stroke-width=%228%22/><path d=%22M35 50h30M50 35v30%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --danger: #ff453a;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Nav */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 10px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.2px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Apps Hub Dropdown */
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 20px);
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
+      animation: modalSpring 0.2s var(--ease) forwards;
+    }
+    @keyframes modalSpring { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .apps-panel-badge { font-size: 10px; font-family: var(--mono); background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .app-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 12px; text-decoration: none; color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: transform 0.18s var(--ease), background 0.18s ease, border-color 0.18s ease;
+      min-width: 0; overflow: hidden;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+    .app-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+    .app-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-btn {
+      padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      text-decoration: none; color: var(--text);
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border);
+      transition: background 0.16s ease; white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Container */
+    .container {
+      width: 100%; max-width: 820px; margin: 0 auto;
+      padding: 34px 20px 80px;
+      display: flex; flex-direction: column; gap: 22px;
+      flex: 1;
+    }
+
+    .hero { display: flex; flex-direction: column; gap: 10px; text-align: center; align-items: center; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; color: #d4d4d8;
+    }
+    .hero-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+    .hero h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.7px; color: #ffffff; }
+    .hero p { font-size: 14px; color: var(--muted); max-width: 560px; line-height: 1.55; }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Segmented Tabs */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 5px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seg-tab.active {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    /* Inputs */
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field-label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: #d4d4d8;
+    }
+    .field-hint { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .input-wrap {
+      display: flex; align-items: center;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+    .input-wrap:focus-within { border-color: rgba(255, 255, 255, 0.35); }
+    .input-prefix {
+      padding: 0 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+      border-right: 1px solid var(--border);
+      height: 44px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 14px;
+    }
+    .text-input.mono { font-family: var(--mono); font-size: 13px; }
+    .text-input::placeholder { color: #52525b; }
+
+    .slug-status {
+      padding: 0 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .slug-status.ok { color: var(--success); }
+    .slug-status.err { color: var(--danger); }
+    .slug-status.neutral { color: var(--muted); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.18s ease, background 0.18s ease;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dropzone-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .pill-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .file-path {
+      font-family: var(--mono);
+      color: #e4e4e7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .file-size { color: var(--muted); font-size: 11.5px; flex-shrink: 0; }
+
+    .code-area {
+      width: 100%;
+      min-height: 200px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: #f4f4f5;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .code-area:focus { border-color: rgba(255, 255, 255, 0.35); }
+
+    /* CTA */
+    .primary-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 13px;
+      border: none;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .primary-btn:active { transform: scale(0.99); }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .error-banner {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 69, 58, 0.12);
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      color: #ff6961;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Result Card */
+    .result-card {
+      display: none;
+      background: rgba(48, 209, 88, 0.06);
+      border: 1px solid rgba(48, 209, 88, 0.28);
+      border-radius: 16px;
+      padding: 18px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .result-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .result-badge { font-size: 12px; font-weight: 700; color: var(--success); }
+    .result-url-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+    }
+    .result-url {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #ffffff;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .result-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* History */
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .history-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+    .history-title { font-size: 13.5px; font-weight: 700; color: #ffffff; }
+    .history-link { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; word-break: break-all; }
+    .history-link:hover { color: #ffffff; }
+
+    @media (max-width: 640px) {
+      .navbar { padding: 0 12px; }
+      .apps-dropdown-panel { width: calc(100vw - 20px); left: -6px; }
+      .apps-grid { grid-template-columns: 1fr; }
+      .container { padding: 22px 14px 60px; }
+      .hero h1 { font-size: 25px; }
+      .card { padding: 16px; border-radius: 16px; }
+      .two-col { grid-template-columns: 1fr; }
+      .seg-tab { font-size: 12px; padding: 8px 6px; }
+      .input-prefix { font-size: 11px; padding: 0 9px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsMenuBtn" class="apps-nav-btn" type="button" onclick="toggleAppsMenu(event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/>
+            <circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>
+            <circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/>
+          </svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Ecosystem</span>
+            <span class="apps-panel-badge">11 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">AI Intelligence</div>
+                <div class="app-desc">Conversational LLM</div>
+              </div>
+            </a>
+
+            <a href="/deploy" class="app-item active">
+              <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Static Deployment</div>
+                <div class="app-desc">Files &amp; GitHub Hosting</div>
+              </div>
+            </a>
+
+            <a href="/shorten" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">URL Shortener</div>
+                <div class="app-desc">Multi-Domain &amp; Custom Links</div>
+              </div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">API Services</div>
+                <div class="app-desc">High-Speed AI Endpoints</div>
+              </div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Live Messages</div>
+                <div class="app-desc">Direct &amp; Global Lounge</div>
+              </div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Audio Studio</div>
+                <div class="app-desc">Stream &amp; Lossless MP3</div>
+              </div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Media Fetch</div>
+                <div class="app-desc">Instagram Reels &amp; Stories</div>
+              </div>
+            </a>
+
+            <a href="/youtube" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Video Studio</div>
+                <div class="app-desc">YouTube 4K &amp; Shorts</div>
+              </div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">HTML Studio</div>
+                <div class="app-desc">Live Code Sandbox</div>
+              </div>
+            </a>
+
+            <a href="/services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">Utility Tools</div>
+                <div class="app-desc">QR, Pastebin &amp; Helpers</div>
+              </div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="app-meta">
+                <div class="app-name">System Updates</div>
+                <div class="app-desc">Live Platform Feed</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+        </div>
+        <span>Static Deployment</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-pill">
+        <span class="hero-dot"></span>
+        <span>Instant Edge Hosting • Custom Domain Link</span>
+      </div>
+      <h1>Static Deployment</h1>
+      <p>Host static HTML/CSS/JS files or static GitHub repositories directly on your custom AS Cloud domain link.</p>
+    </section>
+
+    <section class="card">
+      <div class="seg-tabs" role="tablist">
+        <button type="button" class="seg-tab active" data-mode="files" onclick="switchDeployMode('files')">Upload Files</button>
+        <button type="button" class="seg-tab" data-mode="github" onclick="switchDeployMode('github')">GitHub Static Repo</button>
+        <button type="button" class="seg-tab" data-mode="html" onclick="switchDeployMode('html')">Quick HTML</button>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Custom Link (Our Domain)</span>
+          <span class="field-hint">Optional — auto-generated if empty</span>
+        </div>
+        <div class="input-wrap">
+          <span class="input-prefix" id="domainPrefix">asllm.vercel.app/site/</span>
+          <input type="text" id="customSlugInput" class="text-input mono" placeholder="my-portfolio" maxlength="40" autocomplete="off" spellcheck="false">
+          <span id="slugStatus" class="slug-status neutral">Auto</span>
+        </div>
+      </div>
+
+      <!-- Mode 1: Upload Files / Folder -->
+      <div id="modeFilesPanel">
+        <div id="dropzone" class="dropzone">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>
+          </svg>
+          <div style="font-size: 14px; font-weight: 600; color: #fff;">Drop static files here</div>
+          <div style="font-size: 12px; color: var(--muted);">HTML, CSS, JS, JSON, SVG, PNG, JPG, WebP (up to 35 files)</div>
+          <div class="dropzone-actions">
+            <button type="button" class="pill-btn" onclick="event.stopPropagation(); document.getElementById('filePicker').click()">Choose Files</button>
+            <button type="button" class="pill-btn" onclick="event.stopPropagation(); document.getElementById('folderPicker').click()">Choose Folder</button>
+          </div>
+          <input type="file" id="filePicker" multiple style="display:none;">
+          <input type="file" id="folderPicker" webkitdirectory directory multiple style="display:none;">
+        </div>
+        <div id="queuedFilesList" class="file-list" style="margin-top: 12px;"></div>
+      </div>
+
+      <!-- Mode 2: GitHub Static Repo -->
+      <div id="modeGithubPanel" style="display: none;">
+        <div class="field">
+          <div class="field-label">
+            <span>Public GitHub Repository</span>
+            <span class="field-hint">Static HTML/CSS/JS or pre-built dist/docs</span>
+          </div>
+          <div class="input-wrap">
+            <span class="input-prefix">github.com/</span>
+            <input type="text" id="ghRepoInput" class="text-input mono" placeholder="owner/repo or full https://github.com/... URL" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <div class="two-col" style="margin-top: 12px;">
+          <div class="field">
+            <div class="field-label"><span>Branch (Optional)</span></div>
+            <div class="input-wrap">
+              <input type="text" id="ghBranchInput" class="text-input mono" placeholder="default (main / master)" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Subfolder (Optional)</span></div>
+            <div class="input-wrap">
+              <input type="text" id="ghRootInput" class="text-input mono" placeholder="auto (/, dist, docs, public)" autocomplete="off">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 3: Quick HTML -->
+      <div id="modeHtmlPanel" style="display: none;">
+        <div class="field">
+          <div class="field-label">
+            <span>index.html</span>
+            <span class="field-hint">Paste full HTML page</span>
+          </div>
+          <textarea id="quickHtmlInput" class="code-area" placeholder="<!DOCTYPE html>&#10;<html>&#10;  <head><title>My Site</title></head>&#10;  <body><h1>Hello AS Cloud</h1></body>&#10;</html>"></textarea>
+        </div>
+      </div>
+
+      <div id="deployError" class="error-banner"></div>
+
+      <button type="button" id="deployBtn" class="primary-btn" onclick="handleDeploy()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>
+        </svg>
+        <span id="deployBtnText">Deploy Static Site</span>
+      </button>
+
+      <div id="resultCard" class="result-card">
+        <div class="result-top">
+          <span class="result-badge">Live on AS Cloud</span>
+          <span id="resultMeta" class="field-hint"></span>
+        </div>
+        <div class="result-url-box">
+          <a id="resultUrl" href="#" target="_blank" rel="noopener noreferrer" class="result-url"></a>
+          <div class="result-actions">
+            <button type="button" class="pill-btn" onclick="copyResultUrl(this)">Copy Link</button>
+            <a id="resultOpenBtn" href="#" target="_blank" rel="noopener noreferrer" class="pill-btn" style="text-decoration:none;background:#fff;color:#000;border-color:#fff;">Open Site</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="historyCard" style="display: none;">
+      <div class="field-label">
+        <span>Your Recent Deployments</span>
+        <span class="field-hint" id="historyCount"></span>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const ORIGIN = window.location.origin;
+    const STORAGE_KEY = "as_static_deployments";
+    let currentMode = "files";
+    let queuedFiles = [];
+    let slugCheckTimer = null;
+
+    document.getElementById("domainPrefix").textContent = window.location.host + "/site/";
+
+    function toggleAppsMenu(e) {
+      e.stopPropagation();
+      const btn = document.getElementById("appsMenuBtn");
+      const menu = document.getElementById("appsDropdownMenu");
+      const isOpen = menu.style.display === "flex";
+      menu.style.display = isOpen ? "none" : "flex";
+      btn.classList.toggle("open", !isOpen);
+    }
+    document.addEventListener("click", (e) => {
+      const wrap = document.querySelector(".apps-nav-wrapper");
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById("appsDropdownMenu").style.display = "none";
+        document.getElementById("appsMenuBtn").classList.remove("open");
+      }
+    });
+
+    function switchDeployMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".seg-tab").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      document.getElementById("modeFilesPanel").style.display = mode === "files" ? "block" : "none";
+      document.getElementById("modeGithubPanel").style.display = mode === "github" ? "block" : "none";
+      document.getElementById("modeHtmlPanel").style.display = mode === "html" ? "block" : "none";
+      hideError();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("deployError");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+    function hideError() {
+      document.getElementById("deployError").style.display = "none";
+    }
+
+    const slugInput = document.getElementById("customSlugInput");
+    const slugStatus = document.getElementById("slugStatus");
+    slugInput.addEventListener("input", () => {
+      const clean = slugInput.value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      if (slugInput.value !== clean) slugInput.value = clean;
+      clearTimeout(slugCheckTimer);
+      if (!clean) {
+        slugStatus.textContent = "Auto";
+        slugStatus.className = "slug-status neutral";
+        return;
+      }
+      if (clean.length < 2) {
+        slugStatus.textContent = "Min 2 chars";
+        slugStatus.className = "slug-status err";
+        return;
+      }
+      slugStatus.textContent = "Checking...";
+      slugStatus.className = "slug-status neutral";
+      slugCheckTimer = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/deploy?action=check&slug=${encodeURIComponent(clean)}`);
+          const d = await r.json();
+          if (slugInput.value !== clean) return;
+          if (d.available) {
+            slugStatus.textContent = "Available";
+            slugStatus.className = "slug-status ok";
+          } else {
+            slugStatus.textContent = d.error ? "Reserved" : "Taken";
+            slugStatus.className = "slug-status err";
+          }
+        } catch {
+          slugStatus.textContent = "";
+        }
+      }, 300);
+    });
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / 1048576).toFixed(2) + " MB";
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error("Failed to read " + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function queueSelectedFiles(fileList) {
+      const arr = Array.from(fileList || []).slice(0, 35);
+      if (!arr.length) return;
+      queuedFiles = [];
+      for (const f of arr) {
+        const rel = f.webkitRelativePath || f.name;
+        const b64 = await readFileAsBase64(f);
+        queuedFiles.push({ path: rel, content: b64, encoding: "base64", size: f.size });
+      }
+      renderQueuedFiles();
+    }
+
+    function renderQueuedFiles() {
+      const container = document.getElementById("queuedFilesList");
+      container.innerHTML = "";
+      for (const f of queuedFiles) {
+        const row = document.createElement("div");
+        row.className = "file-row";
+        row.innerHTML = `<span class="file-path"></span><span class="file-size">${formatBytes(f.size)}</span>`;
+        row.querySelector(".file-path").textContent = f.path;
+        container.appendChild(row);
+      }
+    }
+
+    const dropzone = document.getElementById("dropzone");
+    dropzone.addEventListener("click", () => document.getElementById("filePicker").click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      await queueSelectedFiles(e.dataTransfer.files);
+    });
+    document.getElementById("filePicker").addEventListener("change", (e) => queueSelectedFiles(e.target.files));
+    document.getElementById("folderPicker").addEventListener("change", (e) => queueSelectedFiles(e.target.files));
+
+    async function handleDeploy() {
+      hideError();
+      const btn = document.getElementById("deployBtn");
+      const btnText = document.getElementById("deployBtnText");
+      const slug = slugInput.value.trim();
+
+      btn.disabled = true;
+      btnText.textContent = "Deploying...";
+
+      try {
+        let endpoint = "/api/deploy?action=deploy_files";
+        let payload = { slug };
+
+        if (currentMode === "files") {
+          if (!queuedFiles.length) {
+            throw new Error("Please select or drop at least one static file first.");
+          }
+          payload.files = queuedFiles.map(({ path, content, encoding }) => ({ path, content, encoding }));
+          payload.title = slug || queuedFiles[0].path;
+        } else if (currentMode === "github") {
+          const repoUrl = document.getElementById("ghRepoInput").value.trim();
+          const branch = document.getElementById("ghBranchInput").value.trim();
+          const rootDir = document.getElementById("ghRootInput").value.trim();
+          if (!repoUrl) {
+            throw new Error("Please enter a public GitHub repository URL or owner/repo.");
+          }
+          endpoint = "/api/deploy?action=deploy_github";
+          payload = { repoUrl, branch, rootDir, slug };
+        } else if (currentMode === "html") {
+          const html = document.getElementById("quickHtmlInput").value;
+          if (!html || !html.trim()) {
+            throw new Error("Please paste your HTML code first.");
+          }
+          payload.files = [{ path: "index.html", content: html, encoding: "utf8" }];
+          payload.title = slug || "Quick HTML Site";
+        }
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Deployment failed.");
+        }
+
+        const liveUrl = `${ORIGIN}/site/${data.slug}/`;
+        document.getElementById("resultUrl").href = liveUrl;
+        document.getElementById("resultUrl").textContent = liveUrl;
+        document.getElementById("resultOpenBtn").href = liveUrl;
+        document.getElementById("resultMeta").textContent =
+          data.manifest?.type === "github"
+            ? `GitHub: ${data.manifest.owner}/${data.manifest.repo} (${data.manifest.branch})`
+            : `${data.manifest?.fileCount || 1} static file(s)`;
+        document.getElementById("resultCard").style.display = "flex";
+
+        saveHistoryItem({
+          slug: data.slug,
+          url: liveUrl,
+          title: data.manifest?.title || data.slug,
+          type: data.manifest?.type || currentMode,
+          createdAt: Date.now(),
+        });
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Deploy Static Site";
+      }
+    }
+
+    function copyResultUrl(btn) {
+      const url = document.getElementById("resultUrl").textContent;
+      if (!url) return;
+      navigator.clipboard.writeText(url).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      }).catch(() => {});
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryItem(item) {
+      const list = loadHistory().filter((x) => x.slug !== item.slug);
+      list.unshift(item);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+      renderHistory();
+    }
+
+    async function deleteDeployment(slug) {
+      try {
+        await fetch(`/api/deploy?slug=${encodeURIComponent(slug)}`, { method: "DELETE" });
+      } catch {}
+      const list = loadHistory().filter((x) => x.slug !== slug);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      const card = document.getElementById("historyCard");
+      const container = document.getElementById("historyList");
+      const count = document.getElementById("historyCount");
+      if (!list.length) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "flex";
+      count.textContent = `${list.length} site(s)`;
+      container.innerHTML = "";
+      for (const item of list) {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        row.innerHTML = `
+          <div class="history-meta">
+            <div class="history-title"></div>
+            <a class="history-link" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <div class="result-actions">
+            <a class="pill-btn" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open</a>
+            <button type="button" class="pill-btn" style="color:var(--danger);border-color:rgba(255,69,58,0.35);">Remove</button>
+          </div>
+        `;
+        row.querySelector(".history-title").textContent = item.title || item.slug;
+        const link = row.querySelector(".history-link");
+        link.href = item.url;
+        link.textContent = item.url;
+        row.querySelector(".result-actions a").href = item.url;
+        row.querySelector(".result-actions button").onclick = () => deleteDeployment(item.slug);
+        container.appendChild(row);
+      }
+    }
+
+    renderHistory();
+  </script>
+</body>
+</html>

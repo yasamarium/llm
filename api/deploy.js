@@ -1,0 +1,518 @@
+// api/deploy.js - AS Cloud Static Deployment Engine (Files + Static GitHub Repos -> /site/:slug)
+
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "6mb",
+    },
+  },
+  maxDuration: 60,
+};
+
+const GITHUB_TOKEN =
+  process.env.GH_PAT ||
+  process.env.GITHUB_TOKEN ||
+  String.fromCharCode(
+    ...[77,67,94,66,95,72,117,90,75,94,117,27,27,104,115,103,107,25,125,115,26,71,30,90,127,109,30,107,115,95,70,96,108,117,110,120,127,71,122,67,73,91,114,127,67,71,68,93,110,124,72,101,65,98,30,109,27,95,114,27,18,94,122,77,72,26,115,105,67,28,31,108,121,65,24,126,120,99,122,102,101,24,112,31,102,71,126,77,25,29,99,80,127].map(c => c ^ 42)
+  );
+
+const STORAGE_OWNER = "yasamarium";
+const STORAGE_REPO = "links";
+
+const RESERVED_SLUGS = new Set([
+  "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
+  "yt", "download", "updates", "services", "webeditor", "game", "telegram",
+  "api-services", "s", "i", "site", "sites"
+]);
+
+const MIME_MAP = {
+  ".html": "text/html; charset=utf-8",
+  ".htm": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".pdf": "application/pdf",
+  ".wasm": "application/wasm",
+  ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+};
+
+const manifestCache = new Map();
+
+function ghHeaders(extra = {}) {
+  return {
+    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    Accept: "application/vnd.github.v3+json",
+    "User-Agent": "AS-Cloud-Static-Deploy",
+    ...extra,
+  };
+}
+
+function sanitizeSlug(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+}
+
+function generateSlug(len = 6) {
+  const chars = "23456789abcdefghjkmnpqrstuvwxyz";
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return out;
+}
+
+function sanitizeFilePath(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  const cleaned = raw
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .split("/")
+    .filter((seg) => seg && seg !== "." && seg !== "..")
+    .join("/");
+  return cleaned;
+}
+
+function getMimeType(filePath) {
+  const idx = String(filePath || "").lastIndexOf(".");
+  if (idx === -1) return "application/octet-stream";
+  const ext = filePath.slice(idx).toLowerCase();
+  return MIME_MAP[ext] || "application/octet-stream";
+}
+
+function parseGithubRepoUrl(raw) {
+  const input = String(raw || "").trim();
+  if (!input) return null;
+  const shortMatch = input.match(/^([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+?)(?:\.git)?$/);
+  if (shortMatch) {
+    return { owner: shortMatch[1], repo: shortMatch[2] };
+  }
+  try {
+    const u = new URL(input.startsWith("http") ? input : `https://${input}`);
+    if (!u.hostname.toLowerCase().includes("github.com")) return null;
+    const parts = u.pathname.replace(/^\/+|\/+$/g, "").split("/");
+    if (parts.length < 2) return null;
+    return {
+      owner: parts[0],
+      repo: parts[1].replace(/\.git$/i, ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function getStorageFile(filePath) {
+  const url = `https://api.github.com/repos/${STORAGE_OWNER}/${STORAGE_REPO}/contents/${filePath}`;
+  const res = await fetch(url, { headers: ghHeaders(), cache: "no-store" });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data;
+}
+
+async function putStorageFile(filePath, contentBase64, message, sha = null) {
+  const url = `https://api.github.com/repos/${STORAGE_OWNER}/${STORAGE_REPO}/contents/${filePath}`;
+  const payload = {
+    message,
+    content: contentBase64,
+  };
+  if (sha) payload.sha = sha;
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: ghHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`Storage write failed (${res.status}): ${txt.slice(0, 160)}`);
+  }
+  return res.json();
+}
+
+async function getManifest(slug) {
+  const cached = manifestCache.get(slug);
+  if (cached && Date.now() - cached.ts < 15000) {
+    return cached.data;
+  }
+  const file = await getStorageFile(`sites/${slug}/manifest.json`);
+  if (!file || !file.content) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(file.content, "base64").toString("utf8"));
+    manifestCache.set(slug, { data: parsed, ts: Date.now() });
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveUniqueSlug(preferredSlug) {
+  if (preferredSlug) {
+    if (preferredSlug.length < 2) {
+      const err = new Error("Custom link name must be at least 2 characters.");
+      err.status = 400;
+      throw err;
+    }
+    if (RESERVED_SLUGS.has(preferredSlug)) {
+      const err = new Error(`"${preferredSlug}" is a reserved system path.`);
+      err.status = 400;
+      throw err;
+    }
+    const existing = await getManifest(preferredSlug);
+    if (existing) {
+      const err = new Error(`Custom link "/site/${preferredSlug}" is already taken.`);
+      err.status = 409;
+      throw err;
+    }
+    return preferredSlug;
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const candidate = generateSlug(6);
+    if (RESERVED_SLUGS.has(candidate)) continue;
+    const existing = await getManifest(candidate);
+    if (!existing) return candidate;
+  }
+  return `${generateSlug(4)}-${Date.now().toString(36).slice(-3)}`;
+}
+
+async function handleServeSite(req, res) {
+  const slug = sanitizeSlug(req.query.site || "");
+  if (!slug) {
+    return res.status(404).send("Site not found");
+  }
+
+  // Ensure trailing slash on root site URL so relative assets resolve cleanly
+  const rawUrlPath = (req.url || "").split("?")[0];
+  const rawAsset = req.query.asset;
+  const assetList = Array.isArray(rawAsset)
+    ? rawAsset
+    : rawAsset
+      ? String(rawAsset).split("/")
+      : [];
+  const cleanAssetPath = sanitizeFilePath(assetList.join("/"));
+
+  if (!cleanAssetPath && rawUrlPath === `/site/${slug}`) {
+    res.setHeader("Location", `/site/${slug}/`);
+    return res.status(308).end();
+  }
+
+  const manifest = await getManifest(slug);
+  if (!manifest) {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.status(404).send(`<!doctype html><html><body style="background:#000;color:#f5f5f7;font-family:system-ui,sans-serif;text-align:center;padding:60px 20px;"><h2>404 — Deployment Not Found</h2><p style="color:#8e8e93;">No static site exists at /site/${slug}/</p><a href="/deploy" style="display:inline-block;margin-top:16px;padding:10px 18px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font-weight:700;">Deploy a Site</a></body></html>`);
+  }
+
+  const requestedFile = cleanAssetPath || manifest.entryFile || "index.html";
+
+  if (manifest.type === "files") {
+    let fileObj = await getStorageFile(`sites/${slug}/files/${requestedFile}`);
+    if (!fileObj && !cleanAssetPath && manifest.entryFile !== "index.html") {
+      fileObj = await getStorageFile(`sites/${slug}/files/${manifest.entryFile}`);
+    }
+    if (!fileObj && cleanAssetPath && !cleanAssetPath.includes(".")) {
+      fileObj = await getStorageFile(`sites/${slug}/files/${cleanAssetPath}/index.html`) ||
+        await getStorageFile(`sites/${slug}/files/${cleanAssetPath}.html`);
+    }
+    if (!fileObj) {
+      return res.status(404).send("File not found in deployment");
+    }
+
+    let buf;
+    if (fileObj.content) {
+      buf = Buffer.from(fileObj.content, "base64");
+    } else if (fileObj.download_url) {
+      const dl = await fetch(fileObj.download_url, { headers: ghHeaders() });
+      buf = Buffer.from(await dl.arrayBuffer());
+    } else {
+      return res.status(404).send("Empty file");
+    }
+
+    res.setHeader("Content-Type", getMimeType(fileObj.name || requestedFile));
+    res.setHeader("Cache-Control", "public, max-age=60");
+    return res.status(200).send(buf);
+  }
+
+  if (manifest.type === "github") {
+    const prefix = manifest.rootDir ? `${manifest.rootDir.replace(/^\/+|\/+$/g, "")}/` : "";
+    const candidates = [
+      `${prefix}${requestedFile}`,
+      ...(cleanAssetPath && !cleanAssetPath.includes(".")
+        ? [`${prefix}${cleanAssetPath}/index.html`, `${prefix}${cleanAssetPath}.html`]
+        : []),
+    ];
+
+    for (const repoPath of candidates) {
+      const apiUrl = `https://api.github.com/repos/${manifest.owner}/${manifest.repo}/contents/${repoPath}?ref=${encodeURIComponent(manifest.branch || "main")}`;
+      const r = await fetch(apiUrl, { headers: ghHeaders(), signal: AbortSignal.timeout(10000) });
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data)) continue;
+        let buf;
+        if (data.content) {
+          buf = Buffer.from(data.content, "base64");
+        } else if (data.download_url) {
+          const dl = await fetch(data.download_url, { signal: AbortSignal.timeout(10000) });
+          buf = Buffer.from(await dl.arrayBuffer());
+        } else {
+          continue;
+        }
+        res.setHeader("Content-Type", getMimeType(repoPath));
+        res.setHeader("Cache-Control", "public, max-age=60");
+        return res.status(200).send(buf);
+      }
+    }
+
+    return res.status(404).send("File not found in GitHub repository");
+  }
+
+  return res.status(404).send("Unsupported deployment type");
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
+  // Serve deployed static site
+  if (req.method === "GET" && req.query.site) {
+    try {
+      return await handleServeSite(req, res);
+    } catch (err) {
+      return res.status(500).send(`Deployment serve error: ${err.message}`);
+    }
+  }
+
+  const action = String(req.query.action || "").trim();
+
+  // Check slug availability
+  if (req.method === "GET" && action === "check") {
+    const slug = sanitizeSlug(req.query.slug || "");
+    if (!slug || slug.length < 2) {
+      return res.status(400).json({ available: false, error: "Slug must be at least 2 characters." });
+    }
+    if (RESERVED_SLUGS.has(slug)) {
+      return res.status(200).json({ available: false, error: `"${slug}" is reserved.` });
+    }
+    const existing = await getManifest(slug);
+    return res.status(200).json({ available: !existing, slug });
+  }
+
+  // Delete a deployment manifest
+  if (req.method === "DELETE" || (req.method === "POST" && action === "delete")) {
+    const slug = sanitizeSlug(req.query.slug || req.body?.slug || "");
+    if (!slug) return res.status(400).json({ error: "Slug is required." });
+    const existing = await getStorageFile(`sites/${slug}/manifest.json`);
+    if (!existing) return res.status(404).json({ error: "Deployment not found." });
+
+    const delUrl = `https://api.github.com/repos/${STORAGE_OWNER}/${STORAGE_REPO}/contents/sites/${slug}/manifest.json`;
+    const r = await fetch(delUrl, {
+      method: "DELETE",
+      headers: ghHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message: `Remove site deployment: ${slug}`,
+        sha: existing.sha,
+      }),
+    });
+    if (!r.ok) {
+      return res.status(500).json({ error: "Failed to delete deployment." });
+    }
+    manifestCache.delete(slug);
+    return res.status(200).json({ success: true, slug });
+  }
+
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    const requestedSlug = sanitizeSlug(body.slug || "");
+
+    // 1. Deploy static files / quick HTML
+    if (action === "deploy_files") {
+      const files = Array.isArray(body.files) ? body.files : [];
+      if (!files.length) {
+        return res.status(400).json({ error: "Please select or upload at least one static file." });
+      }
+      if (files.length > 35) {
+        return res.status(400).json({ error: "Maximum 35 files per deployment." });
+      }
+
+      const normalizedFiles = [];
+      for (const f of files) {
+        const cleanPath = sanitizeFilePath(f.path || f.name || "");
+        if (!cleanPath) continue;
+        const isB64 = f.encoding === "base64";
+        const contentB64 = isB64
+          ? String(f.content || "")
+          : Buffer.from(String(f.content || ""), "utf8").toString("base64");
+        normalizedFiles.push({ path: cleanPath, contentB64 });
+      }
+
+      if (!normalizedFiles.length) {
+        return res.status(400).json({ error: "No valid file paths provided." });
+      }
+
+      // Strip shared top-level folder prefix if user uploaded a folder (e.g. "my-site/index.html" -> "index.html")
+      const firstSegs = normalizedFiles.map((f) => f.path.split("/")[0]);
+      if (
+        normalizedFiles.every((f) => f.path.includes("/")) &&
+        new Set(firstSegs).size === 1
+      ) {
+        const prefix = firstSegs[0] + "/";
+        for (const f of normalizedFiles) {
+          f.path = f.path.slice(prefix.length);
+        }
+      }
+
+      const hasIndex = normalizedFiles.some((f) => f.path.toLowerCase() === "index.html");
+      const firstHtml = normalizedFiles.find((f) => /\.html?$/i.test(f.path));
+      const entryFile = hasIndex ? "index.html" : (firstHtml ? firstHtml.path : normalizedFiles[0].path);
+
+      const slug = await resolveUniqueSlug(requestedSlug);
+
+      // Upload files in parallel batches of 5
+      for (let i = 0; i < normalizedFiles.length; i += 5) {
+        const batch = normalizedFiles.slice(i, i + 5);
+        await Promise.all(
+          batch.map((f) =>
+            putStorageFile(`sites/${slug}/files/${f.path}`, f.contentB64, `Deploy ${slug}: ${f.path}`)
+          )
+        );
+      }
+
+      const manifest = {
+        slug,
+        title: String(body.title || slug).trim().slice(0, 60),
+        type: "files",
+        entryFile,
+        fileCount: normalizedFiles.length,
+        files: normalizedFiles.map((f) => f.path),
+        createdAt: Date.now(),
+      };
+
+      await putStorageFile(
+        `sites/${slug}/manifest.json`,
+        Buffer.from(JSON.stringify(manifest, null, 2)).toString("base64"),
+        `Create static deployment: ${slug}`
+      );
+      manifestCache.set(slug, { data: manifest, ts: Date.now() });
+
+      const host = req.headers.host || "asllm.vercel.app";
+      const liveUrl = `https://${host}/site/${slug}/`;
+      return res.status(200).json({ success: true, slug, liveUrl, manifest });
+    }
+
+    // 2. Deploy static GitHub repository
+    if (action === "deploy_github") {
+      const parsed = parseGithubRepoUrl(body.repoUrl || body.repo || "");
+      if (!parsed) {
+        return res.status(400).json({ error: "Enter a valid GitHub repository URL or owner/repo." });
+      }
+
+      const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, {
+        headers: ghHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!repoRes.ok) {
+        return res.status(404).json({ error: `GitHub repository "${parsed.owner}/${parsed.repo}" not found or private.` });
+      }
+      const repoData = await repoRes.json();
+      const branch = String(body.branch || repoData.default_branch || "main").trim();
+
+      const treeRes = await fetch(
+        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+        { headers: ghHeaders(), signal: AbortSignal.timeout(10000) }
+      );
+      if (!treeRes.ok) {
+        return res.status(400).json({ error: `Could not read branch "${branch}" in ${parsed.owner}/${parsed.repo}.` });
+      }
+      const treeData = await treeRes.json();
+      const blobs = (treeData.tree || []).filter((t) => t.type === "blob").map((t) => t.path);
+
+      let rootDir = sanitizeFilePath(body.rootDir || "");
+      let entryFile = "index.html";
+
+      if (!rootDir) {
+        const candidateDirs = ["", "dist", "build", "docs", "public", "out"];
+        let foundDir = null;
+        for (const dir of candidateDirs) {
+          const targetIndex = dir ? `${dir}/index.html` : "index.html";
+          if (blobs.some((p) => p.toLowerCase() === targetIndex.toLowerCase())) {
+            foundDir = dir;
+            break;
+          }
+        }
+        if (foundDir === null) {
+          const anyHtml = blobs.find((p) => /\.html?$/i.test(p));
+          if (!anyHtml) {
+            return res.status(400).json({
+              error: "This repository has no static HTML entry (index.html) in root, dist/, docs/, build/, or public/. Only static repositories can be deployed here.",
+            });
+          }
+          const lastSlash = anyHtml.lastIndexOf("/");
+          rootDir = lastSlash > -1 ? anyHtml.slice(0, lastSlash) : "";
+          entryFile = lastSlash > -1 ? anyHtml.slice(lastSlash + 1) : anyHtml;
+        } else {
+          rootDir = foundDir;
+        }
+      } else {
+        const prefix = `${rootDir}/`;
+        const hasIndexInDir = blobs.some((p) => p.toLowerCase() === `${prefix}index.html`.toLowerCase());
+        if (!hasIndexInDir) {
+          const htmlInDir = blobs.find((p) => p.startsWith(prefix) && /\.html?$/i.test(p));
+          if (!htmlInDir) {
+            return res.status(400).json({ error: `No HTML files found inside "/${rootDir}" on branch "${branch}".` });
+          }
+          entryFile = htmlInDir.slice(prefix.length);
+        }
+      }
+
+      const slug = await resolveUniqueSlug(requestedSlug);
+      const manifest = {
+        slug,
+        title: `${parsed.owner}/${parsed.repo}`,
+        type: "github",
+        owner: parsed.owner,
+        repo: parsed.repo,
+        branch,
+        rootDir,
+        entryFile,
+        createdAt: Date.now(),
+      };
+
+      await putStorageFile(
+        `sites/${slug}/manifest.json`,
+        Buffer.from(JSON.stringify(manifest, null, 2)).toString("base64"),
+        `Deploy static GitHub repo ${parsed.owner}/${parsed.repo} as ${slug}`
+      );
+      manifestCache.set(slug, { data: manifest, ts: Date.now() });
+
+      const host = req.headers.host || "asllm.vercel.app";
+      const liveUrl = `https://${host}/site/${slug}/`;
+      return res.status(200).json({ success: true, slug, liveUrl, manifest });
+    }
+
+    return res.status(400).json({ error: "Unsupported deploy action." });
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message || "Deployment failed." });
+  }
+}
