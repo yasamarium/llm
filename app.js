@@ -4240,8 +4240,10 @@
   const chatEmailBackBtn = document.getElementById("chatEmailBackBtn");
 
   let chatActiveEmail = "";
+  let chatActiveEmailChallenge = "";
 
   function resetChatEmailView() {
+    chatActiveEmailChallenge = "";
     if (chatEmailStepInput) chatEmailStepInput.style.display = "block";
     if (chatEmailStepVerify) chatEmailStepVerify.style.display = "none";
     if (chatEmailCodeInput) chatEmailCodeInput.value = "";
@@ -4289,6 +4291,7 @@
       }
 
       chatActiveEmail = emailVal;
+      chatActiveEmailChallenge = data.challenge || "";
       if (chatEmailTargetDisplay) chatEmailTargetDisplay.textContent = emailVal;
       if (chatEmailStepInput) chatEmailStepInput.style.display = "none";
       if (chatEmailStepVerify) chatEmailStepVerify.style.display = "block";
@@ -4324,7 +4327,7 @@
     }
 
     try {
-      const res = await fetch(`/api/msg?action=email_login_check&email=${encodeURIComponent(chatActiveEmail)}&code=${encodeURIComponent(codeVal)}`);
+      const res = await fetch(`/api/msg?action=email_login_check&email=${encodeURIComponent(chatActiveEmail)}&code=${encodeURIComponent(codeVal)}&challenge=${encodeURIComponent(chatActiveEmailChallenge)}`);
       const data = await res.json();
 
       if (!res.ok) {

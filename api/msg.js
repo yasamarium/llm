@@ -1209,42 +1209,61 @@ export default async function handler(req, res) {
       // Generate a 6-digit verification code, e.g. "482910"
       const randomCode = String(Math.floor(100000 + Math.random() * 900000));
       const now = Date.now();
+      const expiresAt = now + 10 * 60 * 1000;
       const record = {
         code: randomCode,
         email: rawEmail,
         username: cleanHandle,
         status: "pending",
         createdAt: now,
-        expiresAt: now + 10 * 60 * 1000,
+        expiresAt,
         attempts: 0,
       };
 
       MEM_EMAIL_VERIFICATIONS.set(rawEmail, record);
       saveEmailVerifications();
 
+      const challengePayload = Buffer.from(JSON.stringify({
+        e: rawEmail,
+        u: cleanHandle,
+        h: crypto.createHash("sha256").update(`${rawEmail}:${randomCode}:${AUTH_SECRET}`).digest("hex"),
+        exp: expiresAt,
+      })).toString("base64url");
+      const challengeSig = crypto.createHmac("sha256", AUTH_SECRET).update(challengePayload).digest("base64url");
+      const challengeToken = `${challengePayload}.${challengeSig}`;
+
       // Dispatch verification email via dedicated Gmail relay node
       let emailDispatched = false;
       let dispatchErr = "";
+      const sendEmailToRelay = async (urlToUse) => {
+        const rRes = await fetch(`${urlToUse}/api/email/send_verification`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({
+            to: rawEmail,
+            code: randomCode,
+            username: cleanHandle,
+          }),
+        });
+        const rawTxt = await rRes.text().catch(() => "");
+        const cleanTxt = rawTxt && !rawTxt.trim().startsWith("<") ? rawTxt.slice(0, 200) : `Relay HTTP ${rRes.status}`;
+        return { ok: rRes.ok, status: rRes.status, err: cleanTxt };
+      };
+
       try {
-        const relayUrl = await getRelayServerUrl();
-        if (relayUrl) {
-          const rRes = await fetch(`${relayUrl}/api/email/send_verification`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(15000),
-            body: JSON.stringify({
-              to: rawEmail,
-              code: randomCode,
-              username: cleanHandle,
-            }),
-          });
-          if (rRes.ok) {
-            emailDispatched = true;
-          } else {
-            dispatchErr = await rRes.text().catch(() => `HTTP ${rRes.status}`);
+        let relayUrl = await getRelayServerUrl();
+        let attempt = relayUrl ? await sendEmailToRelay(relayUrl).catch((e) => ({ ok: false, status: 0, err: e.message })) : null;
+        if (!attempt || (!attempt.ok && [0, 502, 503, 521, 522, 530].includes(attempt.status))) {
+          const freshUrl = await getRelayServerUrl(true);
+          if (freshUrl && freshUrl !== relayUrl) {
+            attempt = await sendEmailToRelay(freshUrl).catch((e) => ({ ok: false, status: 0, err: e.message }));
           }
+        }
+        if (attempt?.ok) {
+          emailDispatched = true;
         } else {
-          dispatchErr = "Relay URL unavailable";
+          dispatchErr = attempt?.err || (attempt?.status ? `Relay HTTP ${attempt.status}` : "Relay URL unavailable");
         }
       } catch (err) {
         dispatchErr = err.message;
@@ -1261,6 +1280,7 @@ export default async function handler(req, res) {
         status: "ok",
         email: rawEmail,
         username: cleanHandle,
+        challenge: challengeToken,
         expiresIn: 600,
         message: "Verification code sent to your email.",
       });
@@ -1271,35 +1291,63 @@ export default async function handler(req, res) {
     // -------------------------------------------------------------------------
     if (action === "email_login_check") {
       const rawEmail = (url.searchParams.get("email") || req.body?.email || "").trim().toLowerCase();
-      const inputCode = (url.searchParams.get("code") || req.body?.code || "").trim();
+      const rawCode = (url.searchParams.get("code") || req.body?.code || "").trim();
+      const inputCode = rawCode.replace(/\D/g, "") || rawCode;
+      const challengeToken = (url.searchParams.get("challenge") || req.body?.challenge || "").trim();
 
       if (!rawEmail || !inputCode) {
         return res.status(400).json({ error: "Email and verification code are required." });
       }
 
-      const record = MEM_EMAIL_VERIFICATIONS.get(rawEmail);
-      if (!record || Date.now() > (record.expiresAt || 0)) {
-        logLoginAttempt({
-          username: rawEmail,
-          method: `Email OTP (${rawEmail})`,
-          status: "FAILED (Code Expired or Not Found)",
-          ip: getClientIp(req),
-          userAgent: req.headers["user-agent"]
-        });
-        return res.status(400).json({ error: "Verification code expired or not found. Please request a new one." });
+      let record = MEM_EMAIL_VERIFICATIONS.get(rawEmail);
+      let verifiedViaChallenge = false;
+
+      if (challengeToken && challengeToken.includes(".")) {
+        try {
+          const [payloadB64, sigB64] = challengeToken.split(".");
+          const expectedSig = crypto.createHmac("sha256", AUTH_SECRET).update(payloadB64).digest("base64url");
+          if (sigB64 === expectedSig) {
+            const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+            if (parsed.e === rawEmail) {
+              if (Date.now() > Number(parsed.exp || 0)) {
+                return res.status(400).json({ error: "Verification code expired. Please request a new one." });
+              }
+              const expectedHash = crypto.createHash("sha256").update(`${rawEmail}:${inputCode}:${AUTH_SECRET}`).digest("hex");
+              if (parsed.h === expectedHash) {
+                verifiedViaChallenge = true;
+                if (!record) record = { username: parsed.u, email: rawEmail };
+              } else {
+                return res.status(401).json({ error: "Incorrect verification code. Please check and try again." });
+              }
+            }
+          }
+        } catch (_) {}
       }
 
-      if (record.code !== inputCode) {
-        record.attempts = (record.attempts || 0) + 1;
-        saveEmailVerifications();
-        logLoginAttempt({
-          username: rawEmail,
-          method: `Email OTP (${rawEmail})`,
-          status: `FAILED (Incorrect Code: ${inputCode})`,
-          ip: getClientIp(req),
-          userAgent: req.headers["user-agent"]
-        });
-        return res.status(401).json({ error: "Incorrect verification code. Please check and try again." });
+      if (!verifiedViaChallenge) {
+        if (!record || Date.now() > (record.expiresAt || 0)) {
+          logLoginAttempt({
+            username: rawEmail,
+            method: `Email OTP (${rawEmail})`,
+            status: "FAILED (Code Expired or Not Found)",
+            ip: getClientIp(req),
+            userAgent: req.headers["user-agent"]
+          });
+          return res.status(400).json({ error: "Verification code expired or not found. Please request a new one." });
+        }
+
+        if (record.code !== inputCode) {
+          record.attempts = (record.attempts || 0) + 1;
+          saveEmailVerifications();
+          logLoginAttempt({
+            username: rawEmail,
+            method: `Email OTP (${rawEmail})`,
+            status: `FAILED (Incorrect Code: ${inputCode})`,
+            ip: getClientIp(req),
+            userAgent: req.headers["user-agent"]
+          });
+          return res.status(401).json({ error: "Incorrect verification code. Please check and try again." });
+        }
       }
 
       // Valid code! Authenticate user

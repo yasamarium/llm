@@ -364,6 +364,7 @@
   const switchToLoginFromEmailBtn = document.getElementById("switchToLoginFromEmailBtn");
 
   let activeEmailAddress = "";
+  let activeEmailChallenge = "";
 
   let signupUploadedPfp = null;
 
@@ -1191,6 +1192,7 @@
       }
 
       activeEmailAddress = rawEmail;
+      activeEmailChallenge = data.challenge || "";
       if (homeEmailTargetDisplay) homeEmailTargetDisplay.textContent = rawEmail;
       if (emailStepInput) emailStepInput.style.display = "none";
       if (emailStepVerify) emailStepVerify.style.display = "block";
@@ -1226,7 +1228,7 @@
     }
 
     try {
-      const res = await fetch(`/api/msg?action=email_login_check&email=${encodeURIComponent(activeEmailAddress)}&code=${encodeURIComponent(codeVal)}`);
+      const res = await fetch(`/api/msg?action=email_login_check&email=${encodeURIComponent(activeEmailAddress)}&code=${encodeURIComponent(codeVal)}&challenge=${encodeURIComponent(activeEmailChallenge)}`);
       const data = await res.json();
 
       if (!res.ok) {
