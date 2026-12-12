@@ -37,6 +37,8 @@
 
   <!-- Three.js Canvas Container -->
   <div id="gameContainer"></div>
+  <div id="cinematicVignette" class="cinematic-vignette"></div>
+  <div id="underwaterOverlay" class="underwater-overlay"></div>
 
   <!-- HUD Crosshair -->
   <div id="crosshair" class="game-crosshair"></div>
@@ -568,6 +570,25 @@
             <input type="checkbox" id="checkSmoothLighting" checked>
             <span>Ambient Occlusion Simulation</span>
           </label>
+        </div>
+
+        <div class="setting-row checkbox-row">
+          <label class="setting-checkbox-label">
+            <input type="checkbox" id="checkRealShadows" checked>
+            <span>Real-Time Sun Shadows</span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-wrap">
+            <span class="setting-name">Graphics Quality</span>
+            <span class="setting-val" id="valGraphicsQuality">High (PBR + Shaders)</span>
+          </div>
+          <div class="setting-btn-group" id="groupGraphicsQuality">
+            <button type="button" class="se-btn se-btn-sm se-btn-sub" data-quality="balanced">Balanced 60 FPS</button>
+            <button type="button" class="se-btn se-btn-sm se-btn-sub active" data-quality="high">High</button>
+            <button type="button" class="se-btn se-btn-sm se-btn-sub" data-quality="ultra">Ultra</button>
+          </div>
         </div>
 
         <div class="setting-row">

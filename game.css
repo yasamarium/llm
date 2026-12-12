@@ -2497,3 +2497,26 @@ html, body {
   font-weight: 700;
   color: #f1f5f9;
 }
+
+.cinematic-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.underwater-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(circle at 50% 45%, rgba(14, 116, 144, 0.22), rgba(6, 48, 72, 0.56));
+  backdrop-filter: blur(1.5px);
+}
+
+.underwater-overlay.active {
+  opacity: 1;
+}
