@@ -649,9 +649,18 @@
       if (settings.mobilePreset === 'sharp' || settings.graphicsQuality === 'ultra') return Math.min(dpr, 1.25);
       return Math.min(dpr, 1.0);
     }
-    if (settings.graphicsQuality === 'ultra') return Math.min(dpr, 1.5);
+    if (settings.graphicsQuality === 'ultra') return Math.min(dpr, 1.25);
     if (settings.graphicsQuality === 'balanced') return Math.min(dpr, 1.0);
-    return Math.min(dpr, 1.25);
+    return Math.min(dpr, 1.15);
+  }
+
+  function safeRequestPointerLock() {
+    try {
+      if (document && document.body && typeof document.body.requestPointerLock === 'function') {
+        const res = document.body.requestPointerLock();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (_) {}
   }
 
   // Mobile Touch Input State
@@ -2374,25 +2383,28 @@
       const em = EMISSIVE_KEY_MAP[texKey] || null;
       const bumpTex = (!isTransp && settings.graphicsQuality !== 'balanced') ? (threeBumpTextures[texKey] || null) : null;
 
-      let roughness = 0.86;
-      let metalness = 0.02;
+      let specularColor = 0x1a1a1a;
+      let shininess = 14;
       let bumpScale = 0.035;
       if (isGlossy) {
-        roughness = texKey === 'ice' || texKey === 'blue_ice' || texKey === 'glass' ? 0.18 : 0.34;
-        metalness = texKey === 'obsidian' || texKey === 'amethyst' ? 0.18 : 0.08;
+        specularColor = 0xaad4ff;
+        shininess = texKey === 'ice' || texKey === 'blue_ice' || texKey === 'glass' ? 88 : 64;
         bumpScale = 0.018;
       } else if (isOre) {
-        roughness = 0.42;
-        metalness = 0.45;
+        specularColor = 0x8899aa;
+        shininess = 56;
         bumpScale = 0.048;
       } else if (texKey === 'bricks' || texKey === 'cobblestone' || texKey === 'stone_bricks' || texKey === 'mossy_cobble') {
-        roughness = 0.82;
+        specularColor = 0x262626;
+        shininess = 22;
         bumpScale = 0.055;
       } else if (texKey === 'wood_side' || texKey === 'wood_top' || texKey === 'planks' || texKey.includes('log') || texKey.includes('planks')) {
-        roughness = 0.80;
+        specularColor = 0x221d18;
+        shininess = 16;
         bumpScale = 0.03;
       } else if (isFoliage) {
-        roughness = 0.92;
+        specularColor = 0x162414;
+        shininess = 12;
         bumpScale = 0.022;
       }
 
@@ -2404,9 +2416,8 @@
         vertexColors: true,
         side: isTransp ? THREE.DoubleSide : THREE.FrontSide,
         depthWrite: !(isWater && !isLava),
-        roughness,
-        metalness,
-        envMapIntensity: isGlossy ? 0.85 : (isOre ? 0.72 : 0.38)
+        specular: new THREE.Color(specularColor),
+        shininess
       };
 
       if (bumpTex) {
@@ -2420,7 +2431,7 @@
         matOpts.emissiveIntensity = em.intensity;
       }
 
-      const mat = new THREE.MeshStandardMaterial(matOpts);
+      const mat = new THREE.MeshPhongMaterial(matOpts);
       mat.userData._bumpTex = threeBumpTextures[texKey] || null;
       mat.userData._bumpScale = bumpScale;
 
@@ -4085,7 +4096,7 @@
     if (deathModal) deathModal.style.display = 'none';
 
     showToast('Respawned safely at spawn point!');
-    document.body.requestPointerLock();
+    safeRequestPointerLock();
   }
 
   // =========================================================================
@@ -7079,7 +7090,7 @@
     if (modal) modal.style.display = 'none';
     isAiChatOpen = false;
     if (!isPaused && !isInventoryOpen) {
-      document.body.requestPointerLock();
+      safeRequestPointerLock();
     }
   }
 
@@ -8085,9 +8096,7 @@
       if (wrap) wrap.style.display = 'none';
       this.isChatInputOpen = false;
       if (!isMobileDevice) {
-        try {
-          document.body.requestPointerLock();
-        } catch (e) {}
+        safeRequestPointerLock();
       }
     }
 
@@ -8650,34 +8659,6 @@
     }
   };
 
-  function setupProceduralSkyEnv() {
-    if (!renderer || typeof THREE.PMREMGenerator !== 'function') return;
-    try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      const envGeo = new THREE.SphereGeometry(10, 16, 12);
-      const envMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        vertexShader: `varying vec3 vPos; void main() { vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `varying vec3 vPos; void main() {
-          float h = clamp(vPos.y * 0.5 + 0.5, 0.0, 1.0);
-          vec3 ground = vec3(0.18, 0.16, 0.14);
-          vec3 horizon = vec3(0.58, 0.76, 0.96);
-          vec3 zenith = vec3(0.16, 0.42, 0.88);
-          vec3 c = h < 0.5 ? mix(ground, horizon, h * 2.0) : mix(horizon, zenith, (h - 0.5) * 2.0);
-          gl_FragColor = vec4(c, 1.0);
-        }`
-      });
-      envScene.add(new THREE.Mesh(envGeo, envMat));
-      const rt = pmrem.fromScene(envScene, 0.04);
-      skyEnvMap = rt.texture;
-      scene.environment = skyEnvMap;
-      envGeo.dispose();
-      envMat.dispose();
-      pmrem.dispose();
-    } catch (_) {}
-  }
-
   function applyGraphicsQuality(quality) {
     settings.graphicsQuality = quality || settings.graphicsQuality;
     const isBalanced = settings.graphicsQuality === 'balanced';
@@ -8692,8 +8673,8 @@
       if (sunLight) {
         sunLight.castShadow = shadowsOn;
         if (shadowsOn && sunLight.shadow) {
-          const targetSize = isUltra ? 2048 : 1024;
-          const frustum = isUltra ? 36 : 26;
+          const targetSize = isUltra ? 1536 : 1024;
+          const frustum = isUltra ? 34 : 26;
           sunLight.shadow.camera.left = -frustum;
           sunLight.shadow.camera.right = frustum;
           sunLight.shadow.camera.top = frustum;
@@ -8729,7 +8710,7 @@
 
     const valEl = document.getElementById('valGraphicsQuality');
     if (valEl) {
-      valEl.textContent = isUltra ? 'Ultra (2048px Shadows + PBR)' : (isBalanced ? 'Balanced (Max 60 FPS)' : 'High (PBR + Shaders)');
+      valEl.textContent = isUltra ? 'Ultra (1536px Shadows + PBR)' : (isBalanced ? 'Balanced (Max 60 FPS)' : 'High (1024px Shadows + Bump)');
     }
   }
 
@@ -8825,19 +8806,17 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    // 2. Setup Balanced PBR & Shadow Lighting
-    setupProceduralSkyEnv();
-
-    ambientLight = new THREE.AmbientLight(0xffffff, 0.38);
+    // 2. Setup Balanced Lighting & Soft Shadows
+    ambientLight = new THREE.AmbientLight(0xffffff, 0.44);
     scene.add(ambientLight);
-    hemiLight = new THREE.HemisphereLight(0x88b8ff, 0x3b2c20, 0.44);
+    hemiLight = new THREE.HemisphereLight(0x88b8ff, 0x3b2c20, 0.48);
     scene.add(hemiLight);
 
-    sunLight = new THREE.DirectionalLight(0xfff5e0, 1.2);
+    sunLight = new THREE.DirectionalLight(0xfff5e0, 1.15);
     sunLight.position.set(40, 80, 20);
     sunLight.castShadow = true;
-    const shadowRes = settings.graphicsQuality === 'ultra' ? 2048 : 1024;
-    const shadowHalf = settings.graphicsQuality === 'ultra' ? 36 : 26;
+    const shadowRes = settings.graphicsQuality === 'ultra' ? 1536 : 1024;
+    const shadowHalf = settings.graphicsQuality === 'ultra' ? 34 : 26;
     sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.near = 4;
     sunLight.shadow.camera.far = 210;
@@ -9236,7 +9215,7 @@
     if (renderer && renderer.domElement) {
       renderer.domElement.addEventListener('click', () => {
         if (!isMobileDevice && !isPaused && !isInventoryOpen && !isDead && !isPointerLocked) {
-          try { document.body.requestPointerLock(); } catch(e) {}
+          safeRequestPointerLock();
         }
       });
     }
@@ -10099,11 +10078,7 @@
     syncGameModeUI();
     updateTouchOverlayVisibility();
     if (!isMobileDevice) {
-      try {
-        document.body.requestPointerLock();
-      } catch (e) {
-        console.warn('Pointer lock request was deferred:', e);
-      }
+      safeRequestPointerLock();
     }
   }
 
@@ -10118,7 +10093,7 @@
     isPaused = false;
     updateTouchOverlayVisibility();
     if (!isMobileDevice) {
-      document.body.requestPointerLock();
+      safeRequestPointerLock();
     }
   }
 
@@ -10143,7 +10118,7 @@
     document.getElementById('inventoryModal').style.display = 'none';
     updateTouchOverlayVisibility();
     if (!isPaused && !isMobileDevice) {
-      document.body.requestPointerLock();
+      safeRequestPointerLock();
     }
   }
 
