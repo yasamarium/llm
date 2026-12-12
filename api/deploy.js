@@ -22,7 +22,7 @@ const STORAGE_REPO = "links";
 const RESERVED_SLUGS = new Set([
   "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
   "yt", "download", "updates", "services", "webeditor", "game", "telegram",
-  "api-services", "s", "i", "site", "sites"
+  "api-services", "s", "i", "site", "sites", "iq", "githost"
 ]);
 
 const MIME_MAP = {
@@ -345,6 +345,36 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const requestedSlug = sanitizeSlug(body.slug || "");
+
+    // 0. Stateless GitHub Actions job logs helper for GitHost Terminal (no token stored)
+    if (action === "gh_logs") {
+      const userToken = String(body.token || "").trim();
+      const owner = String(body.owner || "").trim();
+      const repo = String(body.repo || "").trim();
+      const jobId = String(body.jobId || "").trim();
+      if (!userToken || !owner || !repo || !jobId) {
+        return res.status(400).json({ error: "token, owner, repo, and jobId are required." });
+      }
+      if (!/^[a-zA-Z0-9._-]+$/.test(owner) || !/^[a-zA-Z0-9._-]+$/.test(repo) || !/^\d+$/.test(jobId)) {
+        return res.status(400).json({ error: "Invalid repository or job ID." });
+      }
+      const logRes = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/jobs/${jobId}/logs`,
+        {
+          headers: {
+            Authorization: `Bearer ${userToken}`,
+            Accept: "application/vnd.github.v3+json",
+            "User-Agent": "AS-Cloud-GitHost",
+          },
+          redirect: "follow",
+        }
+      );
+      if (!logRes.ok) {
+        return res.status(logRes.status).json({ error: `GitHub returned HTTP ${logRes.status} while fetching logs.` });
+      }
+      const rawText = await logRes.text();
+      return res.status(200).json({ success: true, logs: rawText.slice(-120000) });
+    }
 
     // 1. Deploy static files / quick HTML
     if (action === "deploy_files") {

@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>GitHost • GitHub VPS & Terminal Control</title>
+  <meta name="description" content="Turn your GitHub account into a customizable 5-hour auto-restart VPS server with Fine-Grained or Classic PAT support and interactive terminal control.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><polyline points=%2228 38 44 50 28 62%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/><line x1=%2252%22 y1=%2262%22 x2=%2274%22 y2=%2262%22 stroke=%22%2330d158%22 stroke-width=%227%22 stroke-linecap=%22round%22/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --warn: #ffd60a;
+      --danger: #ff453a;
+      --accent: #0a84ff;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navbar */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 10px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.2px; min-width: 0;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Apps Dropdown */
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 20px);
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
+      animation: modalSpring 0.2s var(--ease) forwards;
+    }
+    @keyframes modalSpring { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .apps-panel-badge { font-size: 10px; font-family: var(--mono); background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .app-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 12px; text-decoration: none; color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: transform 0.18s var(--ease), background 0.18s ease, border-color 0.18s ease;
+      min-width: 0; overflow: hidden;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+    .app-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+    .app-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); color: var(--muted);
+    }
+    .nav-pill.online { color: var(--success); border-color: rgba(48, 209, 88, 0.35); background: rgba(48, 209, 88, 0.08); }
+    .nav-btn {
+      padding: 6px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      text-decoration: none; color: #000; background: #fff; border: none; cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .nav-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    /* Layout */
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 26px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .hero h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.7px; }
+    .hero p { color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 660px; margin-top: 5px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .input.mono, .textarea.mono { font-family: var(--mono); font-size: 12.5px; }
+    .textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
+    .input:focus, .select:focus, .textarea:focus { border-color: rgba(255, 255, 255, 0.35); background: #19191d; }
+
+    .input-group { display: flex; align-items: center; gap: 8px; }
+    .input-group .input { flex: 1; min-width: 0; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #e5e5ea; }
+    .btn-success { background: rgba(48, 209, 88, 0.16); color: var(--success); border-color: rgba(48, 209, 88, 0.38); }
+    .btn-success:hover:not(:disabled) { background: rgba(48, 209, 88, 0.25); }
+    .btn-danger { background: rgba(255, 69, 58, 0.14); color: var(--danger); border-color: rgba(255, 69, 58, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: rgba(255, 69, 58, 0.24); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      font-family: var(--mono); background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border); color: var(--text);
+    }
+    .badge.green { background: rgba(48, 209, 88, 0.12); border-color: rgba(48, 209, 88, 0.35); color: var(--success); }
+    .badge.yellow { background: rgba(255, 214, 10, 0.12); border-color: rgba(255, 214, 10, 0.35); color: var(--warn); }
+    .badge.red { background: rgba(255, 69, 58, 0.12); border-color: rgba(255, 69, 58, 0.35); color: var(--danger); }
+    .badge.blue { background: rgba(10, 132, 255, 0.12); border-color: rgba(10, 132, 255, 0.35); color: #64b5ff; }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+    .dot.pulse { animation: pulseDot 1.4s infinite ease-in-out; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+
+    .profile-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .profile-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      background: var(--elevated); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer;
+    }
+    .profile-chip.active { border-color: rgba(255, 255, 255, 0.4); color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .profile-chip img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
+
+    .account-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+    }
+    .account-meta { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .account-avatar { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-strong); object-fit: cover; }
+
+    /* Telemetry Strip & Restart Bar */
+    .stat-box {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 15px; font-weight: 700; font-family: var(--mono); color: #fff; word-break: break-all; }
+
+    .restart-bar-wrap { display: flex; flex-direction: column; gap: 7px; }
+    .restart-bar-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .restart-bar-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+    .restart-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #30d158, #0a84ff); border-radius: 99px; transition: width 0.5s ease; }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+    .tab-btn.active { background: #ffffff; color: #000000; }
+
+    .tab-panel { display: none; flex-direction: column; gap: 16px; }
+    .tab-panel.active { display: flex; }
+
+    /* Terminal Console */
+    .terminal-shell {
+      background: #050507;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .terminal-topbar {
+      padding: 10px 14px;
+      background: #0e0e12;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .terminal-dots { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .tdot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-screen {
+      height: 390px;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .t-line-cmd { color: #30d158; font-weight: 600; margin-top: 8px; }
+    .t-line-sys { color: #64b5ff; }
+    .t-line-err { color: #ff6961; }
+    .t-line-dim { color: #71717a; }
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #0b0b0e;
+      border-top: 1px solid var(--border);
+    }
+    .terminal-prompt { font-family: var(--mono); font-size: 12.5px; color: var(--success); font-weight: 700; white-space: nowrap; }
+    .terminal-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .quick-cmds { display: flex; flex-wrap: wrap; gap: 7px; }
+    .quick-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: #d4d4d8;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .quick-chip:hover { border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+
+    /* Checkboxes */
+    .toggle-pill-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .check-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 10px;
+      background: var(--elevated); border: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+    .check-chip input { accent-color: #ffffff; }
+
+    /* File Explorer & Runs Table */
+    .list-stack { display: flex; flex-direction: column; gap: 8px; }
+    .list-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 12px;
+      background: var(--elevated); border: 1px solid var(--border);
+    }
+    .list-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .list-row-title { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-row-sub { font-size: 11px; color: var(--muted); }
+    .list-row-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+      background: #141418; border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff; padding: 11px 16px; border-radius: 12px;
+      font-size: 13px; font-weight: 500;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: calc(100vw - 32px);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .help-box {
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(10, 132, 255, 0.08); border: 1px solid rgba(10, 132, 255, 0.24);
+      font-size: 12.5px; color: #d1e9ff; line-height: 1.55;
+    }
+
+    @media (max-width: 780px) {
+      .navbar { padding: 0 12px; }
+      .nav-brand span { display: none; }
+      .grid-2, .grid-3, .grid-4, .apps-grid { grid-template-columns: 1fr; }
+      .container { padding: 16px 12px 48px; }
+      .card { padding: 15px; }
+      .terminal-screen { height: 320px; font-size: 12px; }
+      .terminal-prompt { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsDropdownBtn" class="apps-nav-btn" type="button" title="Switch Apps">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Ecosystem</span>
+            <span class="apps-panel-badge">13 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">AI Intelligence</div><div class="app-desc">Conversational LLM</div></div>
+            </a>
+
+            <a href="/githost" class="app-item active">
+              <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">GitHost VPS</div><div class="app-desc">5h Auto-Restart &amp; Shell</div></div>
+            </a>
+
+            <a href="/iq" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">IQ Test</div><div class="app-desc">20-Q Honest Assessment</div></div>
+            </a>
+
+            <a href="/deploy" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Static Deployment</div><div class="app-desc">Files &amp; GitHub Hosting</div></div>
+            </a>
+
+            <a href="/shorten" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">URL Shortener</div><div class="app-desc">Multi-Domain &amp; Custom Links</div></div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">API Services</div><div class="app-desc">High-Speed AI Endpoints</div></div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Live Messages</div><div class="app-desc">Direct &amp; Global Lounge</div></div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Audio Studio</div><div class="app-desc">Stream &amp; Lossless MP3</div></div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Media Fetch</div><div class="app-desc">Instagram Reels &amp; Stories</div></div>
+            </a>
+
+            <a href="/youtube" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Video Studio</div><div class="app-desc">YouTube 4K &amp; Shorts</div></div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">HTML Studio</div><div class="app-desc">Live Code Sandbox</div></div>
+            </a>
+
+            <a href="/services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Utility Tools</div><div class="app-desc">QR, Pastebin &amp; Helpers</div></div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">System Updates</div><div class="app-desc">Live Platform Feed</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/githost" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </div>
+        <span>GitHost VPS</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <div id="navAuthPill" class="nav-pill"><span class="dot"></span><span>Disconnected</span></div>
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>GitHost VPS Control</h1>
+        <p>Connect your GitHub Classic or Fine-Grained token to turn any repository into a fully customizable Linux/Windows VPS with 5-hour auto-restart and interactive terminal control.</p>
+      </div>
+      <span class="badge blue">Stateless Browser Engine &bull; Local Token Storage</span>
+    </div>
+
+    <!-- Section 1: Token & Account Connection -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. GitHub Token Authentication</div>
+          <div class="card-sub">Supports both Classic PAT (<code>ghp_...</code>) and Fine-Grained PAT (<code>github_pat_...</code>). Saved locally in your browser only.</div>
+        </div>
+        <div id="tokenTypeBadge" class="badge">Not Connected</div>
+      </div>
+
+      <div id="savedProfilesWrap" style="display:none; flex-direction:column; gap:8px;">
+        <span style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:0.5px;">Saved Accounts</span>
+        <div id="profileChipRow" class="profile-chip-row"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>
+            <span>Personal Access Token</span>
+            <span id="detectedKindHint" style="font-family:var(--mono); color:var(--muted);">Auto-detects Classic / Fine-Grained</span>
+          </label>
+          <div class="input-group">
+            <input id="tokenInput" class="input mono" type="password" placeholder="ghp_xxxxxxxxxxxx or github_pat_xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+            <button id="btnToggleTokenVis" class="btn btn-sm" type="button">Show</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Profile Label (Optional)</span></label>
+          <div class="input-group">
+            <input id="profileLabelInput" class="input" type="text" placeholder="e.g. main-vps, alt-node">
+            <button id="btnConnectToken" class="btn btn-primary" type="button">Connect</button>
+            <button id="btnDisconnect" class="btn btn-danger btn-sm" type="button" style="display:none;">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="accountBanner" class="account-banner" style="display:none;">
+        <div class="account-meta">
+          <img id="accountAvatar" class="account-avatar" src="" alt="">
+          <div>
+            <div style="font-weight:700; font-size:14px;" id="accountUsername">@user</div>
+            <div style="font-size:12px; color:var(--muted);" id="accountScopesText">Scopes: verifying...</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span class="badge green" id="rateLimitBadge">API Ready</span>
+          <button id="btnRefreshRepos" class="btn btn-sm" type="button">Refresh Repos</button>
+        </div>
+      </div>
+
+      <div class="help-box">
+        <strong>Required Token Permissions:</strong>
+        For <strong>Classic PAT</strong> enable <code>repo</code> + <code>workflow</code>. For <strong>Fine-Grained PAT</strong> enable Repository Permissions: <code>Actions (Read &amp; Write)</code>, <code>Contents (Read &amp; Write)</code>, <code>Workflows (Read &amp; Write)</code>, <code>Variables (Read &amp; Write)</code>, and <code>Administration (Read &amp; Write)</code> if creating new repos here.
+      </div>
+    </section>
+
+    <!-- Section 2: VPS Server Selector / Provisioning -->
+    <section id="serverSection" class="card" style="display:none;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2. Select or Provision VPS Repository</div>
+          <div class="card-sub">Public repos receive unlimited free GitHub Actions runtime; Private repos use monthly free quota.</div>
+        </div>
+        <div id="vpsStatusBadge" class="badge yellow"><span class="dot"></span><span>Select Repo</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label><span>Existing Repository</span></label>
+          <div class="input-group">
+            <select id="repoSelect" class="select"></select>
+            <button id="btnLoadRepo" class="btn" type="button">Attach</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>Or Create New VPS Repository</span></label>
+          <div class="input-group">
+            <input id="newRepoName" class="input mono" type="text" placeholder="githost-vps-01">
+            <select id="newRepoVis" class="select" style="max-width:120px;">
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+            <button id="btnCreateRepo" class="btn btn-primary" type="button">Create &amp; Provision</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active VPS Control Strip -->
+      <div id="activeVpsStrip" style="display:none; flex-direction:column; gap:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="grid-4">
+          <div class="stat-box">
+            <span class="stat-label">Active Node</span>
+            <span class="stat-value" id="statRepoName">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Runner / State</span>
+            <span class="stat-value" id="statRunState">Idle</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Resources (CPU / RAM)</span>
+            <span class="stat-value" id="statResources">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Public Tunnel URL</span>
+            <span class="stat-value" id="statTunnelUrl">Disabled</span>
+          </div>
+        </div>
+
+        <div class="restart-bar-wrap">
+          <div class="restart-bar-head">
+            <span id="restartBarLabel">5-Hour Auto-Restart Cycle (00:00:00 / 05:00:00)</span>
+            <span id="restartCronLabel">cron: 0 */5 * * *</span>
+          </div>
+          <div class="restart-bar-track"><div id="restartBarFill" class="restart-bar-fill"></div></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:9px; justify-content:space-between; align-items:center;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btnStartVps" class="btn btn-success" type="button">Start 5h VPS</button>
+            <button id="btnRestartVps" class="btn" type="button">Force Restart</button>
+            <button id="btnStopVps" class="btn btn-danger" type="button">Stop VPS</button>
+            <button id="btnSyncWorkflow" class="btn" type="button">Install / Repair Workflows</button>
+          </div>
+          <button id="btnRefreshStatus" class="btn btn-sm" type="button">Refresh Status</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Tabbed Control Center -->
+    <section id="workspaceSection" style="display:none; flex-direction:column; gap:14px;">
+      <div class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="terminal" type="button">Terminal Control</button>
+        <button class="tab-btn" data-tab="customize" type="button">VPS Customization</button>
+        <button class="tab-btn" data-tab="files" type="button">Files &amp; Scripts</button>
+        <button class="tab-btn" data-tab="runs" type="button">Runs &amp; Logs</button>
+      </div>
+
+      <!-- Tab 1: Terminal Control -->
+      <div id="tab-terminal" class="tab-panel active">
+        <div class="card" style="padding:16px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Remote Shell Terminal</div>
+              <div class="card-sub">Execute bash commands directly inside your running 5-hour VPS container (Bridge) or via instant Actions dispatch.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="termModeSelect" class="select" style="width:auto; padding:6px 10px; font-size:12px;">
+                <option value="auto">Mode: Auto (Bridge if Online)</option>
+                <option value="bridge">Live 5h Container Bridge</option>
+                <option value="dispatch">Instant Dispatch Runner</option>
+              </select>
+              <button id="btnClearTerminal" class="btn btn-sm" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="quick-cmds">
+            <button class="quick-chip" data-cmd="uname -a && nproc && uptime" type="button">sysinfo</button>
+            <button class="quick-chip" data-cmd="free -h" type="button">free -h</button>
+            <button class="quick-chip" data-cmd="df -h" type="button">df -h</button>
+            <button class="quick-chip" data-cmd="ps aux --sort=-%mem | head -n 15" type="button">ps aux</button>
+            <button class="quick-chip" data-cmd="ls -la" type="button">ls -la</button>
+            <button class="quick-chip" data-cmd="tail -n 35 vps.log || echo 'No vps.log yet'" type="button">vps.log</button>
+            <button class="quick-chip" data-cmd="curl -s ifconfig.me && echo ''" type="button">public IP</button>
+            <button class="quick-chip" data-cmd="node -v 2>/dev/null; python3 --version 2>/dev/null" type="button">runtimes</button>
+          </div>
+
+          <div class="terminal-shell">
+            <div class="terminal-topbar">
+              <div class="terminal-dots">
+                <span class="tdot" style="background:#ff5f56;"></span>
+                <span class="tdot" style="background:#ffbd2e;"></span>
+                <span class="tdot" style="background:#27c93f;"></span>
+                <span id="termHostLabel" style="margin-left:6px;">root@githost-vps:~</span>
+              </div>
+              <span id="termExecStatus" class="badge">Ready</span>
+            </div>
+            <div id="terminalScreen" class="terminal-screen"></div>
+            <form id="terminalForm" class="terminal-input-row">
+              <span class="terminal-prompt" id="termPromptText">vps@github:~$</span>
+              <input id="terminalInput" class="terminal-input" type="text" placeholder="Enter shell command (e.g. ls -la, node app.js, htop -n 1)..." autocomplete="off" spellcheck="false">
+              <button id="btnRunCmd" class="btn btn-primary btn-sm" type="submit">Run</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Full VPS Customization -->
+      <div id="tab-customize" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Full Server &amp; 5-Hour Auto-Restart Customization</div>
+              <div class="card-sub">Configure runner OS, restart cadence, runtimes, packages, tunnel port, environment variables, and startup script.</div>
+            </div>
+            <button id="btnSaveCustomization" class="btn btn-primary" type="button">Apply &amp; Push Config</button>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label><span>Runner Operating System</span></label>
+              <select id="cfgOs" class="select">
+                <option value="ubuntu-latest">Ubuntu Latest (x64 Linux)</option>
+                <option value="ubuntu-24.04">Ubuntu 24.04 LTS</option>
+                <option value="ubuntu-22.04">Ubuntu 22.04 LTS</option>
+                <option value="windows-latest">Windows Server (Git Bash)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label><span>Auto-Restart Interval</span></label>
+              <select id="cfgRestartMins" class="select">
+                <option value="300" selected>5 Hours (300m) — Recommended</option>
+                <option value="330">5.5 Hours (330m) — Max Safe</option>
+                <option value="240">4 Hours (240m)</option>
+                <option value="180">3 Hours (180m)</option>
+                <option value="120">2 Hours (120m)</option>
+                <option value="60">1 Hour (60m)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label><span>Expose Port via Cloudflared Tunnel</span></label>
+              <input id="cfgTunnelPort" class="input mono" type="text" placeholder="Leave blank or e.g. 3000">
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label><span>Node.js Version</span></label>
+              <select id="cfgNode" class="select">
+                <option value="20" selected>Node.js 20 LTS</option>
+                <option value="22">Node.js 22 Current</option>
+                <option value="18">Node.js 18</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label><span>Python Version</span></label>
+              <select id="cfgPython" class="select">
+                <option value="3.11" selected>Python 3.11</option>
+                <option value="3.12">Python 3.12</option>
+                <option value="3.10">Python 3.10</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label><span>Extra APT Packages</span></label>
+              <input id="cfgApt" class="input mono" type="text" value="curl jq git htop" placeholder="ffmpeg tmux sqlite3">
+            </div>
+          </div>
+
+          <div class="field">
+            <label><span>Optional Features</span></label>
+            <div class="toggle-pill-row">
+              <label class="check-chip"><input id="cfgPlaywright" type="checkbox"><span>Install Chromium / Playwright Deps</span></label>
+              <label class="check-chip"><input id="cfgPm2" type="checkbox" checked><span>Install PM2 Process Manager</span></label>
+              <label class="check-chip"><input id="cfgKeepHistory" type="checkbox" checked><span>Persist Repo Files Before Restart</span></label>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label><span>Startup Script (<code>startup.sh</code>)</span></label>
+              <textarea id="cfgStartupScript" class="textarea mono" spellcheck="false"></textarea>
+            </div>
+
+            <div class="field">
+              <label><span>Environment Variables (<code>KEY=VALUE</code> per line)</span></label>
+              <textarea id="cfgEnvVars" class="textarea mono" placeholder="PORT=3000&#10;NODE_ENV=production&#10;APP_MODE=vps" spellcheck="false"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: File Explorer & Editor -->
+      <div id="tab-files" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Repository Files</div>
+                <div class="card-sub" id="filesCwdLabel">/</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button id="btnFilesUp" class="btn btn-sm" type="button">Up</button>
+                <button id="btnFilesRefresh" class="btn btn-sm" type="button">Reload</button>
+                <button id="btnNewFile" class="btn btn-primary btn-sm" type="button">+ File</button>
+              </div>
+            </div>
+            <div id="filesList" class="list-stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">File Editor</div>
+                <div class="card-sub" id="editorFilePath">Select a file to inspect or edit</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button id="btnSaveFile" class="btn btn-primary btn-sm" type="button" disabled>Commit File</button>
+                <button id="btnDeleteFile" class="btn btn-danger btn-sm" type="button" disabled>Delete</button>
+              </div>
+            </div>
+            <input id="editorNewPath" class="input mono" type="text" placeholder="path/to/file.js" style="display:none;">
+            <textarea id="fileEditorArea" class="textarea mono" style="min-height:330px;" placeholder="Select any file on the left to view or edit..." spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Runs & Live Console Logs -->
+      <div id="tab-runs" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Workflow Runs &amp; Runner Console Logs</div>
+              <div class="card-sub">Monitor 5-hour auto-restart sessions, cancel hung runners, or inspect full Actions stdout logs.</div>
+            </div>
+            <button id="btnReloadRuns" class="btn btn-sm" type="button">Refresh Runs</button>
+          </div>
+          <div id="runsList" class="list-stack"></div>
+        </div>
+
+        <div id="logViewerCard" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="logViewerTitle">Job Console Output</div>
+              <div class="card-sub">Fetched securely from GitHub Actions</div>
+            </div>
+            <button id="btnCloseLogViewer" class="btn btn-sm" type="button">Close</button>
+          </div>
+          <div id="logViewerContent" class="terminal-screen" style="height:320px; border-radius:12px; border:1px solid var(--border);"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PROFILES_KEY = 'githost_profiles_v1';
+      const ACTIVE_PROFILE_KEY = 'githost_active_profile_v1';
+      const GH_API = 'https://api.github.com';
+
+      const state = {
+        profiles: [],
+        activeProfileId: null,
+        token: '',
+        tokenKind: 'unknown',
+        user: null,
+        repos: [],
+        owner: '',
+        repo: '',
+        defaultBranch: 'main',
+        activeVpsRun: null,
+        lastVpsStatus: null,
+        termHistory: [],
+        termHistIdx: -1,
+        filesPath: '',
+        editingFile: null,
+        pollTimer: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // Apps dropdown toggle
+      const appsBtn = $('appsDropdownBtn');
+      const appsMenu = $('appsDropdownMenu');
+      appsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = appsMenu.style.display === 'flex';
+        appsMenu.style.display = open ? 'none' : 'flex';
+        appsBtn.classList.toggle('open', !open);
+      });
+      document.addEventListener('click', (e) => {
+        if (!appsMenu.contains(e.target) && !appsBtn.contains(e.target)) {
+          appsMenu.style.display = 'none';
+          appsBtn.classList.remove('open');
+        }
+      });
+
+      function toast(msg, duration = 3200) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), duration);
+      }
+
+      function detectTokenKind(tok) {
+        const t = String(tok || '').trim();
+        if (!t) return 'none';
+        if (t.startsWith('github_pat_')) return 'fine-grained';
+        if (/^(ghp|gho|ghu|ghs|ghr)_/.test(t) || /^[a-f0-9]{40}$/i.test(t)) return 'classic';
+        return 'custom';
+      }
+
+      function b64EncodeUnicode(str) {
+        return btoa(unescape(encodeURIComponent(str)));
+      }
+
+      function b64DecodeUnicode(b64) {
+        return decodeURIComponent(escape(atob(String(b64 || '').replace(/\s/g, ''))));
+      }
+
+      function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      async function ghFetch(path, opts = {}) {
+        if (!state.token) throw new Error('No GitHub token connected.');
+        const url = path.startsWith('http') ? path : `${GH_API}${path}`;
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            Authorization: `Bearer ${state.token}`,
+            Accept: 'application/vnd.github.v3+json',
+            ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(opts.headers || {}),
+          },
+        });
+        const remaining = res.headers.get('x-ratelimit-remaining');
+        const scopes = res.headers.get('x-oauth-scopes');
+        if (remaining !== null) {
+          $('rateLimitBadge').textContent = `Rate: ${remaining} left`;
+        }
+        if (scopes !== null && state.user) {
+          $('accountScopesText').textContent = `Scopes: ${scopes || 'Fine-grained scoped access'}`;
+        }
+        if (res.status === 204) return null;
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+        if (!res.ok) {
+          const msg = (data && data.message) ? data.message : `GitHub HTTP ${res.status}`;
+          const err = new Error(msg);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function termAppend(text, cls = '') {
+        const scr = $('terminalScreen');
+        const div = document.createElement('div');
+        if (cls) div.className = cls;
+        div.textContent = text;
+        scr.appendChild(div);
+        scr.scrollTop = scr.scrollHeight;
+      }
+
+      function loadSavedProfiles() {
+        try {
+          state.profiles = JSON.parse(localStorage.getItem(PROFILES_KEY) || '[]');
+          state.activeProfileId = localStorage.getItem(ACTIVE_PROFILE_KEY) || null;
+        } catch (_) {
+          state.profiles = [];
+        }
+        renderProfileChips();
+        if (state.activeProfileId) {
+          const prof = state.profiles.find((p) => p.id === state.activeProfileId);
+          if (prof && prof.token) {
+            $('tokenInput').value = prof.token;
+            $('profileLabelInput').value = prof.label || '';
+            connectToken(prof.token, prof.label, true);
+          }
+        }
+      }
+
+      function saveProfile(user, token, kind, label, lastRepo = '') {
+        const id = String(user.id);
+        const existing = state.profiles.find((p) => p.id === id);
+        const entry = {
+          id,
+          login: user.login,
+          avatar: user.avatar_url,
+          token,
+          kind,
+          label: label || existing?.label || user.login,
+          lastRepo: lastRepo || existing?.lastRepo || '',
+        };
+        state.profiles = [entry, ...state.profiles.filter((p) => p.id !== id)].slice(0, 8);
+        state.activeProfileId = id;
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(state.profiles));
+        localStorage.setItem(ACTIVE_PROFILE_KEY, id);
+        renderProfileChips();
+      }
+
+      function renderProfileChips() {
+        const wrap = $('savedProfilesWrap');
+        const row = $('profileChipRow');
+        row.innerHTML = '';
+        if (!state.profiles.length) {
+          wrap.style.display = 'none';
+          return;
+        }
+        wrap.style.display = 'flex';
+        state.profiles.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `profile-chip ${p.id === state.activeProfileId ? 'active' : ''}`;
+          btn.innerHTML = `<img src="${escHtml(p.avatar)}" alt=""><span>${escHtml(p.label)} (@${escHtml(p.login)})</span><span style="opacity:0.6;font-size:10px;">${p.kind === 'fine-grained' ? 'FG' : 'PAT'}</span>`;
+          btn.addEventListener('click', () => {
+            $('tokenInput').value = p.token;
+            $('profileLabelInput').value = p.label;
+            connectToken(p.token, p.label);
+          });
+          row.appendChild(btn);
+        });
+      }
+
+      $('tokenInput').addEventListener('input', () => {
+        const kind = detectTokenKind($('tokenInput').value);
+        $('detectedKindHint').textContent =
+          kind === 'fine-grained' ? 'Detected: Fine-Grained PAT' :
+          kind === 'classic' ? 'Detected: Classic PAT' :
+          kind === 'custom' ? 'Token format: Bearer' : 'Auto-detects Classic / Fine-Grained';
+      });
+
+      $('btnToggleTokenVis').addEventListener('click', () => {
+        const inp = $('tokenInput');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        $('btnToggleTokenVis').textContent = show ? 'Hide' : 'Show';
+      });
+
+      async function connectToken(rawToken, label = '', silent = false) {
+        const tok = String(rawToken || $('tokenInput').value || '').trim();
+        if (!tok) return toast('Paste your Fine-Grained or Classic GitHub token first.');
+        state.token = tok;
+        state.tokenKind = detectTokenKind(tok);
+        $('btnConnectToken').disabled = true;
+        $('btnConnectToken').textContent = 'Verifying...';
+        try {
+          const user = await ghFetch('/user');
+          state.user = user;
+          saveProfile(user, tok, state.tokenKind, label || $('profileLabelInput').value.trim());
+
+          $('accountAvatar').src = user.avatar_url;
+          $('accountUsername').textContent = `@${user.login}${user.name ? ' — ' + user.name : ''}`;
+          $('tokenTypeBadge').className = 'badge green';
+          $('tokenTypeBadge').textContent = state.tokenKind === 'fine-grained' ? 'Fine-Grained PAT' : 'Classic PAT';
+          $('navAuthPill').className = 'nav-pill online';
+          $('navAuthPill').innerHTML = `<span class="dot pulse"></span><span>@${user.login}</span>`;
+          $('accountBanner').style.display = 'flex';
+          $('btnDisconnect').style.display = 'inline-flex';
+          $('serverSection').style.display = 'flex';
+
+          await loadUserRepos();
+          if (!silent) toast(`Connected as @${user.login}`);
+        } catch (err) {
+          state.user = null;
+          $('tokenTypeBadge').className = 'badge red';
+          $('tokenTypeBadge').textContent = 'Auth Failed';
+          toast(`Token check failed: ${err.message}`);
+        } finally {
+          $('btnConnectToken').disabled = false;
+          $('btnConnectToken').textContent = 'Connect';
+        }
+      }
+
+      $('btnConnectToken').addEventListener('click', () => connectToken());
+
+      $('btnDisconnect').addEventListener('click', () => {
+        if (!state.activeProfileId) return;
+        state.profiles = state.profiles.filter((p) => p.id !== state.activeProfileId);
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(state.profiles));
+        localStorage.removeItem(ACTIVE_PROFILE_KEY);
+        state.token = '';
+        state.user = null;
+        state.owner = '';
+        state.repo = '';
+        clearInterval(state.pollTimer);
+        $('tokenInput').value = '';
+        $('accountBanner').style.display = 'none';
+        $('serverSection').style.display = 'none';
+        $('workspaceSection').style.display = 'none';
+        $('btnDisconnect').style.display = 'none';
+        $('tokenTypeBadge').className = 'badge';
+        $('tokenTypeBadge').textContent = 'Not Connected';
+        $('navAuthPill').className = 'nav-pill';
+        $('navAuthPill').innerHTML = '<span class="dot"></span><span>Disconnected</span>';
+        renderProfileChips();
+        toast('Profile removed.');
+      });
+
+      async function loadUserRepos() {
+        const repos = await ghFetch('/user/repos?sort=updated&per_page=100&affiliation=owner,collaborator');
+        state.repos = Array.isArray(repos) ? repos : [];
+        const sel = $('repoSelect');
+        sel.innerHTML = '';
+        if (!state.repos.length) {
+          sel.innerHTML = '<option value="">No repositories found — create one on the right</option>';
+          return;
+        }
+        state.repos.forEach((r) => {
+          const opt = document.createElement('option');
+          opt.value = r.full_name;
+          opt.textContent = `${r.full_name} (${r.private ? 'Private' : 'Public'})`;
+          sel.appendChild(opt);
+        });
+        const prof = state.profiles.find((p) => p.id === state.activeProfileId);
+        if (prof && prof.lastRepo && state.repos.some((r) => r.full_name === prof.lastRepo)) {
+          sel.value = prof.lastRepo;
+          attachRepo(prof.lastRepo);
+        }
+      }
+
+      $('btnRefreshRepos').addEventListener('click', () => loadUserRepos().then(() => toast('Repository list updated.')));
+
+      async function getRepoFile(path) {
+        try {
+          const res = await ghFetch(`/repos/${state.owner}/${state.repo}/contents/${path}?ref=${state.defaultBranch}&_=${Date.now()}`);
+          if (res && typeof res.content === 'string') {
+            return { sha: res.sha, text: b64DecodeUnicode(res.content), data: res };
+          }
+          return null;
+        } catch (err) {
+          if (err.status === 404) return null;
+          throw err;
+        }
+      }
+
+      async function putRepoFile(path, contentText, message) {
+        const existing = await getRepoFile(path);
+        const body = {
+          message,
+          content: b64EncodeUnicode(contentText),
+          branch: state.defaultBranch,
+        };
+        if (existing && existing.sha) body.sha = existing.sha;
+        return ghFetch(`/repos/${state.owner}/${state.repo}/contents/${path}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
+      }
+
+      function buildStartupScriptDefault() {
+        return `#!/usr/bin/env bash
+set +e
+echo "[GitHost] Booting VPS on $(hostname) at $(date -u)"
+echo "[GitHost] Specs: $(nproc) vCPU | $(free -h | awk '/Mem:/ {print $2}') RAM"
+
+# Add your custom background services, bots, or servers below:
+# Example: node index.js &
+# Example: python3 -m http.server 3000 &
+`;
+      }
+
+      function buildVpsWorkflowYaml(cfg) {
+        const mins = parseInt(cfg.restartMins || '300', 10);
+        const loopMins = Math.max(15, mins - 5);
+        const hoursStep = Math.max(1, Math.min(5, Math.round(mins / 60)));
+        const cronExpr = `0 */${hoursStep} * * *`;
+        const isWin = cfg.os.startsWith('windows');
+        const aptLine = (!isWin && cfg.apt.trim())
+          ? `sudo apt-get update -qq && sudo apt-get install -y -qq ${cfg.apt.trim()}`
+          : 'echo "Skipping apt"';
+        const pm2Line = cfg.pm2 && cfg.node !== 'none' ? 'npm install -g pm2 >/dev/null 2>&1 || true' : '';
+        const pwLine = cfg.playwright && !isWin ? 'npx --yes playwright install-deps chromium >/dev/null 2>&1 || true' : '';
+        const tunnelPort = String(cfg.tunnelPort || '').replace(/[^0-9]/g, '');
+        const tunnelBlock = tunnelPort && !isWin ? `
+          if ! command -v cloudflared >/dev/null 2>&1; then
+            curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared 2>/dev/null || curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o ./cloudflared
+            chmod +x /usr/local/bin/cloudflared 2>/dev/null || chmod +x ./cloudflared
+          fi
+          CF_BIN=$(command -v cloudflared || echo "./cloudflared")
+          nohup "$CF_BIN" tunnel --no-autoupdate --url http://localhost:${tunnelPort} > .githost/tunnel.log 2>&1 &
+          sleep 4
+          TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\\.trycloudflare\\.com' .githost/tunnel.log | head -n 1 || true)` : `TUNNEL_URL=""`;
+
+        const envLines = (cfg.envVars || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && l.includes('=') && !l.startsWith('#'))
+          .map((l) => {
+            const idx = l.indexOf('=');
+            const k = l.slice(0, idx).trim().replace(/[^A-Za-z0-9_]/g, '_');
+            const v = l.slice(idx + 1).replace(/"/g, '\\"');
+            return `      ${k}: "${v}"`;
+          })
+          .join('\n');
+
+        return `name: GitHost 5h Auto-Restart VPS
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '${cronExpr}'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: githost-vps-main
+  cancel-in-progress: false
+
+jobs:
+  vps-node:
+    runs-on: ${cfg.os}
+    timeout-minutes: ${mins}
+    env:
+      GITHOST_CYCLE_MINUTES: "${mins}"
+      GITHOST_LOOP_MINUTES: "${loopMins}"
+${envLines ? envLines + '\n' : ''}    steps:
+      - name: Checkout VPS Workspace
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+${cfg.node !== 'none' ? `
+      - name: Setup Node.js ${cfg.node}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '${cfg.node}'
+` : ''}${cfg.python !== 'none' ? `
+      - name: Setup Python ${cfg.python}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '${cfg.python}'
+` : ''}
+      - name: Install Packages & Boot VPS Daemon
+        shell: bash
+        run: |
+          mkdir -p .githost
+          git config user.name "githost-vps[bot]"
+          git config user.email "githost-vps@users.noreply.github.com"
+          ${aptLine}
+          ${pm2Line}
+          ${pwLine}
+          if [ -f startup.sh ]; then
+            chmod +x startup.sh
+            nohup bash startup.sh > vps.log 2>&1 &
+          fi
+          ${tunnelBlock}
+
+          START_EPOCH=$(date +%s)
+          MAX_SECS=$(( \${GITHOST_LOOP_MINUTES:-295} * 60 ))
+          LAST_CMD_ID=""
+          if [ -f .githost/last_cmd_id ]; then
+            LAST_CMD_ID=$(cat .githost/last_cmd_id)
+          fi
+
+          write_status() {
+            NOW_EPOCH=$(date +%s)
+            ELAPSED=$(( NOW_EPOCH - START_EPOCH ))
+            CPU_CORES=$(nproc 2>/dev/null || echo "2")
+            MEM_STR=$(free -h 2>/dev/null | awk '/Mem:/ {print $3 "/" $2}' || echo "N/A")
+            DISK_STR=$(df -h . 2>/dev/null | awk 'NR==2 {print $3 "/" $2}' || echo "N/A")
+            jq -n \\
+              --arg state "online" \\
+              --arg run_id "\${GITHUB_RUN_ID}" \\
+              --arg started_at "$START_EPOCH" \\
+              --arg updated_at "$NOW_EPOCH" \\
+              --arg elapsed "$ELAPSED" \\
+              --arg cycle_mins "\${GITHOST_CYCLE_MINUTES}" \\
+              --arg cpu "$CPU_CORES" \\
+              --arg mem "$MEM_STR" \\
+              --arg disk "$DISK_STR" \\
+              --arg tunnel "\${TUNNEL_URL}" \\
+              '{state:$state,run_id:$run_id,started_at:($started_at|tonumber),updated_at:($updated_at|tonumber),elapsed:($elapsed|tonumber),cycle_minutes:($cycle_mins|tonumber),cpu:$cpu,mem:$mem,disk:$disk,tunnel_url:$tunnel}' > .githost/status.json
+          }
+
+          write_status
+          git add .githost/status.json
+          git commit -m "chore(githost): online heartbeat [skip ci]" >/dev/null 2>&1 || true
+          git pull --rebase origin ${state.defaultBranch} >/dev/null 2>&1 || true
+          git push origin HEAD:${state.defaultBranch} >/dev/null 2>&1 || true
+
+          TICK=0
+          while true; do
+            NOW_EPOCH=$(date +%s)
+            if [ $(( NOW_EPOCH - START_EPOCH )) -ge "$MAX_SECS" ]; then
+              echo "[GitHost] Reached ${loopMins}m auto-restart boundary cleanly."
+              break
+            fi
+
+            git fetch origin ${state.defaultBranch} --quiet >/dev/null 2>&1 || true
+            if git show origin/${state.defaultBranch}:.githost/inbox.json > /tmp/gh_inbox.json 2>/dev/null; then
+              CMD_ID=$(jq -r '.id // empty' /tmp/gh_inbox.json 2>/dev/null || true)
+              CMD_TEXT=$(jq -r '.cmd // empty' /tmp/gh_inbox.json 2>/dev/null || true)
+              CMD_CWD=$(jq -r '.cwd // "."' /tmp/gh_inbox.json 2>/dev/null || true)
+              if [ -n "$CMD_ID" ] && [ "$CMD_ID" != "$LAST_CMD_ID" ] && [ -n "$CMD_TEXT" ]; then
+                LAST_CMD_ID="$CMD_ID"
+                echo "$LAST_CMD_ID" > .githost/last_cmd_id
+                CMD_OUT=$(cd "$CMD_CWD" 2>/dev/null && timeout 60 bash -c "$CMD_TEXT" 2>&1)
+                CMD_CODE=$?
+                CUR_PWD=$(pwd)
+                OUT_TRIM=$(printf "%s" "$CMD_OUT" | tail -c 32000)
+                jq -n \\
+                  --arg id "$CMD_ID" \\
+                  --arg cmd "$CMD_TEXT" \\
+                  --arg stdout "$OUT_TRIM" \\
+                  --arg cwd "$CUR_PWD" \\
+                  --arg code "$CMD_CODE" \\
+                  --arg ts "$(date +%s)" \\
+                  '{id:$id,cmd:$cmd,stdout:$stdout,cwd:$cwd,exit_code:($code|tonumber),finished_at:($ts|tonumber)}' > .githost/outbox.json
+                write_status
+                git add .githost/outbox.json .githost/status.json .githost/last_cmd_id
+                git commit -m "chore(githost): cmd output [skip ci]" >/dev/null 2>&1 || true
+                git pull --rebase origin ${state.defaultBranch} >/dev/null 2>&1 || true
+                git push origin HEAD:${state.defaultBranch} >/dev/null 2>&1 || true
+              fi
+            fi
+
+            TICK=$(( TICK + 1 ))
+            if [ $(( TICK % 12 )) -eq 0 ]; then
+              if [ -n "${tunnelPort}" ] && [ -z "$TUNNEL_URL" ] && [ -f .githost/tunnel.log ]; then
+                TUNNEL_URL=$(grep -oE 'https://[a-zA-Z0-9-]+\\.trycloudflare\\.com' .githost/tunnel.log | head -n 1 || true)
+              fi
+              write_status
+              git add .githost/status.json
+              git commit -m "chore(githost): heartbeat [skip ci]" >/dev/null 2>&1 || true
+              git pull --rebase origin ${state.defaultBranch} >/dev/null 2>&1 || true
+              git push origin HEAD:${state.defaultBranch} >/dev/null 2>&1 || true
+            fi
+            sleep 4
+          done
+
+      - name: Auto-Restart Handoff
+        if: always() && secrets.GITHOST_PAT != ''
+        shell: bash
+        run: |
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer \${{ secrets.GITHOST_PAT }}" \
+            -H "Accept: application/vnd.github.v3+json" \
+            "https://api.github.com/repos/\${{ github.repository }}/actions/workflows/githost-vps.yml/dispatches" \
+            -d '{"ref":"\${{ github.ref_name }}"}' || true
+`;
+      }
+
+      function buildCmdWorkflowYaml(os = 'ubuntu-latest') {
+        return `name: GitHost Terminal Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Shell command to execute'
+        required: true
+        type: string
+      working_dir:
+        description: 'Working directory'
+        required: false
+        default: '.'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  exec:
+    runs-on: ${os}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: GITHOST_CMD_OUTPUT
+        shell: bash
+        run: |
+          echo "===GITHOST_BEGIN==="
+          cd "\${{ inputs.working_dir }}" 2>/dev/null || true
+          bash -c "\${{ inputs.command }}"
+          CODE=$?
+          echo ""
+          echo "===GITHOST_EXIT:$CODE==="
+          exit $CODE
+`;
+      }
+
+      function getCustomizationFromUI() {
+        return {
+          os: $('cfgOs').value,
+          restartMins: $('cfgRestartMins').value,
+          tunnelPort: $('cfgTunnelPort').value.trim(),
+          node: $('cfgNode').value,
+          python: $('cfgPython').value,
+          apt: $('cfgApt').value.trim(),
+          playwright: $('cfgPlaywright').checked,
+          pm2: $('cfgPm2').checked,
+          keepHistory: $('cfgKeepHistory').checked,
+          startupScript: $('cfgStartupScript').value,
+          envVars: $('cfgEnvVars').value,
+        };
+      }
+
+      function applyCustomizationToUI(cfg) {
+        if (!cfg) return;
+        if (cfg.os) $('cfgOs').value = cfg.os;
+        if (cfg.restartMins) $('cfgRestartMins').value = String(cfg.restartMins);
+        $('cfgTunnelPort').value = cfg.tunnelPort || '';
+        if (cfg.node) $('cfgNode').value = cfg.node;
+        if (cfg.python) $('cfgPython').value = cfg.python;
+        if (typeof cfg.apt === 'string') $('cfgApt').value = cfg.apt;
+        $('cfgPlaywright').checked = Boolean(cfg.playwright);
+        $('cfgPm2').checked = cfg.pm2 !== false;
+        $('cfgKeepHistory').checked = cfg.keepHistory !== false;
+        if (typeof cfg.envVars === 'string') $('cfgEnvVars').value = cfg.envVars;
+      }
+
+      async function provisionRepoFiles(cfg, forceOverwriteStartup = false) {
+        toast('Syncing VPS workflows & configuration to GitHub...');
+        await putRepoFile('.github/workflows/githost-vps.yml', buildVpsWorkflowYaml(cfg), 'chore(githost): configure 5h auto-restart VPS workflow');
+        await putRepoFile('.github/workflows/githost-cmd.yml', buildCmdWorkflowYaml(cfg.os), 'chore(githost): install terminal dispatch runner');
+        const existingStartup = await getRepoFile('startup.sh');
+        if (!existingStartup || forceOverwriteStartup) {
+          await putRepoFile('startup.sh', cfg.startupScript || buildStartupScriptDefault(), 'chore(githost): update startup.sh');
+        }
+        const safeCfg = { ...cfg };
+        delete safeCfg.startupScript;
+        await putRepoFile('.githost/config.json', JSON.stringify(safeCfg, null, 2), 'chore(githost): save VPS server settings');
+      }
+
+      $('btnCreateRepo').addEventListener('click', async () => {
+        const name = $('newRepoName').value.trim().replace(/[^a-zA-Z0-9._-]/g, '-');
+        if (!name) return toast('Enter a valid repository name.');
+        const isPrivate = $('newRepoVis').value === 'private';
+        $('btnCreateRepo').disabled = true;
+        $('btnCreateRepo').textContent = 'Creating...';
+        try {
+          const created = await ghFetch('/user/repos', {
+            method: 'POST',
+            body: JSON.stringify({
+              name,
+              private: isPrivate,
+              auto_init: true,
+              description: 'GitHost 5h Auto-Restart VPS Node managed via AS Cloud',
+            }),
+          });
+          await loadUserRepos();
+          $('repoSelect').value = created.full_name;
+          await attachRepo(created.full_name, true);
+          toast(`VPS repo ${created.full_name} created & provisioned!`);
+        } catch (err) {
+          toast(`Create repo failed: ${err.message}`);
+        } finally {
+          $('btnCreateRepo').disabled = false;
+          $('btnCreateRepo').textContent = 'Create & Provision';
+        }
+      });
+
+      $('btnLoadRepo').addEventListener('click', () => {
+        const full = $('repoSelect').value;
+        if (!full) return toast('Select a repository first.');
+        attachRepo(full, false);
+      });
+
+      async function attachRepo(fullName, autoProvision = false) {
+        const [owner, repo] = fullName.split('/');
+        state.owner = owner;
+        state.repo = repo;
+        const meta = state.repos.find((r) => r.full_name === fullName);
+        state.defaultBranch = meta?.default_branch || 'main';
+        if (state.user) saveProfile(state.user, state.token, state.tokenKind, $('profileLabelInput').value.trim(), fullName);
+
+        $('activeVpsStrip').style.display = 'flex';
+        $('workspaceSection').style.display = 'flex';
+        $('statRepoName').textContent = fullName;
+        $('termHostLabel').textContent = `${owner}@${repo}:~`;
+        $('termPromptText').textContent = `${repo}$`;
+
+        if (!$('cfgStartupScript').value.trim()) {
+          $('cfgStartupScript').value = buildStartupScriptDefault();
+        }
+
+        if (autoProvision) {
+          await provisionRepoFiles(getCustomizationFromUI(), true);
+        } else {
+          const cfgFile = await getRepoFile('.githost/config.json');
+          if (cfgFile) {
+            try { applyCustomizationToUI(JSON.parse(cfgFile.text)); } catch (_) {}
+          }
+          const shFile = await getRepoFile('startup.sh');
+          if (shFile) $('cfgStartupScript').value = shFile.text;
+        }
+
+        await refreshVpsStatus();
+        await loadRepoFiles('');
+        await loadWorkflowRuns();
+
+        clearInterval(state.pollTimer);
+        state.pollTimer = setInterval(refreshVpsStatus, 12000);
+        termAppend(`[GitHost] Attached to ${fullName} (branch: ${state.defaultBranch}). Type commands below.`, 't-line-sys');
+      }
+
+      async function refreshVpsStatus() {
+        if (!state.owner || !state.repo) return;
+        try {
+          const runsData = await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs?per_page=10`);
+          const runs = runsData?.workflow_runs || [];
+          const vpsRun = runs.find((r) =>
+            (r.path && r.path.includes('githost-vps.yml')) || (r.name && r.name.includes('GitHost 5h'))
+          );
+          const activeRun = runs.find((r) =>
+            (r.status === 'in_progress' || r.status === 'queued') &&
+            ((r.path && r.path.includes('githost-vps.yml')) || (r.name && r.name.includes('GitHost 5h')))
+          );
+          state.activeVpsRun = activeRun || null;
+
+          const statusFile = await getRepoFile('.githost/status.json');
+          let statusJson = null;
+          if (statusFile) {
+            try { statusJson = JSON.parse(statusFile.text); } catch (_) {}
+          }
+          state.lastVpsStatus = statusJson;
+
+          if (activeRun) {
+            const isRunning = activeRun.status === 'in_progress';
+            $('vpsStatusBadge').className = isRunning ? 'badge green' : 'badge yellow';
+            $('vpsStatusBadge').innerHTML = `<span class="dot pulse"></span><span>${isRunning ? 'VPS Online' : 'Booting Queue'}</span>`;
+            $('statRunState').textContent = `${activeRun.status} (#${activeRun.run_number})`;
+
+            const startedMs = new Date(activeRun.run_started_at || activeRun.created_at).getTime();
+            const cycleMins = parseInt($('cfgRestartMins').value || '300', 10);
+            const totalSecs = cycleMins * 60;
+            const elapsedSecs = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+            const pct = Math.min(100, Math.round((elapsedSecs / totalSecs) * 100));
+            const fmt = (s) => {
+              const h = String(Math.floor(s / 3600)).padStart(2, '0');
+              const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+              const sec = String(s % 60).padStart(2, '0');
+              return `${h}:${m}:${sec}`;
+            };
+            $('restartBarLabel').textContent = `Auto-Restart Progress (${fmt(elapsedSecs)} / ${fmt(totalSecs)})`;
+            $('restartBarFill').style.width = `${pct}%`;
+          } else {
+            $('vpsStatusBadge').className = 'badge';
+            $('vpsStatusBadge').innerHTML = `<span class="dot"></span><span>${vpsRun ? 'Stopped / Idle' : 'Not Provisioned'}</span>`;
+            $('statRunState').textContent = vpsRun ? `Last: ${vpsRun.conclusion || vpsRun.status}` : 'Idle';
+            $('restartBarLabel').textContent = `5-Hour Auto-Restart Ready (${$('cfgRestartMins').value}m cycle)`;
+            $('restartBarFill').style.width = '0%';
+          }
+
+          if (statusJson && activeRun) {
+            $('statResources').textContent = `${statusJson.cpu || '2'} vCPU · ${statusJson.mem || 'N/A'}`;
+            const safeUrl = statusJson.tunnel_url && /^https:\/\/[a-zA-Z0-9.-]+/.test(statusJson.tunnel_url) ? statusJson.tunnel_url : '';
+            $('statTunnelUrl').innerHTML = safeUrl
+              ? `<a href="${escHtml(safeUrl)}" target="_blank" rel="noopener" style="color:#64b5ff;">${escHtml(safeUrl.replace('https://', ''))}</a>`
+              : 'Disabled';
+          } else {
+            $('statResources').textContent = 'Start VPS to poll';
+            $('statTunnelUrl').textContent = $('cfgTunnelPort').value.trim() ? 'Waiting boot' : 'Disabled';
+          }
+          const mins = parseInt($('cfgRestartMins').value || '300', 10);
+          $('restartCronLabel').textContent = `cron: 0 */${Math.max(1, Math.min(5, Math.round(mins / 60)))} * * *`;
+        } catch (err) {
+          console.warn('Status poll:', err.message);
+        }
+      }
+
+      $('btnRefreshStatus').addEventListener('click', () => refreshVpsStatus().then(() => toast('Status refreshed.')));
+
+      $('btnSyncWorkflow').addEventListener('click', async () => {
+        try {
+          $('btnSyncWorkflow').disabled = true;
+          await provisionRepoFiles(getCustomizationFromUI(), false);
+          toast('Workflows & startup.sh synced!');
+          await loadRepoFiles(state.filesPath);
+        } catch (err) {
+          toast(`Sync failed: ${err.message}`);
+        } finally {
+          $('btnSyncWorkflow').disabled = false;
+        }
+      });
+
+      $('btnSaveCustomization').addEventListener('click', async () => {
+        try {
+          $('btnSaveCustomization').disabled = true;
+          await provisionRepoFiles(getCustomizationFromUI(), true);
+          toast('Customization saved! Restart VPS to apply new runner specs.');
+          await refreshVpsStatus();
+        } catch (err) {
+          toast(`Save failed: ${err.message}`);
+        } finally {
+          $('btnSaveCustomization').disabled = false;
+        }
+      });
+
+      async function dispatchVpsStart() {
+        await ghFetch(`/repos/${state.owner}/${state.repo}/actions/workflows/githost-vps.yml/dispatches`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: state.defaultBranch }),
+        });
+      }
+
+      $('btnStartVps').addEventListener('click', async () => {
+        try {
+          const wf = await getRepoFile('.github/workflows/githost-vps.yml');
+          if (!wf) await provisionRepoFiles(getCustomizationFromUI(), true);
+          await dispatchVpsStart();
+          toast('5-Hour VPS boot signal sent!');
+          setTimeout(refreshVpsStatus, 2500);
+          setTimeout(loadWorkflowRuns, 2500);
+        } catch (err) {
+          toast(`Start failed: ${err.message}`);
+        }
+      });
+
+      $('btnStopVps').addEventListener('click', async () => {
+        if (!state.activeVpsRun) return toast('No active VPS run to stop.');
+        try {
+          await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${state.activeVpsRun.id}/cancel`, { method: 'POST' });
+          toast('Stop signal sent.');
+          setTimeout(refreshVpsStatus, 2500);
+          setTimeout(loadWorkflowRuns, 2500);
+        } catch (err) {
+          toast(`Stop failed: ${err.message}`);
+        }
+      });
+
+      $('btnRestartVps').addEventListener('click', async () => {
+        try {
+          if (state.activeVpsRun) {
+            await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${state.activeVpsRun.id}/cancel`, { method: 'POST' });
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+          await dispatchVpsStart();
+          toast('VPS restarting cleanly!');
+          setTimeout(refreshVpsStatus, 2500);
+          setTimeout(loadWorkflowRuns, 2500);
+        } catch (err) {
+          toast(`Restart failed: ${err.message}`);
+        }
+      });
+
+      // Tabs switching
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          $('tab-' + btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'runs') loadWorkflowRuns();
+          if (btn.dataset.tab === 'files') loadRepoFiles(state.filesPath);
+        });
+      });
+
+      // Terminal Execution Engine (Live Bridge + Dispatch Runner)
+      async function fetchJobLogs(jobId) {
+        const res = await fetch('/api/deploy?action=gh_logs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: state.token,
+            owner: state.owner,
+            repo: state.repo,
+            jobId: String(jobId),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not fetch runner logs');
+        return data.logs || '';
+      }
+
+      async function executeTerminalCommand(cmd) {
+        if (!state.owner || !state.repo) return toast('Attach a VPS repository first.');
+        const cleanCmd = cmd.trim();
+        if (!cleanCmd) return;
+
+        state.termHistory.unshift(cleanCmd);
+        if (state.termHistory.length > 50) state.termHistory.pop();
+        state.termHistIdx = -1;
+
+        termAppend(`$ ${cleanCmd}`, 't-line-cmd');
+        $('terminalInput').value = '';
+        $('btnRunCmd').disabled = true;
+
+        let mode = $('termModeSelect').value;
+        if (mode === 'auto') {
+          mode = (state.activeVpsRun && state.activeVpsRun.status === 'in_progress') ? 'bridge' : 'dispatch';
+        }
+
+        try {
+          if (mode === 'bridge') {
+            $('termExecStatus').className = 'badge yellow';
+            $('termExecStatus').textContent = 'Bridge Running...';
+            const cmdId = `cmd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            await putRepoFile('.githost/inbox.json', JSON.stringify({ id: cmdId, cmd: cleanCmd, cwd: '.' }), 'chore(githost): terminal inbox [skip ci]');
+
+            let result = null;
+            for (let i = 0; i < 20; i++) {
+              await new Promise((r) => setTimeout(r, 3000));
+              const out = await getRepoFile('.githost/outbox.json');
+              if (out) {
+                try {
+                  const parsed = JSON.parse(out.text);
+                  if (parsed && parsed.id === cmdId) {
+                    result = parsed;
+                    break;
+                  }
+                } catch (_) {}
+              }
+            }
+            if (!result) {
+              termAppend('[Bridge timeout after 60s — ensure 5h VPS loop is running, or switch Mode to Instant Dispatch]', 't-line-err');
+            } else {
+              if (result.stdout) termAppend(result.stdout);
+              termAppend(`[exit ${result.exit_code} · ${result.cwd}]`, result.exit_code === 0 ? 't-line-dim' : 't-line-err');
+            }
+          } else {
+            $('termExecStatus').className = 'badge yellow';
+            $('termExecStatus').textContent = 'Dispatching...';
+            const wfExists = await getRepoFile('.github/workflows/githost-cmd.yml');
+            if (!wfExists) {
+              await putRepoFile('.github/workflows/githost-cmd.yml', buildCmdWorkflowYaml($('cfgOs').value), 'chore(githost): install command dispatcher');
+            }
+            const beforeTs = Date.now() - 5000;
+            await ghFetch(`/repos/${state.owner}/${state.repo}/actions/workflows/githost-cmd.yml/dispatches`, {
+              method: 'POST',
+              body: JSON.stringify({ ref: state.defaultBranch, inputs: { command: cleanCmd, working_dir: '.' } }),
+            });
+
+            let targetRun = null;
+            for (let i = 0; i < 25; i++) {
+              await new Promise((r) => setTimeout(r, 2500));
+              const runsRes = await ghFetch(`/repos/${state.owner}/${state.repo}/actions/workflows/githost-cmd.yml/runs?per_page=5`);
+              const cand = (runsRes?.workflow_runs || []).find((r) => new Date(r.created_at).getTime() >= beforeTs);
+              if (cand) {
+                targetRun = cand;
+                $('termExecStatus').textContent = `Runner: ${cand.status}...`;
+                if (cand.status === 'completed') break;
+              }
+            }
+
+            if (!targetRun || targetRun.status !== 'completed') {
+              termAppend('[Command runner still executing — inspect progress in Runs & Logs tab]', 't-line-err');
+            } else {
+              const jobsRes = await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${targetRun.id}/jobs`);
+              const job = jobsRes?.jobs?.[0];
+              if (!job) {
+                termAppend('[No job record found for dispatch]', 't-line-err');
+              } else {
+                const rawLogs = await fetchJobLogs(job.id);
+                const cleanLines = [];
+                let inside = false;
+                for (const line of rawLogs.split(/\r?\n/)) {
+                  const stripped = line.replace(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\s?/, '');
+                  if (stripped.includes('===GITHOST_BEGIN===')) { inside = true; continue; }
+                  if (stripped.includes('===GITHOST_EXIT:')) { inside = false; cleanLines.push(stripped.replace(/===/g, '').trim()); continue; }
+                  if (inside) cleanLines.push(stripped);
+                }
+                termAppend(cleanLines.length ? cleanLines.join('\n') : rawLogs.slice(-4000));
+              }
+            }
+          }
+          $('termExecStatus').className = 'badge green';
+          $('termExecStatus').textContent = 'Ready';
+        } catch (err) {
+          termAppend(`[Error] ${err.message}`, 't-line-err');
+          $('termExecStatus').className = 'badge red';
+          $('termExecStatus').textContent = 'Error';
+        } finally {
+          $('btnRunCmd').disabled = false;
+        }
+      }
+
+      $('terminalForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        executeTerminalCommand($('terminalInput').value);
+      });
+
+      $('terminalInput').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' && state.termHistory.length) {
+          e.preventDefault();
+          state.termHistIdx = Math.min(state.termHistory.length - 1, state.termHistIdx + 1);
+          $('terminalInput').value = state.termHistory[state.termHistIdx] || '';
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.termHistIdx = Math.max(-1, state.termHistIdx - 1);
+          $('terminalInput').value = state.termHistIdx >= 0 ? state.termHistory[state.termHistIdx] : '';
+        }
+      });
+
+      document.querySelectorAll('.quick-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          $('terminalInput').value = chip.dataset.cmd;
+          executeTerminalCommand(chip.dataset.cmd);
+        });
+      });
+
+      $('btnClearTerminal').addEventListener('click', () => {
+        $('terminalScreen').innerHTML = '';
+        termAppend('[Terminal cleared]', 't-line-dim');
+      });
+
+      // File Explorer & Editor
+      async function loadRepoFiles(path = '') {
+        if (!state.owner || !state.repo) return;
+        state.filesPath = path;
+        $('filesCwdLabel').textContent = '/' + path;
+        const listEl = $('filesList');
+        listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">Loading directory...</span></div>';
+        try {
+          const encPath = path ? '/' + path.split('/').map(encodeURIComponent).join('/') : '';
+          const items = await ghFetch(`/repos/${state.owner}/${state.repo}/contents${encPath}?ref=${state.defaultBranch}&_=${Date.now()}`);
+          const sorted = (Array.isArray(items) ? items : [items]).sort((a, b) => {
+            if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+          listEl.innerHTML = '';
+          sorted.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            row.innerHTML = `
+              <div class="list-row-left">
+                <span class="badge ${item.type === 'dir' ? 'blue' : ''}">${item.type === 'dir' ? 'DIR' : 'FILE'}</span>
+                <span class="list-row-title">${escHtml(item.name)}</span>
+              </div>
+              <div class="list-row-actions">
+                <button class="btn btn-sm" type="button">${item.type === 'dir' ? 'Open' : 'Edit'}</button>
+              </div>
+            `;
+            row.querySelector('button').addEventListener('click', () => {
+              if (item.type === 'dir') loadRepoFiles(item.path);
+              else openFileInEditor(item.path);
+            });
+            listEl.appendChild(row);
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div class="list-row"><span class="list-row-sub">${err.message}</span></div>`;
+        }
+      }
+
+      async function openFileInEditor(path) {
+        try {
+          const f = await getRepoFile(path);
+          if (!f) return toast('File not found.');
+          state.editingFile = { path, sha: f.sha };
+          $('editorNewPath').style.display = 'none';
+          $('editorFilePath').textContent = path;
+          $('fileEditorArea').value = f.text;
+          $('btnSaveFile').disabled = false;
+          $('btnDeleteFile').disabled = false;
+        } catch (err) {
+          toast(`Could not open file: ${err.message}`);
+        }
+      }
+
+      $('btnFilesUp').addEventListener('click', () => {
+        if (!state.filesPath) return;
+        const parts = state.filesPath.split('/').filter(Boolean);
+        parts.pop();
+        loadRepoFiles(parts.join('/'));
+      });
+      $('btnFilesRefresh').addEventListener('click', () => loadRepoFiles(state.filesPath));
+
+      $('btnNewFile').addEventListener('click', () => {
+        state.editingFile = null;
+        $('editorFilePath').textContent = 'Create New File';
+        $('editorNewPath').style.display = 'block';
+        $('editorNewPath').value = state.filesPath ? `${state.filesPath}/` : '';
+        $('fileEditorArea').value = '';
+        $('btnSaveFile').disabled = false;
+        $('btnDeleteFile').disabled = true;
+      });
+
+      $('btnSaveFile').addEventListener('click', async () => {
+        const targetPath = state.editingFile ? state.editingFile.path : $('editorNewPath').value.trim().replace(/^\/+/, '');
+        if (!targetPath) return toast('Enter a target file path.');
+        try {
+          $('btnSaveFile').disabled = true;
+          await putRepoFile(targetPath, $('fileEditorArea').value, `chore(githost): update ${targetPath}`);
+          toast(`Committed ${targetPath}`);
+          $('editorNewPath').style.display = 'none';
+          await loadRepoFiles(state.filesPath);
+          await openFileInEditor(targetPath);
+        } catch (err) {
+          toast(`Commit failed: ${err.message}`);
+        } finally {
+          $('btnSaveFile').disabled = false;
+        }
+      });
+
+      $('btnDeleteFile').addEventListener('click', async () => {
+        if (!state.editingFile) return;
+        try {
+          await ghFetch(`/repos/${state.owner}/${state.repo}/contents/${state.editingFile.path}`, {
+            method: 'DELETE',
+            body: JSON.stringify({
+              message: `chore(githost): delete ${state.editingFile.path}`,
+              sha: state.editingFile.sha,
+              branch: state.defaultBranch,
+            }),
+          });
+          toast(`Deleted ${state.editingFile.path}`);
+          state.editingFile = null;
+          $('fileEditorArea').value = '';
+          $('editorFilePath').textContent = 'Select a file to inspect or edit';
+          $('btnSaveFile').disabled = true;
+          $('btnDeleteFile').disabled = true;
+          loadRepoFiles(state.filesPath);
+        } catch (err) {
+          toast(`Delete failed: ${err.message}`);
+        }
+      });
+
+      // Runs & Raw Logs
+      async function loadWorkflowRuns() {
+        if (!state.owner || !state.repo) return;
+        const list = $('runsList');
+        list.innerHTML = '<div class="list-row"><span class="list-row-sub">Loading workflow runs...</span></div>';
+        try {
+          const data = await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs?per_page=15`);
+          const runs = data?.workflow_runs || [];
+          list.innerHTML = '';
+          if (!runs.length) {
+            list.innerHTML = '<div class="list-row"><span class="list-row-sub">No workflow runs recorded yet.</span></div>';
+            return;
+          }
+          runs.forEach((run) => {
+            const cls =
+              run.status === 'in_progress' || run.conclusion === 'success' ? 'green' :
+              run.status === 'queued' ? 'yellow' :
+              run.conclusion === 'failure' || run.conclusion === 'cancelled' ? 'red' : '';
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            row.innerHTML = `
+              <div class="list-row-left">
+                <span class="badge ${cls}">${escHtml(run.status === 'completed' ? (run.conclusion || 'done') : run.status)}</span>
+                <div style="min-width:0;">
+                  <div class="list-row-title">${escHtml(run.name)} #${run.run_number}</div>
+                  <div class="list-row-sub">${escHtml(run.event)} &bull; ${escHtml(new Date(run.created_at).toLocaleString())}</div>
+                </div>
+              </div>
+              <div class="list-row-actions">
+                <button class="btn btn-sm btn-logs" type="button">Logs</button>
+                ${(run.status === 'in_progress' || run.status === 'queued')
+                  ? '<button class="btn btn-danger btn-sm btn-cancel" type="button">Stop</button>'
+                  : '<button class="btn btn-sm btn-rerun" type="button">Re-run</button>'}
+              </div>
+            `;
+            row.querySelector('.btn-logs').addEventListener('click', async () => {
+              try {
+                const jobsData = await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${run.id}/jobs`);
+                const job = jobsData?.jobs?.[0];
+                if (!job) return toast('No jobs found for this run.');
+                $('logViewerCard').style.display = 'flex';
+                $('logViewerTitle').textContent = `${run.name} #${run.run_number} — ${job.name}`;
+                $('logViewerContent').textContent = 'Loading runner stdout...';
+                const logs = await fetchJobLogs(job.id);
+                $('logViewerContent').textContent = logs || '(Empty log)';
+              } catch (err) {
+                toast(err.message);
+              }
+            });
+            const cBtn = row.querySelector('.btn-cancel');
+            if (cBtn) cBtn.addEventListener('click', async () => {
+              await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${run.id}/cancel`, { method: 'POST' });
+              toast('Cancellation requested.');
+              setTimeout(loadWorkflowRuns, 1800);
+            });
+            const rBtn = row.querySelector('.btn-rerun');
+            if (rBtn) rBtn.addEventListener('click', async () => {
+              await ghFetch(`/repos/${state.owner}/${state.repo}/actions/runs/${run.id}/rerun`, { method: 'POST' });
+              toast('Re-run triggered.');
+              setTimeout(loadWorkflowRuns, 1800);
+            });
+            list.appendChild(row);
+          });
+        } catch (err) {
+          list.innerHTML = `<div class="list-row"><span class="list-row-sub">${err.message}</span></div>`;
+        }
+      }
+
+      $('btnReloadRuns').addEventListener('click', loadWorkflowRuns);
+      $('btnCloseLogViewer').addEventListener('click', () => { $('logViewerCard').style.display = 'none'; });
+
+      loadSavedProfiles();
+    })();
+  </script>
+</body>
+</html>

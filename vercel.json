@@ -38,6 +38,7 @@
     { "source": "/shorten", "destination": "/shorten.html" },
     { "source": "/deploy", "destination": "/deploy.html" },
     { "source": "/iq", "destination": "/iq.html" },
+    { "source": "/githost", "destination": "/githost.html" },
     { "source": "/site/:site", "destination": "/api/deploy?site=:site" },
     { "source": "/site/:site/", "destination": "/api/deploy?site=:site" },
     { "source": "/site/:site/:asset*", "destination": "/api/deploy?site=:site&asset=:asset*" },
