@@ -88,7 +88,9 @@
 
     .apps-dropdown-panel {
       position: absolute; top: calc(100% + 10px); left: 0;
-      width: 500px; max-width: calc(100vw - 20px);
+      width: 500px; max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
       background: rgba(10, 10, 12, 0.98);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
@@ -406,8 +408,10 @@
     }
 
     @media (max-width: 780px) {
-      .navbar { padding: 0 12px; }
+      .navbar { padding: 0 10px; gap: 6px; }
       .nav-brand span { display: none; }
+      .nav-pill { padding: 5px 8px; font-size: 11px; }
+      .nav-btn { padding: 5px 10px; font-size: 12px; }
       .grid-2, .grid-3, .grid-4, .apps-grid { grid-template-columns: 1fr; }
       .container { padding: 16px 12px 48px; }
       .card { padding: 15px; }
