@@ -725,7 +725,9 @@
   // Saved world modifications: Map<"x,y,z", blockId>
   const worldModifications = new Map();
 
-  // Chunk Meshing Queue for butter-smooth staggered frame pacing
+  // Chunk Generation & Meshing Queues for butter-smooth staggered frame pacing
+  const chunkGenQueue = [];
+  const chunkGenKeys = new Set();
   const chunkMeshQueue = [];
 
   // Three.js Core Globals
@@ -6367,8 +6369,12 @@
     handArmMesh.rotation.set(0.3, 0.1, -0.2);
     handGroup.add(handArmMesh);
 
-    // 2. Held Block Mesh
+    // 2. Held Block Mesh (include white vertex color attribute for Phong/vertexColors compatibility)
     const itemGeom = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+    const itemColCount = itemGeom.attributes.position.count;
+    const itemColors = new Float32Array(itemColCount * 3);
+    itemColors.fill(1.0);
+    itemGeom.setAttribute('color', new THREE.BufferAttribute(itemColors, 3));
     const initBlock = player.hotbar[player.activeSlot] || BLOCKS.GRASS;
     const initMat = blockMaterials[initBlock] || new THREE.MeshLambertMaterial({ color: 0x4c9b38 });
     handItemMesh = new THREE.Mesh(itemGeom, initMat);
@@ -6762,31 +6768,58 @@
   let lastMeshSortChunkZ = null;
 
   function processChunkMeshQueue() {
-    if (chunkMeshQueue.length === 0) return;
+    if (chunkGenQueue.length === 0 && chunkMeshQueue.length === 0) return;
 
     const playerChunkX = Math.floor(player.x / CHUNK_SIZE);
     const playerChunkZ = Math.floor(player.z / CHUNK_SIZE);
     if (lastMeshSortChunkX !== playerChunkX || lastMeshSortChunkZ !== playerChunkZ) {
       lastMeshSortChunkX = playerChunkX;
       lastMeshSortChunkZ = playerChunkZ;
-      chunkMeshQueue.sort((a, b) => {
-        const distA = (a.cx - playerChunkX) ** 2 + (a.cz - playerChunkZ) ** 2;
-        const distB = (b.cx - playerChunkX) ** 2 + (b.cz - playerChunkZ) ** 2;
-        return distA - distB;
-      });
+      if (chunkGenQueue.length > 1) {
+        chunkGenQueue.sort((a, b) => {
+          const distA = (a.cx - playerChunkX) ** 2 + (a.cz - playerChunkZ) ** 2;
+          const distB = (b.cx - playerChunkX) ** 2 + (b.cz - playerChunkZ) ** 2;
+          return distA - distB;
+        });
+      }
+      if (chunkMeshQueue.length > 1) {
+        chunkMeshQueue.sort((a, b) => {
+          const distA = (a.cx - playerChunkX) ** 2 + (a.cz - playerChunkZ) ** 2;
+          const distB = (b.cx - playerChunkX) ** 2 + (b.cz - playerChunkZ) ** 2;
+          return distA - distB;
+        });
+      }
     }
 
-    // Time-budgeted mesher (4.2ms frame budget) eliminates frame hitches while streaming quickly
+    // Time-budgeted streaming (3.8ms frame budget) eliminates chunk-boundary lag spikes
     const startT = performance.now();
-    const maxBudgetMs = chunkMeshQueue.length > 24 ? 6.0 : 4.2;
+    const maxBudgetMs = (chunkGenQueue.length + chunkMeshQueue.length) > 20 ? 5.0 : 3.8;
+
+    let genCount = 0;
+    while (chunkGenQueue.length > 0 && (genCount === 0 || (performance.now() - startT) < maxBudgetMs * 0.55) && genCount < 2) {
+      const req = chunkGenQueue.shift();
+      chunkGenKeys.delete(req.key);
+      if (!chunks.has(req.key)) {
+        const chunk = new Chunk(req.cx, req.cz);
+        chunks.set(req.key, chunk);
+        chunkMeshQueue.push(chunk);
+        genCount++;
+      }
+    }
+
     let meshedCount = 0;
-    while (chunkMeshQueue.length > 0 && (meshedCount === 0 || (performance.now() - startT) < maxBudgetMs) && meshedCount < 4) {
+    while (chunkMeshQueue.length > 0 && (meshedCount === 0 || (performance.now() - startT) < maxBudgetMs) && meshedCount < 3) {
       const nextChunk = chunkMeshQueue.shift();
       const key = `${nextChunk.cx},${nextChunk.cz}`;
       if (chunks.has(key) && !nextChunk.mesh) {
         meshChunk(nextChunk);
         meshedCount++;
       }
+    }
+
+    if (genCount > 0) {
+      const debugCount = document.getElementById('debugChunkCount');
+      if (debugCount) debugCount.textContent = chunks.size;
     }
   }
 
@@ -6804,17 +6837,15 @@
         const key = `${cx},${cz}`;
         neededKeys.add(key);
 
-        if (!chunks.has(key)) {
-          const chunk = new Chunk(cx, cz);
-          chunks.set(key, chunk);
-          chunkMeshQueue.push(chunk);
+        if (!chunks.has(key) && !chunkGenKeys.has(key)) {
+          chunkGenKeys.add(key);
+          chunkGenQueue.push({ cx, cz, key });
         }
       }
     }
 
-    // Sort mesh queue once when loaded chunks are updated
-    if (chunkMeshQueue.length > 1) {
-      chunkMeshQueue.sort((a, b) => {
+    if (chunkGenQueue.length > 1) {
+      chunkGenQueue.sort((a, b) => {
         const distA = (a.cx - playerChunkX) ** 2 + (a.cz - playerChunkZ) ** 2;
         const distB = (b.cx - playerChunkX) ** 2 + (b.cz - playerChunkZ) ** 2;
         return distA - distB;
@@ -6832,7 +6863,14 @@
       }
     }
 
-    // Also remove any unloaded chunks from the mesh queue
+    // Remove out-of-range chunks from gen & mesh queues
+    for (let i = chunkGenQueue.length - 1; i >= 0; i--) {
+      const req = chunkGenQueue[i];
+      if (!neededKeys.has(req.key)) {
+        chunkGenKeys.delete(req.key);
+        chunkGenQueue.splice(i, 1);
+      }
+    }
     for (let i = chunkMeshQueue.length - 1; i >= 0; i--) {
       const c = chunkMeshQueue[i];
       if (!neededKeys.has(`${c.cx},${c.cz}`)) {
@@ -6840,7 +6878,6 @@
       }
     }
 
-    // Update debug chunk count
     const debugCount = document.getElementById('debugChunkCount');
     if (debugCount) debugCount.textContent = chunks.size;
   }
@@ -8872,18 +8909,26 @@
     // 6. Setup First-Person Viewmodel (Hand holding block)
     setupFirstPersonViewmodel();
 
-    // 7. Initial Chunk Generation around Spawn (Immediately mesh spawn area)
-    updateLoadedChunks();
+    // 7. Initial Chunk Generation around Spawn (Synchronously generate 5x5 core, stagger outer rings)
     const spawnChunkX = Math.floor(player.x / CHUNK_SIZE);
     const spawnChunkZ = Math.floor(player.z / CHUNK_SIZE);
-    for (let i = chunkMeshQueue.length - 1; i >= 0; i--) {
-      const chunk = chunkMeshQueue[i];
-      const dist = Math.max(Math.abs(chunk.cx - spawnChunkX), Math.abs(chunk.cz - spawnChunkZ));
-      if (dist <= 1) {
-        chunkMeshQueue.splice(i, 1);
-        meshChunk(chunk);
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const cx = spawnChunkX + dx;
+        const cz = spawnChunkZ + dz;
+        const key = `${cx},${cz}`;
+        if (!chunks.has(key)) {
+          const chunk = new Chunk(cx, cz);
+          chunks.set(key, chunk);
+          if (Math.max(Math.abs(dx), Math.abs(dz)) <= 1) {
+            meshChunk(chunk);
+          } else {
+            chunkMeshQueue.push(chunk);
+          }
+        }
       }
     }
+    updateLoadedChunks();
 
     // Apply initial graphics preset and pre-compile GPU shaders to avoid frame-1 stutter
     applyGraphicsQuality(settings.graphicsQuality);
