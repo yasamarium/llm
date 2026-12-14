@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>CDN Links • AS Cloud</title>
+  <meta name="description" content="Upload files or scripts to AS Cloud CDN backed by GitHub Releases (ugv0/as-cdn) or external CDN APIs and get instant direct CDN links.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><path d=%22M30 62a14 14 0 0 1-2-27 18 18 0 0 1 35-4 13 13 0 0 1 7 25%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22/><path d=%22M50 48v26M40 58l10-10 10 10%22 fill=%22none%22 stroke=%22%2330d158%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --warn: #ffd60a;
+      --danger: #ff453a;
+      --accent: #0a84ff;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navbar */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 10px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.2px; min-width: 0;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 1000;
+      animation: modalSpring 0.2s var(--ease) forwards;
+    }
+    @keyframes modalSpring { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; border-bottom: 1px solid var(--border); }
+    .apps-panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .apps-panel-badge { font-size: 10px; font-family: var(--mono); background: rgba(255, 255, 255, 0.08); color: #e4e4e7; padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .app-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 12px; text-decoration: none; color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: transform 0.18s var(--ease), background 0.18s ease, border-color 0.18s ease;
+      min-width: 0; overflow: hidden;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .app-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+    .app-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+    .app-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-btn {
+      padding: 6px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      text-decoration: none; color: #000; background: #fff; border: none; cursor: pointer;
+    }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.7px; }
+    .hero p { color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 660px; margin-top: 5px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Provider Selector Pills */
+    .provider-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .provider-card {
+      padding: 12px 13px;
+      border-radius: 13px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      display: flex; flex-direction: column; gap: 4px;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+    .provider-card:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+    .provider-card.active { background: rgba(255, 255, 255, 0.1); border-color: #ffffff; }
+    .provider-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .provider-domain { font-size: 11px; font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .provider-tag { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 99px; background: rgba(48, 209, 88, 0.15); color: var(--success); }
+    .provider-tag.ext { background: rgba(255, 255, 255, 0.08); color: #d4d4d8; }
+
+    /* Mode Tabs */
+    .mode-switch {
+      display: inline-flex; gap: 4px; padding: 4px;
+      background: var(--elevated); border: 1px solid var(--border); border-radius: 12px;
+      align-self: flex-start;
+    }
+    .mode-btn {
+      padding: 7px 14px; border-radius: 9px; border: none;
+      background: transparent; color: var(--muted);
+      font-family: var(--font); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .mode-btn.active { background: #fff; color: #000; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .dropzone-title { font-size: 14.5px; font-weight: 700; }
+    .dropzone-sub { font-size: 12px; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+    .input, .textarea {
+      width: 100%; background: var(--elevated); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font); font-size: 13px;
+      padding: 10px 12px; border-radius: 11px; outline: none;
+    }
+    .input.mono, .textarea.mono { font-family: var(--mono); font-size: 12.5px; }
+    .textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
+    .input:focus, .textarea:focus { border-color: rgba(255, 255, 255, 0.35); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap; text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #e5e5ea; }
+    .btn-danger { background: rgba(255, 69, 58, 0.14); color: var(--danger); border-color: rgba(255, 69, 58, 0.35); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      font-family: var(--mono); background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border); color: var(--text);
+    }
+    .badge.green { background: rgba(48, 209, 88, 0.12); border-color: rgba(48, 209, 88, 0.35); color: var(--success); }
+
+    /* Result Box */
+    .result-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(48, 209, 88, 0.07);
+      border: 1px solid rgba(48, 209, 88, 0.28);
+      display: none; flex-direction: column; gap: 12px;
+    }
+    .link-row {
+      display: flex; align-items: center; gap: 8px;
+      background: #050507; border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 10px;
+    }
+    .link-row code {
+      flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px;
+      color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Files List */
+    .list-stack { display: flex; flex-direction: column; gap: 8px; }
+    .list-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 12px;
+      background: var(--elevated); border: 1px solid var(--border);
+    }
+    .list-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .list-row-title { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-row-sub { font-size: 11px; color: var(--muted); }
+    .list-row-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+      background: #141418; border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff; padding: 11px 16px; border-radius: 12px;
+      font-size: 13px; font-weight: 500;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 780px) {
+      .navbar { padding: 0 12px; }
+      .nav-brand span { display: none; }
+      .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .apps-grid { grid-template-columns: 1fr; }
+      .container { padding: 16px 12px 48px; }
+      .card { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsDropdownBtn" class="apps-nav-btn" type="button" title="Switch Apps">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Ecosystem</span>
+            <span class="apps-panel-badge">14 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">AI Intelligence</div><div class="app-desc">Conversational LLM</div></div>
+            </a>
+
+            <a href="/cdn" class="app-item active">
+              <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">CDN Links</div><div class="app-desc">Release &amp; Multi-CDN Host</div></div>
+            </a>
+
+            <a href="/githost" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">GitHost VPS</div><div class="app-desc">5h Auto-Restart &amp; Shell</div></div>
+            </a>
+
+            <a href="/iq" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">IQ Test</div><div class="app-desc">20-Q Honest Assessment</div></div>
+            </a>
+
+            <a href="/deploy" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Static Deployment</div><div class="app-desc">Files &amp; GitHub Hosting</div></div>
+            </a>
+
+            <a href="/shorten" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">URL Shortener</div><div class="app-desc">Multi-Domain &amp; Custom Links</div></div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">API Services</div><div class="app-desc">High-Speed AI Endpoints</div></div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Live Messages</div><div class="app-desc">Direct &amp; Global Lounge</div></div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Audio Studio</div><div class="app-desc">Stream &amp; Lossless MP3</div></div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Media Fetch</div><div class="app-desc">Instagram Reels &amp; Stories</div></div>
+            </a>
+
+            <a href="/youtube" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Video Studio</div><div class="app-desc">YouTube 4K &amp; Shorts</div></div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">HTML Studio</div><div class="app-desc">Live Code Sandbox</div></div>
+            </a>
+
+            <a href="/services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Utility Tools</div><div class="app-desc">QR, Pastebin &amp; Helpers</div></div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">System Updates</div><div class="app-desc">Live Platform Feed</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/cdn" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <span>CDN Links</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>CDN Links Hosting</h1>
+        <p>Upload JS, CSS, images, fonts, JSON, audio, or any static asset to our permanent GitHub Releases CDN (<code>ugv0/as-cdn</code>) or external CDN APIs and get instant direct CDN links.</p>
+      </div>
+      <span class="badge green">Permanent Cache &bull; CORS Ready</span>
+    </div>
+
+    <!-- Upload Card -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. Choose CDN Provider</div>
+          <div class="card-sub">Select our own GitHub Releases CDN domain or an external mirror API.</div>
+        </div>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" data-mode="file">Upload File</button>
+          <button type="button" class="mode-btn" data-mode="code">Paste Code / Text</button>
+        </div>
+      </div>
+
+      <div class="provider-grid" id="providerGrid">
+        <button type="button" class="provider-card active" data-provider="ascloud">
+          <div class="provider-name"><span>AS Cloud CDN</span><span class="provider-tag">Own Domain</span></div>
+          <div class="provider-domain">asllm.vercel.app/c/...</div>
+        </button>
+        <button type="button" class="provider-card" data-provider="catbox">
+          <div class="provider-name"><span>Catbox.moe</span><span class="provider-tag ext">Permanent</span></div>
+          <div class="provider-domain">files.catbox.moe/...</div>
+        </button>
+        <button type="button" class="provider-card" data-provider="quax">
+          <div class="provider-name"><span>qu.ax</span><span class="provider-tag ext">Fast API</span></div>
+          <div class="provider-domain">qu.ax/...</div>
+        </button>
+        <button type="button" class="provider-card" data-provider="tmpfiles">
+          <div class="provider-name"><span>tmpfiles.org</span><span class="provider-tag ext">Direct DL</span></div>
+          <div class="provider-domain">tmpfiles.org/dl/...</div>
+        </button>
+      </div>
+
+      <!-- Custom Filename Row (AS Cloud) -->
+      <div class="grid-2" id="customNameRow">
+        <div class="field">
+          <label>Custom CDN Filename (Optional — AS Cloud Only)</label>
+          <input id="customNameInput" class="input mono" type="text" placeholder="e.g. app-bundle.js or logo.png">
+        </div>
+        <div class="field">
+          <label>Target Link Preview</label>
+          <input id="previewUrlInput" class="input mono" type="text" readonly value="https://asllm.vercel.app/c/<auto-filename>">
+        </div>
+      </div>
+
+      <!-- Mode: Upload File -->
+      <div id="mode-file" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="dropzone" class="dropzone">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="dropzone-title" id="dropzoneTitle">Drop any file here or tap to browse</div>
+          <div class="dropzone-sub">Supports JS, CSS, JSON, PNG/JPG/SVG/WEBP, fonts, PDF, MP3/MP4, ZIP (up to 4 MB per upload)</div>
+          <input id="fileInput" type="file" style="display:none;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
+          <span id="selectedFileMeta" style="font-size:12px; color:var(--muted); font-family:var(--mono);"></span>
+          <button id="btnUploadFile" class="btn btn-primary" type="button" disabled>Upload &amp; Get CDN Link</button>
+        </div>
+      </div>
+
+      <!-- Mode: Paste Code / Text -->
+      <div id="mode-code" style="display:none; flex-direction:column; gap:12px;">
+        <div class="grid-2">
+          <div class="field">
+            <label>Filename with Extension</label>
+            <input id="codeFilenameInput" class="input mono" type="text" value="script.js" placeholder="style.css / data.json / widget.js">
+          </div>
+          <div class="field">
+            <label>Quick Presets</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm code-preset" data-name="script.js">script.js</button>
+              <button type="button" class="btn btn-sm code-preset" data-name="styles.css">styles.css</button>
+              <button type="button" class="btn btn-sm code-preset" data-name="config.json">config.json</button>
+              <button type="button" class="btn btn-sm code-preset" data-name="icon.svg">icon.svg</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Asset Content</label>
+          <textarea id="codeTextarea" class="textarea mono" placeholder="console.log('Hello from AS Cloud CDN!');"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="btnUploadCode" class="btn btn-primary" type="button">Publish Code to CDN</button>
+        </div>
+      </div>
+
+      <!-- Generated CDN Result -->
+      <div id="resultBox" class="result-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="color:var(--success); font-size:14px;">CDN Link Ready</strong>
+          <span class="badge green" id="resultMetaBadge">ascloud</span>
+        </div>
+
+        <div class="field">
+          <label>Direct CDN URL</label>
+          <div class="link-row">
+            <code id="resCdnUrl"></code>
+            <button type="button" class="btn btn-sm btn-primary copy-btn" data-target="resCdnUrl">Copy</button>
+            <a id="resOpenBtn" class="btn btn-sm" href="#" target="_blank" rel="noopener">Open</a>
+          </div>
+        </div>
+
+        <div class="field" id="resReleaseWrap" style="display:none;">
+          <label>GitHub Releases Upstream URL (ugv0/as-cdn)</label>
+          <div class="link-row">
+            <code id="resReleaseUrl"></code>
+            <button type="button" class="btn btn-sm copy-btn" data-target="resReleaseUrl">Copy</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Embed Tag / Import Snippet</label>
+          <div class="link-row">
+            <code id="resSnippet"></code>
+            <button type="button" class="btn btn-sm copy-btn" data-target="resSnippet">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hosted Assets Registry (ugv0/as-cdn) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">AS Cloud CDN Storage (<code>ugv0/as-cdn</code>)</div>
+          <div class="card-sub">Live assets hosted on our GitHub Releases bucket (<code>tag: cdn</code>).</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="searchAssetsInput" class="input" type="text" placeholder="Filter files..." style="width:170px; padding:6px 10px; font-size:12px;">
+          <button id="btnRefreshCdn" class="btn btn-sm" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="cdnAssetsList" class="list-stack"></div>
+    </section>
+
+    <!-- Local Recent Uploads (All Providers) -->
+    <section class="card" id="historyCard" style="display:none;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Your Recent Multi-CDN Links</div>
+          <div class="card-sub">Saved locally in your browser across AS Cloud, Catbox, qu.ax, and tmpfiles.</div>
+        </div>
+        <button id="btnClearHistory" class="btn btn-sm btn-danger" type="button">Clear</button>
+      </div>
+      <div id="historyList" class="list-stack"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const HISTORY_KEY = 'ascloud_cdn_history_v1';
+      let selectedProvider = 'ascloud';
+      let selectedMode = 'file';
+      let pickedFile = null;
+      let hostedAssets = [];
+
+      const $ = (id) => document.getElementById(id);
+
+      // Apps dropdown
+      const appsBtn = $('appsDropdownBtn');
+      const appsMenu = $('appsDropdownMenu');
+      appsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = appsMenu.style.display === 'flex';
+        appsMenu.style.display = open ? 'none' : 'flex';
+        appsBtn.classList.toggle('open', !open);
+      });
+      document.addEventListener('click', (e) => {
+        if (!appsMenu.contains(e.target) && !appsBtn.contains(e.target)) {
+          appsMenu.style.display = 'none';
+          appsBtn.classList.remove('open');
+        }
+      });
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 3000);
+      }
+
+      function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatBytes(b) {
+        const n = Number(b || 0);
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function buildEmbedSnippet(url, filename) {
+        const low = String(filename || url).toLowerCase();
+        if (low.endsWith('.js') || low.endsWith('.mjs')) return `<script src="${url}"><\/script>`;
+        if (low.endsWith('.css')) return `<link rel="stylesheet" href="${url}">`;
+        if (/\.(png|jpe?g|webp|gif|svg|ico)$/.test(low)) return `<img src="${url}" alt="${filename}">`;
+        if (/\.(mp4|webm)$/.test(low)) return `<video src="${url}" controls></video>`;
+        if (/\.(mp3|wav)$/.test(low)) return `<audio src="${url}" controls></audio>`;
+        return url;
+      }
+
+      function updateLinkPreview() {
+        const custom = $('customNameInput').value.trim();
+        const isOwn = selectedProvider === 'ascloud';
+        $('customNameRow').style.display = isOwn ? 'grid' : 'none';
+        if (isOwn) {
+          const slug = custom || (pickedFile ? pickedFile.name : '<auto-filename>');
+          $('previewUrlInput').value = `${location.origin}/c/${slug}`;
+        }
+      }
+
+      $('customNameInput').addEventListener('input', updateLinkPreview);
+
+      document.querySelectorAll('.provider-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.provider-card').forEach((c) => c.classList.remove('active'));
+          card.classList.add('active');
+          selectedProvider = card.dataset.provider;
+          updateLinkPreview();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedMode = btn.dataset.mode;
+          $('mode-file').style.display = selectedMode === 'file' ? 'flex' : 'none';
+          $('mode-code').style.display = selectedMode === 'code' ? 'flex' : 'none';
+        });
+      });
+
+      document.querySelectorAll('.code-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('codeFilenameInput').value = btn.dataset.name;
+        });
+      });
+
+      // File Picker & Drag/Drop
+      const dropzone = $('dropzone');
+      const fileInput = $('fileInput');
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer?.files?.[0]) handlePickedFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files?.[0]) handlePickedFile(fileInput.files[0]);
+      });
+
+      function handlePickedFile(file) {
+        if (file.size > 4.2 * 1024 * 1024) {
+          toast('Max serverless upload size is 4 MB per file.');
+          return;
+        }
+        pickedFile = file;
+        $('dropzoneTitle').textContent = file.name;
+        $('selectedFileMeta').textContent = `${formatBytes(file.size)} · ${file.type || 'binary'}`;
+        $('btnUploadFile').disabled = false;
+        updateLinkPreview();
+      }
+
+      function readFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read local file.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function performUpload({ dataBase64, filename, contentType }) {
+        const res = await fetch('/api/upload?action=cdn_upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider: selectedProvider,
+            customName: selectedProvider === 'ascloud' ? $('customNameInput').value.trim() : '',
+            filename,
+            contentType,
+            dataBase64,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+        return data;
+      }
+
+      function showResult(data) {
+        $('resultBox').style.display = 'flex';
+        $('resultMetaBadge').textContent = `${data.provider.toUpperCase()} · ${formatBytes(data.size)}`;
+        $('resCdnUrl').textContent = data.cdnUrl;
+        $('resOpenBtn').href = data.cdnUrl;
+        if (data.releaseUrl && data.releaseUrl !== data.cdnUrl) {
+          $('resReleaseWrap').style.display = 'flex';
+          $('resReleaseUrl').textContent = data.releaseUrl;
+        } else {
+          $('resReleaseWrap').style.display = 'none';
+        }
+        $('resSnippet').textContent = buildEmbedSnippet(data.cdnUrl, data.filename);
+
+        saveToHistory({
+          provider: data.provider,
+          filename: data.filename,
+          size: data.size,
+          cdnUrl: data.cdnUrl,
+          releaseUrl: data.releaseUrl,
+          ts: Date.now(),
+        });
+        if (data.provider === 'ascloud') loadHostedAssets();
+      }
+
+      $('btnUploadFile').addEventListener('click', async () => {
+        if (!pickedFile) return;
+        $('btnUploadFile').disabled = true;
+        $('btnUploadFile').textContent = 'Uploading...';
+        try {
+          const dataBase64 = await readFileAsBase64(pickedFile);
+          const data = await performUpload({
+            dataBase64,
+            filename: pickedFile.name,
+            contentType: pickedFile.type || 'application/octet-stream',
+          });
+          showResult(data);
+          toast('Uploaded to CDN!');
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          $('btnUploadFile').disabled = false;
+          $('btnUploadFile').textContent = 'Upload & Get CDN Link';
+        }
+      });
+
+      $('btnUploadCode').addEventListener('click', async () => {
+        const text = $('codeTextarea').value;
+        const filename = $('codeFilenameInput').value.trim() || 'snippet.txt';
+        if (!text.trim()) return toast('Enter content to publish.');
+        $('btnUploadCode').disabled = true;
+        $('btnUploadCode').textContent = 'Publishing...';
+        try {
+          const b64 = btoa(unescape(encodeURIComponent(text)));
+          const data = await performUpload({
+            dataBase64: b64,
+            filename,
+            contentType: 'text/plain; charset=utf-8',
+          });
+          showResult(data);
+          toast('Published to CDN!');
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          $('btnUploadCode').disabled = false;
+          $('btnUploadCode').textContent = 'Publish Code to CDN';
+        }
+      });
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = $(btn.dataset.target).textContent;
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            toast('Copied to clipboard!');
+          } catch (_) {
+            toast('Select and copy manually.');
+          }
+        });
+      });
+
+      async function loadHostedAssets() {
+        const listEl = $('cdnAssetsList');
+        listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">Loading AS Cloud CDN assets...</span></div>';
+        try {
+          const res = await fetch('/api/upload?action=cdn_list');
+          const data = await res.json();
+          hostedAssets = data.files || [];
+          renderHostedAssets();
+        } catch (err) {
+          listEl.innerHTML = `<div class="list-row"><span class="list-row-sub">${escHtml(err.message)}</span></div>`;
+        }
+      }
+
+      function renderHostedAssets() {
+        const listEl = $('cdnAssetsList');
+        const q = $('searchAssetsInput').value.trim().toLowerCase();
+        const filtered = q ? hostedAssets.filter((f) => f.name.toLowerCase().includes(q)) : hostedAssets;
+        listEl.innerHTML = '';
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">No hosted CDN assets yet — upload a file above!</span></div>';
+          return;
+        }
+        filtered.forEach((f) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="list-row-left">
+              <span class="badge green">CDN</span>
+              <div style="min-width:0;">
+                <div class="list-row-title">${escHtml(f.name)}</div>
+                <div class="list-row-sub">${formatBytes(f.size)} &bull; ${f.downloadCount} downloads &bull; ${new Date(f.createdAt).toLocaleDateString()}</div>
+              </div>
+            </div>
+            <div class="list-row-actions">
+              <button class="btn btn-sm btn-copy-cdn" type="button">Copy CDN</button>
+              <a class="btn btn-sm" href="${escHtml(f.cdnUrl)}" target="_blank" rel="noopener">Open</a>
+              <button class="btn btn-danger btn-sm btn-del-cdn" type="button">Delete</button>
+            </div>
+          `;
+          row.querySelector('.btn-copy-cdn').addEventListener('click', async () => {
+            await navigator.clipboard.writeText(f.cdnUrl);
+            toast(`Copied ${f.cdnUrl}`);
+          });
+          row.querySelector('.btn-del-cdn').addEventListener('click', async () => {
+            try {
+              const delRes = await fetch(`/api/upload?action=cdn_delete&assetId=${f.id}`, { method: 'DELETE' });
+              if (!delRes.ok) throw new Error('Delete failed');
+              toast(`Removed ${f.name}`);
+              loadHostedAssets();
+            } catch (err) {
+              toast(err.message);
+            }
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      $('searchAssetsInput').addEventListener('input', renderHostedAssets);
+      $('btnRefreshCdn').addEventListener('click', loadHostedAssets);
+
+      function saveToHistory(item) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+          const next = [item, ...arr.filter((x) => x.cdnUrl !== item.cdnUrl)].slice(0, 20);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+          renderHistory();
+        } catch (_) {}
+      }
+
+      function renderHistory() {
+        let arr = [];
+        try { arr = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (_) {}
+        const card = $('historyCard');
+        const list = $('historyList');
+        if (!arr.length) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'flex';
+        list.innerHTML = '';
+        arr.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="list-row-left">
+              <span class="badge">${escHtml(item.provider)}</span>
+              <div style="min-width:0;">
+                <div class="list-row-title">${escHtml(item.filename)}</div>
+                <div class="list-row-sub">${escHtml(item.cdnUrl)}</div>
+              </div>
+            </div>
+            <div class="list-row-actions">
+              <button class="btn btn-sm btn-copy-h" type="button">Copy</button>
+              <a class="btn btn-sm" href="${escHtml(item.cdnUrl)}" target="_blank" rel="noopener">Open</a>
+            </div>
+          `;
+          row.querySelector('.btn-copy-h').addEventListener('click', async () => {
+            await navigator.clipboard.writeText(item.cdnUrl);
+            toast('Copied link!');
+          });
+          list.appendChild(row);
+        });
+      }
+
+      $('btnClearHistory').addEventListener('click', () => {
+        localStorage.removeItem(HISTORY_KEY);
+        renderHistory();
+      });
+
+      loadHostedAssets();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>

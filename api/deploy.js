@@ -22,7 +22,7 @@ const STORAGE_REPO = "links";
 const RESERVED_SLUGS = new Set([
   "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
   "yt", "download", "updates", "services", "webeditor", "game", "telegram",
-  "api-services", "s", "i", "site", "sites", "iq", "githost"
+  "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c"
 ]);
 
 const MIME_MAP = {
