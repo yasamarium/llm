@@ -562,8 +562,8 @@
       'use strict';
 
       const HISTORY_KEY = 'ascloud_cdn_history_v2';
-      const CHUNK_SIZE = Math.floor(3.8 * 1024 * 1024); // 3.8 MB raw binary per chunk (safely under 4.5MB limit)
-      const SINGLE_LIMIT = Math.floor(3.8 * 1024 * 1024);
+      const CHUNK_SIZE = 2621440; // 2.5 MB raw binary per segment (fast & resilient on all uplinks)
+      const SINGLE_LIMIT = 2621440;
       const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024; // 2 GB via parallel chunked streaming
       const CONCURRENCY = 3;
 
@@ -736,6 +736,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/octet-stream' },
                 body: slice,
+                signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined,
               });
               const cData = await cRes.json();
               if (!cRes.ok || !cData.part) {
