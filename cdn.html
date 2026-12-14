@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>CDN Links • AS Cloud</title>
-  <meta name="description" content="Upload files or scripts to AS Cloud CDN backed by GitHub Releases (ugv0/as-cdn) or external CDN APIs and get instant direct CDN links.">
+  <meta name="description" content="Upload files, media, scripts, or stylesheets to AS Cloud CDN and get permanent direct HTTPS CDN links with global edge caching.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><path d=%22M30 62a14 14 0 0 1-2-27 18 18 0 0 1 35-4 13 13 0 0 1 7 25%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22/><path d=%22M50 48v26M40 58l10-10 10 10%22 fill=%22none%22 stroke=%22%2330d158%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,26 +149,6 @@
     .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
     .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* Provider Selector Pills */
-    .provider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    .provider-card {
-      padding: 12px 13px;
-      border-radius: 13px;
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      text-align: left;
-      color: var(--text);
-      display: flex; flex-direction: column; gap: 4px;
-      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
-    }
-    .provider-card:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
-    .provider-card.active { background: rgba(255, 255, 255, 0.1); border-color: #ffffff; }
-    .provider-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
-    .provider-domain { font-size: 11px; font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .provider-tag { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 99px; background: rgba(48, 209, 88, 0.15); color: var(--success); white-space: nowrap; flex-shrink: 0; }
-    .provider-tag.ext { background: rgba(255, 255, 255, 0.08); color: #d4d4d8; }
-
     /* Mode Tabs */
     .mode-switch {
       display: inline-flex; gap: 4px; padding: 4px;
@@ -186,7 +166,7 @@
     .dropzone {
       border: 1.5px dashed rgba(255, 255, 255, 0.22);
       border-radius: 16px;
-      padding: 32px 20px;
+      padding: 34px 20px;
       text-align: center;
       background: rgba(255, 255, 255, 0.02);
       cursor: pointer;
@@ -197,8 +177,21 @@
       border-color: #ffffff;
       background: rgba(255, 255, 255, 0.06);
     }
-    .dropzone-title { font-size: 14.5px; font-weight: 700; }
-    .dropzone-sub { font-size: 12px; color: var(--muted); }
+    .dropzone-title { font-size: 15px; font-weight: 700; }
+    .dropzone-sub { font-size: 12px; color: var(--muted); max-width: 520px; line-height: 1.45; }
+
+    /* Upload Progress Bar */
+    .progress-wrap {
+      display: none; flex-direction: column; gap: 7px;
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--elevated); border: 1px solid var(--border);
+    }
+    .progress-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--mono); font-size: 12px; color: #e4e4e7;
+    }
+    .progress-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #30d158, #0a84ff); border-radius: 99px; transition: width 0.25s ease; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -209,7 +202,7 @@
       padding: 10px 12px; border-radius: 11px; outline: none;
     }
     .input.mono, .textarea.mono { font-family: var(--mono); font-size: 12.5px; }
-    .textarea { resize: vertical; min-height: 150px; line-height: 1.5; }
+    .textarea { resize: vertical; min-height: 165px; line-height: 1.5; }
     .input:focus, .textarea:focus { border-color: rgba(255, 255, 255, 0.35); }
 
     .btn {
@@ -233,6 +226,7 @@
       border: 1px solid var(--border); color: var(--text);
     }
     .badge.green { background: rgba(48, 209, 88, 0.12); border-color: rgba(48, 209, 88, 0.35); color: var(--success); }
+    .badge.blue { background: rgba(10, 132, 255, 0.12); border-color: rgba(10, 132, 255, 0.35); color: #64b5ff; }
 
     /* Result Box */
     .result-box {
@@ -251,6 +245,13 @@
       flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px;
       color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
+    .media-preview {
+      display: none; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); background: #050507; padding: 10px;
+      justify-content: center; align-items: center;
+    }
+    .media-preview img, .media-preview video { max-width: 100%; max-height: 220px; border-radius: 8px; }
+    .media-preview audio { width: 100%; }
 
     /* Files List */
     .list-stack { display: flex; flex-direction: column; gap: 8px; }
@@ -278,7 +279,6 @@
     @media (max-width: 780px) {
       .navbar { padding: 0 12px; }
       .nav-brand span { display: none; }
-      .provider-grid { grid-template-columns: 1fr; }
       .grid-2, .apps-grid { grid-template-columns: 1fr; }
       .container { padding: 16px 12px 48px; }
       .card { padding: 15px; }
@@ -312,7 +312,7 @@
               <div class="app-icon" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color:#fff;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
-              <div class="app-meta"><div class="app-name">CDN Links</div><div class="app-desc">Release &amp; Multi-CDN Host</div></div>
+              <div class="app-meta"><div class="app-name">CDN Links</div><div class="app-desc">Permanent Global File CDN</div></div>
             </a>
 
             <a href="/githost" class="app-item">
@@ -418,18 +418,18 @@
   <main class="container">
     <div class="hero">
       <div>
-        <h1>CDN Links Hosting</h1>
-        <p>Upload JS, CSS, images, fonts, JSON, audio, or any static asset to our permanent GitHub Releases CDN (<code>ugv0/as-cdn</code>) or external CDN APIs and get instant direct CDN links.</p>
+        <h1>AS Cloud CDN</h1>
+        <p>Upload any file, media, bundle, or script directly to our dedicated global edge network and generate permanent, CORS-ready HTTPS CDN links up to 200 MB per file.</p>
       </div>
-      <span class="badge green">Permanent Cache &bull; CORS Ready</span>
+      <span class="badge green">Chunked Streaming &bull; Up to 200 MB</span>
     </div>
 
     <!-- Upload Card -->
     <section class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">1. Choose CDN Provider</div>
-          <div class="card-sub">Select our own GitHub Releases CDN domain or an external mirror API.</div>
+          <div class="card-title">Upload &amp; Generate CDN Link</div>
+          <div class="card-sub">Dedicated <code>asllm.vercel.app/c/...</code> edge delivery with immutable caching &amp; Range streaming.</div>
         </div>
         <div class="mode-switch">
           <button type="button" class="mode-btn active" data-mode="file">Upload File</button>
@@ -437,29 +437,13 @@
         </div>
       </div>
 
-      <div class="provider-grid" id="providerGrid">
-        <button type="button" class="provider-card active" data-provider="ascloud">
-          <div class="provider-name"><span>AS Cloud CDN</span><span class="provider-tag">Own Domain</span></div>
-          <div class="provider-domain">asllm.vercel.app/c/...</div>
-        </button>
-        <button type="button" class="provider-card" data-provider="quax">
-          <div class="provider-name"><span>qu.ax</span><span class="provider-tag ext">Fast API</span></div>
-          <div class="provider-domain">qu.ax/...</div>
-        </button>
-        <button type="button" class="provider-card" data-provider="tmpfiles">
-          <div class="provider-name"><span>tmpfiles.org</span><span class="provider-tag ext">Direct DL</span></div>
-          <div class="provider-domain">tmpfiles.org/dl/...</div>
-        </button>
-      </div>
-
-      <!-- Custom Filename Row (AS Cloud) -->
-      <div class="grid-2" id="customNameRow">
+      <div class="grid-2">
         <div class="field">
-          <label>Custom CDN Filename (Optional — AS Cloud Only)</label>
-          <input id="customNameInput" class="input mono" type="text" placeholder="e.g. app-bundle.js or logo.png">
+          <label>Custom CDN Filename (Optional)</label>
+          <input id="customNameInput" class="input mono" type="text" placeholder="e.g. app-bundle.js or trailer.mp4">
         </div>
         <div class="field">
-          <label>Target Link Preview</label>
+          <label>Target CDN Link Preview</label>
           <input id="previewUrlInput" class="input mono" type="text" readonly value="https://asllm.vercel.app/c/<auto-filename>">
         </div>
       </div>
@@ -467,13 +451,22 @@
       <!-- Mode: Upload File -->
       <div id="mode-file" style="display:flex; flex-direction:column; gap:12px;">
         <div id="dropzone" class="dropzone">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <div class="dropzone-title" id="dropzoneTitle">Drop any file here or tap to browse</div>
-          <div class="dropzone-sub">Supports JS, CSS, JSON, PNG/JPG/SVG/WEBP, fonts, PDF, MP3/MP4, ZIP (up to 4 MB per upload)</div>
-          <input id="fileInput" type="file" style="display:none;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="dropzone-title" id="dropzoneTitle">Drop files here or tap to browse</div>
+          <div class="dropzone-sub">Any format supported: JS, CSS, JSON, PNG/JPG/WEBP/SVG, MP4/WEBM, MP3/WAV, PDF, ZIP, WASM, Fonts — auto-chunked streaming up to 200 MB per file.</div>
+          <input id="fileInput" type="file" multiple style="display:none;">
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
-          <span id="selectedFileMeta" style="font-size:12px; color:var(--muted); font-family:var(--mono);"></span>
+
+        <div id="progressWrap" class="progress-wrap">
+          <div class="progress-head">
+            <span id="progressLabel">Preparing upload...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span id="selectedFileMeta" style="font-size:12px; color:var(--muted); font-family:var(--mono);">No file selected</span>
           <button id="btnUploadFile" class="btn btn-primary" type="button" disabled>Upload &amp; Get CDN Link</button>
         </div>
       </div>
@@ -500,16 +493,18 @@
           <textarea id="codeTextarea" class="textarea mono" placeholder="console.log('Hello from AS Cloud CDN!');"></textarea>
         </div>
         <div style="display:flex; justify-content:flex-end;">
-          <button id="btnUploadCode" class="btn btn-primary" type="button">Publish Code to CDN</button>
+          <button id="btnUploadCode" class="btn btn-primary" type="button">Publish to AS Cloud CDN</button>
         </div>
       </div>
 
       <!-- Generated CDN Result -->
       <div id="resultBox" class="result-box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="color:var(--success); font-size:14px;">CDN Link Ready</strong>
-          <span class="badge green" id="resultMetaBadge">ascloud</span>
+          <strong style="color:var(--success); font-size:14px;">AS Cloud CDN Link Ready</strong>
+          <span class="badge green" id="resultMetaBadge">AS Cloud Edge</span>
         </div>
+
+        <div id="mediaPreview" class="media-preview"></div>
 
         <div class="field">
           <label>Direct CDN URL</label>
@@ -517,14 +512,6 @@
             <code id="resCdnUrl"></code>
             <button type="button" class="btn btn-sm btn-primary copy-btn" data-target="resCdnUrl">Copy</button>
             <a id="resOpenBtn" class="btn btn-sm" href="#" target="_blank" rel="noopener">Open</a>
-          </div>
-        </div>
-
-        <div class="field" id="resReleaseWrap" style="display:none;">
-          <label>GitHub Releases Upstream URL (ugv0/as-cdn)</label>
-          <div class="link-row">
-            <code id="resReleaseUrl"></code>
-            <button type="button" class="btn btn-sm copy-btn" data-target="resReleaseUrl">Copy</button>
           </div>
         </div>
 
@@ -538,14 +525,14 @@
       </div>
     </section>
 
-    <!-- Hosted Assets Registry (ugv0/as-cdn) -->
+    <!-- Hosted Assets Registry -->
     <section class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">AS Cloud CDN Storage (<code>ugv0/as-cdn</code>)</div>
-          <div class="card-sub">Live assets hosted on our GitHub Releases bucket (<code>tag: cdn</code>).</div>
+          <div class="card-title">Hosted CDN Files</div>
+          <div class="card-sub">Live assets served globally from AS Cloud CDN storage.</div>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <input id="searchAssetsInput" class="input" type="text" placeholder="Filter files..." style="width:170px; padding:6px 10px; font-size:12px;">
           <button id="btnRefreshCdn" class="btn btn-sm" type="button">Refresh</button>
         </div>
@@ -553,12 +540,12 @@
       <div id="cdnAssetsList" class="list-stack"></div>
     </section>
 
-    <!-- Local Recent Uploads (All Providers) -->
+    <!-- Session Upload History -->
     <section class="card" id="historyCard" style="display:none;">
       <div class="card-header">
         <div>
-          <div class="card-title">Your Recent Multi-CDN Links</div>
-          <div class="card-sub">Saved locally in your browser across AS Cloud, qu.ax, and tmpfiles.org.</div>
+          <div class="card-title">Recent CDN Links</div>
+          <div class="card-sub">Quick access to links generated from this browser.</div>
         </div>
         <button id="btnClearHistory" class="btn btn-sm btn-danger" type="button">Clear</button>
       </div>
@@ -572,15 +559,17 @@
     (function () {
       'use strict';
 
-      const HISTORY_KEY = 'ascloud_cdn_history_v1';
-      let selectedProvider = 'ascloud';
+      const HISTORY_KEY = 'ascloud_cdn_history_v2';
+      const CHUNK_SIZE = 3 * 1024 * 1024; // 3.0 MB raw binary per chunk (safely inside 4.5MB limit)
+      const SINGLE_LIMIT = 3.5 * 1024 * 1024;
+      const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200 MB via chunked streaming
+
       let selectedMode = 'file';
-      let pickedFile = null;
+      let pickedFiles = [];
       let hostedAssets = [];
 
       const $ = (id) => document.getElementById(id);
 
-      // Apps dropdown
       const appsBtn = $('appsDropdownBtn');
       const appsMenu = $('appsDropdownMenu');
       appsBtn.addEventListener('click', (e) => {
@@ -601,7 +590,7 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove('show'), 3000);
+        el._t = setTimeout(() => el.classList.remove('show'), 3200);
       }
 
       function escHtml(s) {
@@ -621,30 +610,18 @@
         if (low.endsWith('.css')) return `<link rel="stylesheet" href="${url}">`;
         if (/\.(png|jpe?g|webp|gif|svg|ico)$/.test(low)) return `<img src="${url}" alt="${filename}">`;
         if (/\.(mp4|webm)$/.test(low)) return `<video src="${url}" controls></video>`;
-        if (/\.(mp3|wav)$/.test(low)) return `<audio src="${url}" controls></audio>`;
+        if (/\.(mp3|wav|ogg)$/.test(low)) return `<audio src="${url}" controls></audio>`;
         return url;
       }
 
       function updateLinkPreview() {
         const custom = $('customNameInput').value.trim();
-        const isOwn = selectedProvider === 'ascloud';
-        $('customNameRow').style.display = isOwn ? 'grid' : 'none';
-        if (isOwn) {
-          const slug = custom || (pickedFile ? pickedFile.name : '<auto-filename>');
-          $('previewUrlInput').value = `${location.origin}/c/${slug}`;
-        }
+        const first = pickedFiles[0];
+        const slug = custom || (first ? first.name : '<auto-filename>');
+        $('previewUrlInput').value = `${location.origin}/c/${slug}`;
       }
 
       $('customNameInput').addEventListener('input', updateLinkPreview);
-
-      document.querySelectorAll('.provider-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          document.querySelectorAll('.provider-card').forEach((c) => c.classList.remove('active'));
-          card.classList.add('active');
-          selectedProvider = card.dataset.provider;
-          updateLinkPreview();
-        });
-      });
 
       document.querySelectorAll('.mode-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -671,90 +648,177 @@
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropzone.classList.remove('dragover');
-        if (e.dataTransfer?.files?.[0]) handlePickedFile(e.dataTransfer.files[0]);
+        if (e.dataTransfer?.files?.length) handlePickedFiles(e.dataTransfer.files);
       });
       fileInput.addEventListener('change', () => {
-        if (fileInput.files?.[0]) handlePickedFile(fileInput.files[0]);
+        if (fileInput.files?.length) handlePickedFiles(fileInput.files);
       });
 
-      function handlePickedFile(file) {
-        if (file.size > 4.2 * 1024 * 1024) {
-          toast('Max serverless upload size is 4 MB per file.');
+      function handlePickedFiles(fileList) {
+        const valid = [];
+        let total = 0;
+        for (const f of Array.from(fileList)) {
+          if (f.size > MAX_FILE_SIZE) {
+            toast(`${f.name} exceeds 200 MB limit.`);
+            continue;
+          }
+          if (f.size === 0) {
+            toast(`${f.name} is empty.`);
+            continue;
+          }
+          valid.push(f);
+          total += f.size;
+        }
+        pickedFiles = valid;
+        if (!valid.length) {
+          $('btnUploadFile').disabled = true;
+          $('selectedFileMeta').textContent = 'No valid files selected';
           return;
         }
-        pickedFile = file;
-        $('dropzoneTitle').textContent = file.name;
-        $('selectedFileMeta').textContent = `${formatBytes(file.size)} · ${file.type || 'binary'}`;
+        $('dropzoneTitle').textContent = valid.length === 1 ? valid[0].name : `${valid.length} files queued`;
+        const chunkTag = valid.some((f) => f.size > SINGLE_LIMIT) ? ' · Chunked Stream Mode' : '';
+        $('selectedFileMeta').textContent = `${valid.length} file(s) · ${formatBytes(total)}${chunkTag}`;
         $('btnUploadFile').disabled = false;
         updateLinkPreview();
       }
 
-      function readFileAsBase64(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error('Failed to read local file.'));
-          reader.readAsDataURL(file);
-        });
+      function setProgress(show, label = '', pct = 0) {
+        const wrap = $('progressWrap');
+        wrap.style.display = show ? 'flex' : 'none';
+        if (show) {
+          $('progressLabel').textContent = label;
+          $('progressPct').textContent = `${Math.round(pct)}%`;
+          $('progressFill').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        }
       }
 
-      async function performUpload({ dataBase64, filename, contentType }) {
-        const res = await fetch('/api/upload?action=cdn_upload', {
+      async function uploadSingleFile(file, customName = '') {
+        if (file.size <= SINGLE_LIMIT) {
+          setProgress(true, `Uploading ${file.name} (${formatBytes(file.size)})...`, 45);
+          const qs = new URLSearchParams({
+            action: 'cdn_upload',
+            filename: file.name,
+            customName,
+            mime: file.type || 'application/octet-stream',
+          });
+          const res = await fetch(`/api/upload?${qs.toString()}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file,
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+          setProgress(true, `Completed ${file.name}`, 100);
+          return data;
+        }
+
+        // Large file (> 3.5 MB): Automatic 3.0 MB Raw Binary Chunked Streaming
+        const totalParts = Math.ceil(file.size / CHUNK_SIZE);
+        const uploadId = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        const uploadedParts = [];
+        const startedAt = performance.now();
+
+        for (let i = 0; i < totalParts; i++) {
+          const start = i * CHUNK_SIZE;
+          const end = Math.min(file.size, start + CHUNK_SIZE);
+          const slice = file.slice(start, end);
+          const elapsedSec = Math.max(0.2, (performance.now() - startedAt) / 1000);
+          const speedMbps = ((start / (1024 * 1024)) / elapsedSec).toFixed(1);
+          const pct = Math.max(4, Math.round((i / totalParts) * 92));
+
+          setProgress(true, `${file.name} · Part ${i + 1}/${totalParts} (${speedMbps} MB/s)`, pct);
+
+          const cRes = await fetch(`/api/upload?action=cdn_chunk&uploadId=${encodeURIComponent(uploadId)}&index=${i}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: slice,
+          });
+          const cData = await cRes.json();
+          if (!cRes.ok || !cData.part) {
+            throw new Error(cData.error || `Chunk ${i + 1} failed (HTTP ${cRes.status})`);
+          }
+          uploadedParts.push(cData.part);
+        }
+
+        setProgress(true, `Finalizing ${file.name} on AS Cloud Edge...`, 96);
+        const finRes = await fetch('/api/upload?action=cdn_finalize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            provider: selectedProvider,
-            customName: selectedProvider === 'ascloud' ? $('customNameInput').value.trim() : '',
-            filename,
-            contentType,
-            dataBase64,
+            uploadId,
+            filename: file.name,
+            customName,
+            contentType: file.type || 'application/octet-stream',
+            parts: uploadedParts,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
-        return data;
+        const finData = await finRes.json();
+        if (!finRes.ok) throw new Error(finData.error || `Finalize failed (HTTP ${finRes.status})`);
+        setProgress(true, `Completed ${file.name}`, 100);
+        return finData;
+      }
+
+      function renderMediaPreview(cdnUrl, filename) {
+        const box = $('mediaPreview');
+        const low = String(filename || cdnUrl).toLowerCase();
+        box.innerHTML = '';
+        if (/\.(png|jpe?g|webp|gif|svg|ico)$/.test(low)) {
+          box.style.display = 'flex';
+          const img = document.createElement('img');
+          img.src = cdnUrl;
+          img.alt = filename;
+          box.appendChild(img);
+        } else if (/\.(mp4|webm)$/.test(low)) {
+          box.style.display = 'flex';
+          const vid = document.createElement('video');
+          vid.src = cdnUrl;
+          vid.controls = true;
+          box.appendChild(vid);
+        } else if (/\.(mp3|wav|ogg)$/.test(low)) {
+          box.style.display = 'flex';
+          const aud = document.createElement('audio');
+          aud.src = cdnUrl;
+          aud.controls = true;
+          box.appendChild(aud);
+        } else {
+          box.style.display = 'none';
+        }
       }
 
       function showResult(data) {
         $('resultBox').style.display = 'flex';
-        $('resultMetaBadge').textContent = `${data.provider.toUpperCase()} · ${formatBytes(data.size)}`;
+        $('resultMetaBadge').textContent = `${formatBytes(data.size)}${data.chunked ? ' · Chunked Stream' : ''}`;
         $('resCdnUrl').textContent = data.cdnUrl;
         $('resOpenBtn').href = data.cdnUrl;
-        if (data.releaseUrl && data.releaseUrl !== data.cdnUrl) {
-          $('resReleaseWrap').style.display = 'flex';
-          $('resReleaseUrl').textContent = data.releaseUrl;
-        } else {
-          $('resReleaseWrap').style.display = 'none';
-        }
         $('resSnippet').textContent = buildEmbedSnippet(data.cdnUrl, data.filename);
+        renderMediaPreview(data.cdnUrl, data.filename);
 
         saveToHistory({
-          provider: data.provider,
           filename: data.filename,
           size: data.size,
+          chunked: Boolean(data.chunked),
           cdnUrl: data.cdnUrl,
-          releaseUrl: data.releaseUrl,
           ts: Date.now(),
         });
-        if (data.provider === 'ascloud') loadHostedAssets();
+        loadHostedAssets();
       }
 
       $('btnUploadFile').addEventListener('click', async () => {
-        if (!pickedFile) return;
+        if (!pickedFiles.length) return;
         $('btnUploadFile').disabled = true;
         $('btnUploadFile').textContent = 'Uploading...';
         try {
-          const dataBase64 = await readFileAsBase64(pickedFile);
-          const data = await performUpload({
-            dataBase64,
-            filename: pickedFile.name,
-            contentType: pickedFile.type || 'application/octet-stream',
-          });
-          showResult(data);
-          toast('Uploaded to CDN!');
+          const customName = pickedFiles.length === 1 ? $('customNameInput').value.trim() : '';
+          let lastResult = null;
+          for (const f of pickedFiles) {
+            lastResult = await uploadSingleFile(f, customName);
+          }
+          if (lastResult) showResult(lastResult);
+          toast(pickedFiles.length > 1 ? `Uploaded ${pickedFiles.length} files to AS Cloud CDN!` : 'Uploaded to AS Cloud CDN!');
         } catch (err) {
           toast(err.message);
         } finally {
+          setTimeout(() => setProgress(false), 1800);
           $('btnUploadFile').disabled = false;
           $('btnUploadFile').textContent = 'Upload & Get CDN Link';
         }
@@ -767,19 +831,17 @@
         $('btnUploadCode').disabled = true;
         $('btnUploadCode').textContent = 'Publishing...';
         try {
-          const b64 = btoa(unescape(encodeURIComponent(text)));
-          const data = await performUpload({
-            dataBase64: b64,
-            filename,
-            contentType: 'text/plain; charset=utf-8',
-          });
+          const blob = new Blob([text], { type: 'text/plain; charset=utf-8' });
+          const file = new File([blob], filename, { type: 'text/plain; charset=utf-8' });
+          const data = await uploadSingleFile(file, $('customNameInput').value.trim());
           showResult(data);
-          toast('Published to CDN!');
+          toast('Published to AS Cloud CDN!');
         } catch (err) {
           toast(err.message);
         } finally {
+          setTimeout(() => setProgress(false), 1200);
           $('btnUploadCode').disabled = false;
-          $('btnUploadCode').textContent = 'Publish Code to CDN';
+          $('btnUploadCode').textContent = 'Publish to AS Cloud CDN';
         }
       });
 
@@ -798,7 +860,7 @@
 
       async function loadHostedAssets() {
         const listEl = $('cdnAssetsList');
-        listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">Loading AS Cloud CDN assets...</span></div>';
+        listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">Loading AS Cloud CDN files...</span></div>';
         try {
           const res = await fetch('/api/upload?action=cdn_list');
           const data = await res.json();
@@ -815,7 +877,7 @@
         const filtered = q ? hostedAssets.filter((f) => f.name.toLowerCase().includes(q)) : hostedAssets;
         listEl.innerHTML = '';
         if (!filtered.length) {
-          listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">No hosted CDN assets yet — upload a file above!</span></div>';
+          listEl.innerHTML = '<div class="list-row"><span class="list-row-sub">No hosted files yet — upload any file or snippet above!</span></div>';
           return;
         }
         filtered.forEach((f) => {
@@ -823,14 +885,14 @@
           row.className = 'list-row';
           row.innerHTML = `
             <div class="list-row-left">
-              <span class="badge green">CDN</span>
+              <span class="badge ${f.chunked ? 'blue' : 'green'}">${f.chunked ? 'STREAM' : 'CDN'}</span>
               <div style="min-width:0;">
                 <div class="list-row-title">${escHtml(f.name)}</div>
-                <div class="list-row-sub">${formatBytes(f.size)} &bull; ${f.downloadCount} downloads &bull; ${new Date(f.createdAt).toLocaleDateString()}</div>
+                <div class="list-row-sub">${formatBytes(f.size)} &bull; ${f.downloadCount} hits &bull; ${new Date(f.createdAt).toLocaleDateString()}</div>
               </div>
             </div>
             <div class="list-row-actions">
-              <button class="btn btn-sm btn-copy-cdn" type="button">Copy CDN</button>
+              <button class="btn btn-sm btn-copy-cdn" type="button">Copy Link</button>
               <a class="btn btn-sm" href="${escHtml(f.cdnUrl)}" target="_blank" rel="noopener">Open</a>
               <button class="btn btn-danger btn-sm btn-del-cdn" type="button">Delete</button>
             </div>
@@ -881,7 +943,7 @@
           row.className = 'list-row';
           row.innerHTML = `
             <div class="list-row-left">
-              <span class="badge">${escHtml(item.provider)}</span>
+              <span class="badge green">${item.chunked ? 'STREAM' : 'CDN'}</span>
               <div style="min-width:0;">
                 <div class="list-row-title">${escHtml(item.filename)}</div>
                 <div class="list-row-sub">${escHtml(item.cdnUrl)}</div>
@@ -894,7 +956,7 @@
           `;
           row.querySelector('.btn-copy-h').addEventListener('click', async () => {
             await navigator.clipboard.writeText(item.cdnUrl);
-            toast('Copied link!');
+            toast('Copied CDN link!');
           });
           list.appendChild(row);
         });
