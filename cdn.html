@@ -150,7 +150,7 @@
     .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
     /* Provider Selector Pills */
-    .provider-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .provider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .provider-card {
       padding: 12px 13px;
       border-radius: 13px;
@@ -164,9 +164,9 @@
     }
     .provider-card:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
     .provider-card.active { background: rgba(255, 255, 255, 0.1); border-color: #ffffff; }
-    .provider-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .provider-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
     .provider-domain { font-size: 11px; font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .provider-tag { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 99px; background: rgba(48, 209, 88, 0.15); color: var(--success); }
+    .provider-tag { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 99px; background: rgba(48, 209, 88, 0.15); color: var(--success); white-space: nowrap; flex-shrink: 0; }
     .provider-tag.ext { background: rgba(255, 255, 255, 0.08); color: #d4d4d8; }
 
     /* Mode Tabs */
@@ -278,7 +278,7 @@
     @media (max-width: 780px) {
       .navbar { padding: 0 12px; }
       .nav-brand span { display: none; }
-      .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .provider-grid { grid-template-columns: 1fr; }
       .grid-2, .apps-grid { grid-template-columns: 1fr; }
       .container { padding: 16px 12px 48px; }
       .card { padding: 15px; }
@@ -442,10 +442,6 @@
           <div class="provider-name"><span>AS Cloud CDN</span><span class="provider-tag">Own Domain</span></div>
           <div class="provider-domain">asllm.vercel.app/c/...</div>
         </button>
-        <button type="button" class="provider-card" data-provider="catbox">
-          <div class="provider-name"><span>Catbox.moe</span><span class="provider-tag ext">Permanent</span></div>
-          <div class="provider-domain">files.catbox.moe/...</div>
-        </button>
         <button type="button" class="provider-card" data-provider="quax">
           <div class="provider-name"><span>qu.ax</span><span class="provider-tag ext">Fast API</span></div>
           <div class="provider-domain">qu.ax/...</div>
@@ -562,7 +558,7 @@
       <div class="card-header">
         <div>
           <div class="card-title">Your Recent Multi-CDN Links</div>
-          <div class="card-sub">Saved locally in your browser across AS Cloud, Catbox, qu.ax, and tmpfiles.</div>
+          <div class="card-sub">Saved locally in your browser across AS Cloud, qu.ax, and tmpfiles.org.</div>
         </div>
         <button id="btnClearHistory" class="btn btn-sm btn-danger" type="button">Clear</button>
       </div>
