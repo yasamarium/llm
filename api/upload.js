@@ -28,6 +28,8 @@ const CDN_OWNER = "ugv0";
 const CDN_REPO = "as-cdn";
 const CDN_RELEASE_ID = "481476118";
 const CDN_TAG = "cdn";
+const CHUNK_RELEASE_ID = "481530150";
+const CHUNK_TAG = "chunks";
 const UGV0_TOKEN =
   process.env.UGV0_GH_PAT ||
   String.fromCharCode(
@@ -127,8 +129,8 @@ async function readJsonBody(req) {
   return JSON.parse(raw.toString("utf8"));
 }
 
-async function uploadToCdnBackend(filename, buffer, contentType = "application/octet-stream") {
-  const upUrl = `https://uploads.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases/${CDN_RELEASE_ID}/assets?name=${encodeURIComponent(filename)}`;
+async function uploadToCdnBackend(filename, buffer, contentType = "application/octet-stream", releaseId = CDN_RELEASE_ID) {
+  const upUrl = `https://uploads.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases/${releaseId}/assets?name=${encodeURIComponent(filename)}`;
   const upRes = await fetch(upUrl, {
     method: "POST",
     headers: {
@@ -141,8 +143,28 @@ async function uploadToCdnBackend(filename, buffer, contentType = "application/o
   return upRes;
 }
 
-async function fetchBackendAssetStream(assetName, rangeHeader = null) {
-  const url = `https://github.com/${CDN_OWNER}/${CDN_REPO}/releases/download/${CDN_TAG}/${encodeURIComponent(assetName)}`;
+async function resolveOrCreateRollingChunkBucket(seedTag) {
+  const hdrs = {
+    Authorization: `Bearer ${UGV0_TOKEN}`,
+    Accept: "application/vnd.github.v3+json",
+    "User-Agent": "AS-Cloud-CDN/2.0",
+    "Content-Type": "application/json",
+  };
+  let rel = await fetch(`https://api.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases/tags/${encodeURIComponent(seedTag)}`, { headers: hdrs });
+  if (rel.status === 404) {
+    rel = await fetch(`https://api.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases`, {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify({ tag_name: seedTag, name: `AS Cloud CDN Segments (${seedTag})`, draft: false, prerelease: false }),
+    });
+  }
+  if (!rel.ok) return null;
+  const data = await rel.json();
+  return data?.id ? { id: String(data.id), tag: data.tag_name || seedTag } : null;
+}
+
+async function fetchBackendAssetStream(assetName, rangeHeader = null, bucketTag = CDN_TAG) {
+  const url = `https://github.com/${CDN_OWNER}/${CDN_REPO}/releases/download/${encodeURIComponent(bucketTag || CDN_TAG)}/${encodeURIComponent(assetName)}`;
   const headers = { "User-Agent": "AS-Cloud-CDN/2.0" };
   if (rangeHeader) headers.Range = rangeHeader;
   return fetch(url, {
@@ -320,6 +342,8 @@ export default async function handler(req, res) {
       res.status(isPartial ? 206 : 200);
       if (req.method === "HEAD") return res.end();
 
+      // Build matching part slice list and pipeline fetches for high-speed streaming
+      const slices = [];
       let cursor = 0;
       for (const part of parts) {
         const pSize = Number(part.size || 0);
@@ -332,9 +356,22 @@ export default async function handler(req, res) {
         const sliceFrom = Math.max(0, startByte - pStart);
         const sliceTo = Math.min(pSize - 1, endByte - pStart);
         const partRange = (sliceFrom > 0 || sliceTo < pSize - 1) ? `bytes=${sliceFrom}-${sliceTo}` : null;
-        const partRes = await fetchBackendAssetStream(part.name, partRange);
+        slices.push({
+          name: part.name,
+          bucketTag: part.bucketTag || CDN_TAG,
+          partRange,
+        });
+      }
+
+      let nextFetch = slices.length ? fetchBackendAssetStream(slices[0].name, slices[0].partRange, slices[0].bucketTag) : null;
+      for (let i = 0; i < slices.length; i++) {
+        const partRes = await nextFetch;
+        if (i + 1 < slices.length) {
+          const nxt = slices[i + 1];
+          nextFetch = fetchBackendAssetStream(nxt.name, nxt.partRange, nxt.bucketTag);
+        }
         if (!partRes.ok && partRes.status !== 206) {
-          throw new Error(`Missing CDN segment ${part.name}`);
+          throw new Error(`Missing CDN segment ${slices[i].name}`);
         }
         await streamWebBodyToNodeRes(partRes.body, res);
       }
@@ -347,25 +384,30 @@ export default async function handler(req, res) {
     }
   }
 
-  // 2. List AS Cloud CDN Files (zero external/GitHub metadata exposed)
+  // 2. List AS Cloud CDN Files (paginated, zero external/GitHub metadata exposed)
   if (req.method === "GET" && action === "cdn_list") {
     try {
-      const listRes = await fetch(
-        `https://api.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases/${CDN_RELEASE_ID}/assets?per_page=100`,
-        {
-          headers: {
-            Authorization: `Bearer ${UGV0_TOKEN}`,
-            Accept: "application/vnd.github.v3+json",
-            "User-Agent": "AS-Cloud-CDN/2.0",
-          },
-          signal: AbortSignal.timeout(12000),
+      const assets = [];
+      for (let page = 1; page <= 10; page++) {
+        const listRes = await fetch(
+          `https://api.github.com/repos/${CDN_OWNER}/${CDN_REPO}/releases/${CDN_RELEASE_ID}/assets?per_page=100&page=${page}`,
+          {
+            headers: {
+              Authorization: `Bearer ${UGV0_TOKEN}`,
+              Accept: "application/vnd.github.v3+json",
+              "User-Agent": "AS-Cloud-CDN/2.0",
+            },
+            signal: AbortSignal.timeout(12000),
+          }
+        );
+        if (!listRes.ok) {
+          return res.status(listRes.status).json({ error: `AS Cloud CDN storage error (HTTP ${listRes.status}).` });
         }
-      );
-      if (!listRes.ok) {
-        return res.status(listRes.status).json({ error: `AS Cloud CDN storage error (HTTP ${listRes.status}).` });
+        const batch = await listRes.json();
+        if (!Array.isArray(batch) || !batch.length) break;
+        assets.push(...batch);
+        if (batch.length < 100) break;
       }
-      const rawAssets = await listRes.json();
-      const assets = Array.isArray(rawAssets) ? rawAssets : [];
       const proto = req.headers?.["x-forwarded-proto"] || "https";
       const host = req.headers?.host || "asllm.vercel.app";
 
@@ -488,12 +530,12 @@ export default async function handler(req, res) {
     }
   }
 
-  // 4. Multi-Part Chunk Receiver (allows bypassing 4.5MB serverless body cap up to 250MB+)
+  // 4. Multi-Part Chunk Receiver (supports up to 2GB+ files via 3.8MB binary segments)
   if (req.method === "POST" && action === "cdn_chunk") {
     try {
       const uploadId = String(req.query?.uploadId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
       const index = parseInt(String(req.query?.index || "0"), 10);
-      if (!uploadId || Number.isNaN(index) || index < 0 || index > 500) {
+      if (!uploadId || Number.isNaN(index) || index < 0 || index > 2000) {
         return res.status(400).json({ error: "Invalid chunk uploadId or index." });
       }
       const buffer = await readRawBody(req, 4.4 * 1024 * 1024);
@@ -501,16 +543,30 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Empty chunk payload." });
       }
       const partName = `aspart_${uploadId}_${String(index).padStart(4, "0")}`;
-      const upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream");
+      let targetReleaseId = CHUNK_RELEASE_ID;
+      let targetTag = CHUNK_TAG;
+      let upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream", targetReleaseId);
+
+      // Auto-roll to a fresh segment bucket if the primary chunk bucket reaches asset capacity
+      if (upRes.status === 422) {
+        const altTag = `chunks-${Math.floor(Date.now() / (1000 * 3600 * 24))}`;
+        const alt = await resolveOrCreateRollingChunkBucket(altTag);
+        if (alt) {
+          targetReleaseId = alt.id;
+          targetTag = alt.tag;
+          upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream", targetReleaseId);
+        }
+      }
+
       if (!upRes.ok) {
         const msg = await upRes.text();
-        return res.status(upRes.status).json({ error: `Chunk storage error (HTTP ${upRes.status}): ${msg.slice(0, 120)}` });
+        return res.status(upRes.status).json({ error: `Segment storage error (HTTP ${upRes.status}): ${msg.slice(0, 120)}` });
       }
       const asset = await upRes.json();
       return res.status(200).json({
         success: true,
         index,
-        part: { name: asset.name || partName, id: asset.id, size: buffer.length },
+        part: { name: asset.name || partName, id: asset.id, size: buffer.length, bucketTag: targetTag },
       });
     } catch (err) {
       return res.status(err.statusCode || 500).json({ error: err.message || "Chunk upload failed." });
@@ -545,7 +601,12 @@ export default async function handler(req, res) {
             size: totalSize,
             contentType,
             chunked: true,
-            parts: parts.map((p) => ({ name: p.name, id: p.id, size: Number(p.size || 0) })),
+            parts: parts.map((p) => ({
+              name: p.name,
+              id: p.id,
+              size: Number(p.size || 0),
+              bucketTag: p.bucketTag || CDN_TAG,
+            })),
             createdAt: new Date().toISOString(),
           }),
           "utf8"

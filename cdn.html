@@ -421,9 +421,9 @@
     <div class="hero">
       <div>
         <h1>AS Cloud CDN</h1>
-        <p>Upload any file, media, bundle, or script directly to our dedicated global edge network and generate permanent, CORS-ready HTTPS CDN links up to 200 MB per file.</p>
+        <p>Upload any file, media, bundle, or script directly to our dedicated global edge network and generate permanent, CORS-ready HTTPS CDN links up to 2 GB per file.</p>
       </div>
-      <span class="badge green">Chunked Streaming &bull; Up to 200 MB</span>
+      <span class="badge green">Parallel Chunked Streaming &bull; Up to 2 GB</span>
     </div>
 
     <!-- Upload Card -->
@@ -455,7 +455,7 @@
         <div id="dropzone" class="dropzone">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <div class="dropzone-title" id="dropzoneTitle">Drop files here or tap to browse</div>
-          <div class="dropzone-sub">Any format supported: JS, CSS, JSON, PNG/JPG/WEBP/SVG, MP4/WEBM, MP3/WAV, PDF, ZIP, WASM, Fonts — auto-chunked streaming up to 200 MB per file.</div>
+          <div class="dropzone-sub">Any format supported: JS, CSS, JSON, PNG/JPG/WEBP/SVG, MP4/WEBM, MP3/WAV, PDF, ZIP, WASM, Fonts — parallel chunked streaming up to 2 GB per file.</div>
           <input id="fileInput" type="file" multiple style="display:none;">
         </div>
 
@@ -562,9 +562,10 @@
       'use strict';
 
       const HISTORY_KEY = 'ascloud_cdn_history_v2';
-      const CHUNK_SIZE = 3 * 1024 * 1024; // 3.0 MB raw binary per chunk (safely inside 4.5MB limit)
-      const SINGLE_LIMIT = 3.5 * 1024 * 1024;
-      const MAX_FILE_SIZE = 200 * 1024 * 1024; // 200 MB via chunked streaming
+      const CHUNK_SIZE = Math.floor(3.8 * 1024 * 1024); // 3.8 MB raw binary per chunk (safely under 4.5MB limit)
+      const SINGLE_LIMIT = Math.floor(3.8 * 1024 * 1024);
+      const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024; // 2 GB via parallel chunked streaming
+      const CONCURRENCY = 3;
 
       let selectedMode = 'file';
       let pickedFiles = [];
@@ -603,7 +604,8 @@
         const n = Number(b || 0);
         if (n < 1024) return `${n} B`;
         if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
       }
 
       function buildEmbedSnippet(url, filename) {
@@ -661,7 +663,7 @@
         let total = 0;
         for (const f of Array.from(fileList)) {
           if (f.size > MAX_FILE_SIZE) {
-            toast(`${f.name} exceeds 200 MB limit.`);
+            toast(`${f.name} exceeds 2 GB limit.`);
             continue;
           }
           if (f.size === 0) {
@@ -714,33 +716,56 @@
           return data;
         }
 
-        // Large file (> 3.5 MB): Automatic 3.0 MB Raw Binary Chunked Streaming
+        // Large file (> 3.8 MB): Parallel 3.8 MB Raw Binary Chunked Streaming (with auto-retry)
         const totalParts = Math.ceil(file.size / CHUNK_SIZE);
         const uploadId = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-        const uploadedParts = [];
+        const uploadedParts = new Array(totalParts);
         const startedAt = performance.now();
+        let nextIndex = 0;
+        let completedBytes = 0;
+        let completedParts = 0;
 
-        for (let i = 0; i < totalParts; i++) {
-          const start = i * CHUNK_SIZE;
+        async function uploadPartWithRetry(idx) {
+          const start = idx * CHUNK_SIZE;
           const end = Math.min(file.size, start + CHUNK_SIZE);
           const slice = file.slice(start, end);
-          const elapsedSec = Math.max(0.2, (performance.now() - startedAt) / 1000);
-          const speedMbps = ((start / (1024 * 1024)) / elapsedSec).toFixed(1);
-          const pct = Math.max(4, Math.round((i / totalParts) * 92));
-
-          setProgress(true, `${file.name} · Part ${i + 1}/${totalParts} (${speedMbps} MB/s)`, pct);
-
-          const cRes = await fetch(`/api/upload?action=cdn_chunk&uploadId=${encodeURIComponent(uploadId)}&index=${i}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/octet-stream' },
-            body: slice,
-          });
-          const cData = await cRes.json();
-          if (!cRes.ok || !cData.part) {
-            throw new Error(cData.error || `Chunk ${i + 1} failed (HTTP ${cRes.status})`);
+          let lastErr = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              const cRes = await fetch(`/api/upload?action=cdn_chunk&uploadId=${encodeURIComponent(uploadId)}&index=${idx}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/octet-stream' },
+                body: slice,
+              });
+              const cData = await cRes.json();
+              if (!cRes.ok || !cData.part) {
+                throw new Error(cData.error || `Segment ${idx + 1} failed (HTTP ${cRes.status})`);
+              }
+              uploadedParts[idx] = cData.part;
+              completedParts++;
+              completedBytes += (end - start);
+              const elapsedSec = Math.max(0.2, (performance.now() - startedAt) / 1000);
+              const mbps = (completedBytes / (1024 * 1024)) / elapsedSec;
+              const remSec = mbps > 0.05 ? Math.ceil(((file.size - completedBytes) / (1024 * 1024)) / mbps) : 0;
+              const pct = Math.max(4, Math.round((completedBytes / file.size) * 93));
+              setProgress(true, `${file.name} · ${completedParts}/${totalParts} (${mbps.toFixed(1)} MB/s · ~${remSec}s left)`, pct);
+              return;
+            } catch (err) {
+              lastErr = err;
+              await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+            }
           }
-          uploadedParts.push(cData.part);
+          throw lastErr || new Error(`Segment ${idx + 1} failed after retries`);
         }
+
+        const workers = Array.from({ length: Math.min(CONCURRENCY, totalParts) }, async () => {
+          while (true) {
+            const idx = nextIndex++;
+            if (idx >= totalParts) break;
+            await uploadPartWithRetry(idx);
+          }
+        });
+        await Promise.all(workers);
 
         setProgress(true, `Finalizing ${file.name} on AS Cloud Edge...`, 96);
         const finRes = await fetch('/api/upload?action=cdn_finalize', {
