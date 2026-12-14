@@ -246,7 +246,7 @@ export default async function handler(req, res) {
   if ((req.method === "GET" || req.method === "HEAD") && action === "cdn_serve") {
     const rawFile = req.query.file || req.query.name || "";
     const filename = sanitizeAssetFilename(Array.isArray(rawFile) ? rawFile[0] : rawFile);
-    if (!filename || filename.startsWith(".part_") || filename.endsWith(".ascdn")) {
+    if (!filename || filename.startsWith("aspart_") || filename.startsWith(".part_") || filename.startsWith("default.part_") || filename.endsWith(".ascdn")) {
       return res.status(404).json({ error: "Asset not found on AS Cloud CDN." });
     }
 
@@ -370,7 +370,9 @@ export default async function handler(req, res) {
       const host = req.headers?.host || "asllm.vercel.app";
 
       const manifests = assets.filter((a) => a.name && a.name.endsWith(".ascdn"));
-      const singleFiles = assets.filter((a) => a.name && !a.name.startsWith(".part_") && !a.name.endsWith(".ascdn"));
+      const singleFiles = assets.filter(
+        (a) => a.name && !a.name.startsWith("aspart_") && !a.name.startsWith(".part_") && !a.name.startsWith("default.part_") && !a.name.endsWith(".ascdn")
+      );
 
       const chunkedItems = await Promise.all(
         manifests.map(async (m) => {
@@ -498,7 +500,7 @@ export default async function handler(req, res) {
       if (!buffer.length) {
         return res.status(400).json({ error: "Empty chunk payload." });
       }
-      const partName = `.part_${uploadId}_${String(index).padStart(4, "0")}`;
+      const partName = `aspart_${uploadId}_${String(index).padStart(4, "0")}`;
       const upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream");
       if (!upRes.ok) {
         const msg = await upRes.text();
