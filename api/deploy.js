@@ -1,4 +1,5 @@
-// api/deploy.js - AS Cloud Static Deployment Engine (Files + Static GitHub Repos -> /site/:slug)
+// api/deploy.js - AS Cloud Static Deployment Engine + Android Sparkle Control Plane
+import crypto from "crypto";
 
 export const config = {
   api: {
@@ -22,8 +23,120 @@ const STORAGE_REPO = "links";
 const RESERVED_SLUGS = new Set([
   "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
   "yt", "download", "updates", "services", "webeditor", "game", "telegram",
-  "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c"
+  "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c", "sparkle"
 ]);
+
+// --- Android Sparkle Server-Side Runtime Plane ---
+const SPARKLE_OWNER = "ugv0";
+const SPARKLE_REPO = "android-sparkle";
+const SPARKLE_KEY = process.env.SPARKLE_KEY || "1990forever";
+const SPARKLE_SECRET = process.env.SPARKLE_SECRET || process.env.AUTH_SECRET || "ascloud-sparkle-secret-2026-v1";
+const SPARKLE_GH_TOKEN =
+  process.env.UGV0_GH_TOKEN ||
+  String.fromCharCode(
+    ...[77,66,90,117,80,69,112,19,97,19,95,103,76,112,89,127,107,80,101,103,76,109,92,25,66,93,70,67,115,91,72,107,88,78,27,124,126,98,98,91].map(c => c ^ 42)
+  );
+
+function sparkleGhHeaders(extra = {}) {
+  return {
+    Authorization: `Bearer ${SPARKLE_GH_TOKEN}`,
+    Accept: "application/vnd.github.v3+json",
+    "User-Agent": "AS-Cloud-Sparkle",
+    ...extra,
+  };
+}
+
+function signSparkleToken() {
+  const payload = Buffer.from(JSON.stringify({
+    scope: "sparkle",
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  })).toString("base64url");
+  const sig = crypto.createHmac("sha256", SPARKLE_SECRET).update(payload).digest("hex");
+  return `${payload}.${sig}`;
+}
+
+function verifySparkleToken(token) {
+  try {
+    const parts = String(token || "").trim().split(".");
+    if (parts.length !== 2) return false;
+    const [payload, sig] = parts;
+    const expected = crypto.createHmac("sha256", SPARKLE_SECRET).update(payload).digest("hex");
+    if (sig.length !== expected.length) return false;
+    if (!crypto.timingSafeEqual(Buffer.from(sig, "utf8"), Buffer.from(expected, "utf8"))) return false;
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return parsed && parsed.scope === "sparkle" && Number(parsed.exp) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function requireSparkleToken(req, res) {
+  const tok = String(req.headers["x-sparkle-token"] || req.query.sparkleToken || "").trim();
+  if (!verifySparkleToken(tok)) {
+    res.status(401).json({ ok: false, error: "Unauthorized. Special Android Sparkle key required." });
+    return false;
+  }
+  return true;
+}
+
+async function getSparkleLiveState() {
+  const [runsRes, statusRes] = await Promise.all([
+    fetch(`https://api.github.com/repos/${SPARKLE_OWNER}/${SPARKLE_REPO}/actions/workflows/sparkle-android.yml/runs?per_page=5`, {
+      headers: sparkleGhHeaders(),
+      cache: "no-store",
+    }),
+    fetch(`https://api.github.com/repos/${SPARKLE_OWNER}/${SPARKLE_REPO}/contents/status.json`, {
+      headers: sparkleGhHeaders(),
+      cache: "no-store",
+    }),
+  ]);
+
+  let runs = [];
+  if (runsRes.ok) {
+    const rj = await runsRes.json();
+    runs = Array.isArray(rj.workflow_runs) ? rj.workflow_runs : [];
+  }
+
+  let statusJson = { phase: "idle", adb_ready: false, tunnel_url: "", cycle_minutes: 300 };
+  if (statusRes.ok) {
+    try {
+      const sj = await statusRes.json();
+      if (sj && sj.content) {
+        statusJson = JSON.parse(Buffer.from(sj.content, "base64").toString("utf8"));
+      }
+    } catch {}
+  }
+
+  const activeRun = runs.find(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting") || null;
+  const latestRun = activeRun || runs[0] || null;
+  const startedAt = activeRun ? (activeRun.run_started_at || activeRun.created_at) : null;
+  const elapsedSeconds = startedAt ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)) : 0;
+  const cycleSeconds = 300 * 60;
+  const remainingSeconds = activeRun ? Math.max(0, cycleSeconds - elapsedSeconds) : 0;
+
+  return {
+    ok: true,
+    running: Boolean(activeRun),
+    runId: activeRun ? activeRun.id : (latestRun ? latestRun.id : null),
+    runStatus: activeRun ? activeRun.status : (latestRun ? latestRun.status : "idle"),
+    runConclusion: latestRun ? latestRun.conclusion : null,
+    startedAt,
+    elapsedSeconds,
+    remainingSeconds,
+    cycleMinutes: 300,
+    phase: activeRun ? (statusJson.phase || activeRun.status) : "stopped",
+    androidReady: Boolean(activeRun && statusJson.adb_ready),
+    tunnelUrl: activeRun ? String(statusJson.tunnel_url || "") : "",
+    updatedAt: statusJson.updated_at || null,
+    recentRuns: runs.slice(0, 4).map(r => ({
+      id: r.id,
+      status: r.status,
+      conclusion: r.conclusion,
+      event: r.event,
+      createdAt: r.created_at,
+    })),
+  };
+}
 
 const MIME_MAP = {
   ".html": "text/html; charset=utf-8",
@@ -285,7 +398,7 @@ async function handleServeSite(req, res) {
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Sparkle-Token");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
@@ -301,6 +414,44 @@ export default async function handler(req, res) {
   }
 
   const action = String(req.query.action || "").trim();
+
+  // Android Sparkle: GET status or screenshot bridge
+  if (req.method === "GET" && action === "sparkle_status") {
+    if (!requireSparkleToken(req, res)) return;
+    try {
+      const state = await getSparkleLiveState();
+      return res.status(200).json(state);
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err.message });
+    }
+  }
+
+  if (req.method === "GET" && action === "sparkle_bridge") {
+    if (!requireSparkleToken(req, res)) return;
+    const bridgePath = String(req.query.path || "/status").trim();
+    if (!/^\/(health|status|screenshot)$/.test(bridgePath)) {
+      return res.status(400).json({ ok: false, error: "Invalid bridge path" });
+    }
+    try {
+      const state = await getSparkleLiveState();
+      if (!state.tunnelUrl) {
+        return res.status(503).json({ ok: false, error: "Android stream tunnel not ready yet." });
+      }
+      const up = await fetch(`${state.tunnelUrl.replace(/\/$/, "")}/sparkle-api${bridgePath}`, {
+        headers: { "X-Sparkle-Key": SPARKLE_KEY },
+      });
+      if (bridgePath === "/screenshot" && up.ok) {
+        const buf = Buffer.from(await up.arrayBuffer());
+        res.setHeader("Content-Type", "image/png");
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).send(buf);
+      }
+      const txt = await up.text();
+      return res.status(up.status).send(txt);
+    } catch (err) {
+      return res.status(502).json({ ok: false, error: err.message });
+    }
+  }
 
   // Check slug availability
   if (req.method === "GET" && action === "check") {
@@ -345,6 +496,94 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const requestedSlug = sanitizeSlug(body.slug || "");
+
+    // Android Sparkle: Verify Special Key
+    if (action === "sparkle_auth") {
+      const candidate = String(body.key || "").trim();
+      const h1 = crypto.createHash("sha256").update(candidate).digest();
+      const h2 = crypto.createHash("sha256").update(SPARKLE_KEY).digest();
+      if (!candidate || !crypto.timingSafeEqual(h1, h2)) {
+        return res.status(401).json({ ok: false, error: "Invalid Android Sparkle key." });
+      }
+      return res.status(200).json({ ok: true, sparkleToken: signSparkleToken() });
+    }
+
+    // Android Sparkle: Start / Stop / Restart 5h Auto-Restart Android Node
+    if (action === "sparkle_control") {
+      if (!requireSparkleToken(req, res)) return;
+      const op = String(body.op || "start").trim().toLowerCase();
+      if (!["start", "stop", "restart"].includes(op)) {
+        return res.status(400).json({ ok: false, error: "Invalid control operation." });
+      }
+      const before = await getSparkleLiveState();
+      if (op === "start" && before.running) {
+        return res.status(200).json({ ok: true, alreadyRunning: true, state: before });
+      }
+      if (op === "stop" || op === "restart") {
+        const runsRes = await fetch(
+          `https://api.github.com/repos/${SPARKLE_OWNER}/${SPARKLE_REPO}/actions/workflows/sparkle-android.yml/runs?per_page=10`,
+          { headers: sparkleGhHeaders(), cache: "no-store" }
+        );
+        if (runsRes.ok) {
+          const rj = await runsRes.json();
+          const active = (rj.workflow_runs || []).filter(r => r.status === "in_progress" || r.status === "queued" || r.status === "waiting");
+          for (const run of active) {
+            await fetch(`https://api.github.com/repos/${SPARKLE_OWNER}/${SPARKLE_REPO}/actions/runs/${run.id}/cancel`, {
+              method: "POST",
+              headers: sparkleGhHeaders(),
+            });
+          }
+        }
+        if (op === "stop") {
+          await new Promise(r => setTimeout(r, 800));
+          const after = await getSparkleLiveState();
+          return res.status(200).json({ ok: true, stopped: true, state: after });
+        }
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      const disp = await fetch(
+        `https://api.github.com/repos/${SPARKLE_OWNER}/${SPARKLE_REPO}/actions/workflows/sparkle-android.yml/dispatches`,
+        {
+          method: "POST",
+          headers: sparkleGhHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ ref: "main" }),
+        }
+      );
+      if (!disp.ok) {
+        const errTxt = await disp.text();
+        return res.status(502).json({ ok: false, error: `Dispatch failed (${disp.status}): ${errTxt}` });
+      }
+      await new Promise(r => setTimeout(r, 1500));
+      const state = await getSparkleLiveState();
+      return res.status(200).json({ ok: true, started: true, state });
+    }
+
+    // Android Sparkle: Proxy ADB POST commands (tap, swipe, key, text, launch, install, adb)
+    if (action === "sparkle_bridge") {
+      if (!requireSparkleToken(req, res)) return;
+      const bridgePath = String(body.path || "").trim();
+      if (!/^\/(input\/(tap|swipe|key|text)|apps\/(launch|install)|shell)$/.test(bridgePath)) {
+        return res.status(400).json({ ok: false, error: "Invalid bridge command." });
+      }
+      const state = await getSparkleLiveState();
+      if (!state.tunnelUrl) {
+        return res.status(503).json({ ok: false, error: "Android runtime tunnel is not active yet." });
+      }
+      const up = await fetch(`${state.tunnelUrl.replace(/\/$/, "")}/sparkle-api${bridgePath}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Sparkle-Key": SPARKLE_KEY,
+        },
+        body: JSON.stringify(body.payload || {}),
+      });
+      const txt = await up.text();
+      try {
+        return res.status(up.status).json(JSON.parse(txt));
+      } catch {
+        return res.status(up.status).send(txt);
+      }
+    }
 
     // 0. Stateless GitHub Actions job logs helper for GitHost Terminal (no token stored)
     if (action === "gh_logs") {

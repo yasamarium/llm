@@ -683,7 +683,33 @@ export default async function handler(req, res) {
     // 1.5 Invite Gate & Permanent Membership Code Verification
     // -------------------------------------------------------------------------
     if (action === "verify_invite_gate" && req.method === "POST") {
-      const { code, type } = req.body || {};
+      const { code, type, checkPass, passToken } = req.body || {};
+
+      // Cryptographic verification of stored invite/membership passToken
+      if (checkPass || type === "check_pass") {
+        try {
+          if (!passToken || typeof passToken !== "string") {
+            return res.status(401).json({ valid: false, error: "Missing access pass." });
+          }
+          const decoded = Buffer.from(passToken, "base64").toString("utf8");
+          const lastColon = decoded.lastIndexOf(":");
+          if (lastColon <= 0) {
+            return res.status(401).json({ valid: false, error: "Invalid access pass." });
+          }
+          const payload = decoded.slice(0, lastColon);
+          const sig = decoded.slice(lastColon + 1);
+          const expected = crypto.createHmac("sha256", AUTH_SECRET).update(payload).digest("hex");
+          const sigBuf = Buffer.from(sig, "utf8");
+          const expBuf = Buffer.from(expected, "utf8");
+          if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf) || !payload.startsWith("invite_cleared:")) {
+            return res.status(401).json({ valid: false, error: "Access pass verification failed." });
+          }
+          return res.status(200).json({ status: "ok", valid: true });
+        } catch (_) {
+          return res.status(401).json({ valid: false, error: "Invalid access pass." });
+        }
+      }
+
       const cleanCode = (code || "").trim();
 
       // Permanent membership code (strictly kept on backend, never exposed to client)

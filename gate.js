@@ -1,0 +1,208 @@
+// Global Site Access Gate — Enforces Membership Code or Invitation Key across all routes
+(function () {
+  'use strict';
+
+  // Pages with their own built-in full auth gate (#asAuthGateOverlay) handle gating via app.js
+  const hasNativeChatGate = () => Boolean(document.getElementById('asAuthGateOverlay'));
+
+  function isStoredInviteValid() {
+    try {
+      return localStorage.getItem('as_invite_cleared') === 'true' && Boolean(localStorage.getItem('as_invite_pass'));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  let lockStyleEl = null;
+
+  function applyPreLockStyle() {
+    if (lockStyleEl) return;
+    lockStyleEl = document.createElement('style');
+    lockStyleEl.id = 'asGlobalGateLockStyle';
+    lockStyleEl.textContent = `
+      html, body { overflow: hidden !important; background: #000 !important; }
+      body > *:not(#asGlobalSiteGate) { visibility: hidden !important; pointer-events: none !important; }
+    `;
+    (document.head || document.documentElement).appendChild(lockStyleEl);
+  }
+
+  function removePreLockStyle() {
+    if (lockStyleEl && lockStyleEl.parentNode) {
+      lockStyleEl.parentNode.removeChild(lockStyleEl);
+      lockStyleEl = null;
+    }
+  }
+
+  function mountGateOverlay(noticeMsg = '') {
+    if (hasNativeChatGate()) return;
+    applyPreLockStyle();
+
+    const buildUI = () => {
+      if (hasNativeChatGate()) {
+        removePreLockStyle();
+        return;
+      }
+      if (document.getElementById('asGlobalSiteGate')) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'asGlobalSiteGate';
+      wrap.style.cssText = [
+        'position:fixed', 'inset:0', 'z-index:2147483647',
+        'background:rgba(0,0,0,0.98)', 'display:flex', 'align-items:center',
+        'justify-content:center', 'padding:18px',
+        'font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif',
+        'color:#f5f5f7', 'visibility:visible', 'pointer-events:auto'
+      ].join(';');
+
+      wrap.innerHTML = `
+        <div style="width:100%;max-width:420px;background:#0a0a0c;border:1px solid rgba(255,255,255,0.14);border-radius:20px;padding:24px;box-shadow:0 28px 80px rgba(0,0,0,0.9);display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;">
+            <div style="width:46px;height:46px;border-radius:14px;background:#141417;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h2 style="font-size:20px;font-weight:800;letter-spacing:-0.4px;margin:0;color:#fff;">Invite-Only Access</h2>
+            <p style="font-size:13px;color:#8e8e93;line-height:1.45;margin:0;">Enter your Permanent Membership Code or Invitation Key to enter AS Cloud.</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#141417;border:1px solid rgba(255,255,255,0.09);border-radius:12px;">
+            <button id="asGateTabMem" type="button" style="padding:8px 10px;border-radius:9px;border:none;background:#fff;color:#000;font-weight:700;font-size:12.5px;cursor:pointer;">Membership Code</button>
+            <button id="asGateTabInv" type="button" style="padding:8px 10px;border-radius:9px;border:none;background:transparent;color:#8e8e93;font-weight:600;font-size:12.5px;cursor:pointer;">Invitation Key</button>
+          </div>
+
+          <form id="asGateForm" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label id="asGateLabel" for="asGateInput" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#8e8e93;">Permanent Membership Code</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="asGateInput" type="password" placeholder="Enter membership code" autocomplete="off" style="flex:1;min-width:0;background:#141417;border:1px solid rgba(255,255,255,0.14);color:#fff;padding:11px 12px;border-radius:11px;font-size:15px;outline:none;font-family:JetBrains Mono,monospace;">
+                <button id="asGateEye" type="button" style="padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,0.14);background:#141417;color:#d4d4d8;font-size:12px;font-weight:600;cursor:pointer;">Show</button>
+              </div>
+            </div>
+
+            <div id="asGateErr" style="display:${noticeMsg ? 'block' : 'none'};padding:9px 12px;border-radius:10px;background:rgba(255,69,58,0.12);border:1px solid rgba(255,69,58,0.35);color:#ff6961;font-size:12.5px;line-height:1.4;">${noticeMsg}</div>
+
+            <button id="asGateSubmit" type="submit" style="padding:11px 16px;border-radius:12px;border:none;background:#fff;color:#000;font-size:14px;font-weight:700;cursor:pointer;">Unlock Website</button>
+          </form>
+        </div>
+      `;
+
+      document.body.appendChild(wrap);
+
+      let mode = 'membership';
+      const tabMem = document.getElementById('asGateTabMem');
+      const tabInv = document.getElementById('asGateTabInv');
+      const lbl = document.getElementById('asGateLabel');
+      const inp = document.getElementById('asGateInput');
+      const eye = document.getElementById('asGateEye');
+      const err = document.getElementById('asGateErr');
+      const btn = document.getElementById('asGateSubmit');
+
+      const setMode = (m) => {
+        mode = m;
+        err.style.display = 'none';
+        if (m === 'membership') {
+          tabMem.style.background = '#fff'; tabMem.style.color = '#000'; tabMem.style.fontWeight = '700';
+          tabInv.style.background = 'transparent'; tabInv.style.color = '#8e8e93'; tabInv.style.fontWeight = '600';
+          lbl.textContent = 'Permanent Membership Code';
+          inp.type = 'password';
+          inp.placeholder = 'Enter membership code';
+          eye.style.display = 'inline-block';
+        } else {
+          tabInv.style.background = '#fff'; tabInv.style.color = '#000'; tabInv.style.fontWeight = '700';
+          tabMem.style.background = 'transparent'; tabMem.style.color = '#8e8e93'; tabMem.style.fontWeight = '600';
+          lbl.textContent = 'Invitation Key';
+          inp.type = 'text';
+          inp.placeholder = 'Enter invite key (e.g. AS-INV-XXXX)';
+          eye.style.display = 'none';
+        }
+        inp.value = '';
+        inp.focus();
+      };
+
+      tabMem.addEventListener('click', () => setMode('membership'));
+      tabInv.addEventListener('click', () => setMode('invite'));
+      eye.addEventListener('click', () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        eye.textContent = show ? 'Hide' : 'Show';
+      });
+
+      document.getElementById('asGateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = inp.value.trim();
+        if (!code) {
+          err.textContent = mode === 'invite' ? 'Please enter your invitation key.' : 'Please enter your permanent membership code.';
+          err.style.display = 'block';
+          return;
+        }
+        err.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Verifying...';
+        try {
+          const r = await fetch('/api/msg?action=verify_invite_gate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, type: mode }),
+          });
+          const data = await r.json().catch(() => ({}));
+          if (r.ok && data && data.valid && data.passToken) {
+            localStorage.setItem('as_invite_cleared', 'true');
+            localStorage.setItem('as_invite_pass', data.passToken);
+            removePreLockStyle();
+            wrap.remove();
+            window.dispatchEvent(new CustomEvent('as-gate-unlocked'));
+          } else {
+            err.textContent = (data && data.error) || 'Invalid membership code or invitation key.';
+            err.style.display = 'block';
+          }
+        } catch (_) {
+          err.textContent = 'Verification server unreachable. Please try again.';
+          err.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Unlock Website';
+        }
+      });
+
+      setTimeout(() => inp.focus(), 50);
+    };
+
+    if (document.body) buildUI();
+    else window.addEventListener('DOMContentLoaded', buildUI);
+  }
+
+  // Immediate check before page interaction
+  if (!isStoredInviteValid()) {
+    if (document.readyState === 'loading') {
+      // Wait for DOM so chat.html's native #asAuthGateOverlay can be detected accurately
+      applyPreLockStyle();
+      window.addEventListener('DOMContentLoaded', () => {
+        if (hasNativeChatGate()) {
+          removePreLockStyle();
+        } else {
+          mountGateOverlay();
+        }
+      });
+    } else if (!hasNativeChatGate()) {
+      mountGateOverlay();
+    }
+  } else {
+    // Cryptographic background verification of stored passToken
+    const passToken = localStorage.getItem('as_invite_pass');
+    fetch('/api/msg?action=verify_invite_gate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ checkPass: true, passToken }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d || !d.valid) {
+          localStorage.removeItem('as_invite_cleared');
+          localStorage.removeItem('as_invite_pass');
+          if (!hasNativeChatGate()) {
+            mountGateOverlay('Your access pass expired or is invalid. Please verify again.');
+          }
+        }
+      })
+      .catch(() => {});
+  }
+})();

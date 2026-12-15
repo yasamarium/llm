@@ -4405,8 +4405,8 @@
 
   function isInviteCleared() {
     const cleared = localStorage.getItem("as_invite_cleared") === "true";
-    const hasUser = !!(localStorage.getItem("as_user") || localStorage.getItem("as_msg_current_user"));
-    return cleared || hasUser;
+    const pass = localStorage.getItem("as_invite_pass");
+    return Boolean(cleared && pass);
   }
 
   function renderGateViews() {
@@ -4544,6 +4544,10 @@
     if (!asAuthGateOverlay) return;
     hideAuthError();
     renderGateViews();
+    const closeBtn = document.getElementById("closeAuthGateBtn");
+    if (closeBtn) {
+      closeBtn.style.display = (isInviteCleared() && currentUser && sessionToken) ? "flex" : "none";
+    }
     if (notice) {
       if (isInviteCleared()) {
         showAuthError(notice);
@@ -4562,6 +4566,10 @@
   }
 
   function hideAuthGate() {
+    if (!isInviteCleared() || !currentUser || !sessionToken) {
+      showAuthGate();
+      return;
+    }
     stopChatTgPolling();
     stopChatWaPolling();
     if (!asAuthGateOverlay) return;
@@ -5231,11 +5239,11 @@
       });
     });
 
-    // Close overlay on backdrop click
+    // Backdrop click only closes modal if already invite-cleared AND signed in
     const overlayElem = document.getElementById("asAuthGateOverlay");
     if (overlayElem) {
       overlayElem.addEventListener("click", (e) => {
-        if (e.target === overlayElem) {
+        if (e.target === overlayElem && isInviteCleared() && currentUser && sessionToken) {
           hideAuthGate();
         }
       });
@@ -5636,12 +5644,32 @@
     setupSupportModalEvents();
 
     try {
-      // Auto-verify if link opened with email verification code
+      // Enforce valid cryptographic invite/membership pass across entire session
+      const passToken = localStorage.getItem("as_invite_pass");
+      if (!isInviteCleared()) {
+        showAuthGate();
+        return;
+      }
+      fetch("/api/msg?action=verify_invite_gate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checkPass: true, passToken }),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d || !d.valid) {
+            localStorage.removeItem("as_invite_cleared");
+            localStorage.removeItem("as_invite_pass");
+            showAuthGate("Invite key or membership code required to enter.");
+          }
+        })
+        .catch(() => {});
+
+      // Auto-verify if link opened with email verification code (still requires invite pass)
       const urlParams = new URLSearchParams(window.location.search);
       const urlEmail = urlParams.get("email");
       const urlCode = urlParams.get("code");
       if (urlEmail && urlCode) {
-        localStorage.setItem("as_invite_cleared", "true");
         showAuthGate();
         switchAuthMode("email");
         if (chatEmailInput) chatEmailInput.value = urlEmail;
