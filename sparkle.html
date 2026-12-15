@@ -600,6 +600,8 @@
       let fallbackTimer = null;
       let pointerStart = null;
       let lastMoveSentAt = 0;
+      let forceJpegMode = false;
+      let videoDecoder = null;
 
       function fitPhoneBox() {
         const availH = Math.max(360, window.innerHeight - 175);
@@ -637,6 +639,13 @@
         if (wsRetryTimer) { clearTimeout(wsRetryTimer); wsRetryTimer = null; }
       }
 
+      function closeDecoder() {
+        if (videoDecoder) {
+          try { if (videoDecoder.state !== "closed") videoDecoder.close(); } catch {}
+          videoDecoder = null;
+        }
+      }
+
       function stopStream() {
         activeStreamKey = "";
         if (wsRetryTimer) { clearTimeout(wsRetryTimer); wsRetryTimer = null; }
@@ -644,6 +653,7 @@
           try { wsConn.onclose = null; wsConn.close(); } catch {}
           wsConn = null;
         }
+        closeDecoder();
         androidCanvas.classList.remove("ready");
         liveStreamImg.classList.remove("ready");
         liveStreamImg.removeAttribute("src");
@@ -729,19 +739,79 @@
 
         if (currentState.tunnelUrl && currentState.streamToken) {
           const baseHttp = currentState.tunnelUrl.replace(/\/$/, "");
+          const canH264 = !forceJpegMode && typeof VideoDecoder === "function" && typeof EncodedVideoChunk === "function";
           const wsUrl = baseHttp.replace(/^https?:/, (m) => m === "https:" ? "wss:" : "ws:") +
-            `/sparkle-api/ws?st=${encodeURIComponent(currentState.streamToken)}`;
+            `/sparkle-api/ws?st=${encodeURIComponent(currentState.streamToken)}${canH264 ? "&h264=1" : ""}`;
 
           if (forceReload || !wsConn || (wsConn.readyState !== WebSocket.OPEN && wsConn.readyState !== WebSocket.CONNECTING) || activeStreamKey !== baseHttp) {
             stopStream();
             activeStreamKey = baseHttp;
             bootSpinner.style.display = "block";
-            overlayTitle.textContent = "Connecting Live Pixel Display...";
-            overlaySub.textContent = "Opening real-time zero-lag WebSocket display & touch bridge...";
+            overlayTitle.textContent = "Connecting 60fps Pixel Display...";
+            overlaySub.textContent = "Opening hardware-accelerated live display & touch bridge...";
 
+            let wsMode = canH264 ? "h264" : "jpeg";
+            let h264Config = null;
+            let needsKeyFrame = true;
             let rendering = false;
             let pendingBlob = null;
-            async function renderFrame(blob) {
+
+            function extractAvcCodec(annexB) {
+              for (let i = 0; i < annexB.length - 5; i++) {
+                let startLen = 0;
+                if (annexB[i] === 0 && annexB[i + 1] === 0 && annexB[i + 2] === 1) startLen = 3;
+                else if (i + 3 < annexB.length && annexB[i] === 0 && annexB[i + 1] === 0 && annexB[i + 2] === 0 && annexB[i + 3] === 1) startLen = 4;
+                if (startLen > 0) {
+                  const nalPos = i + startLen;
+                  if ((annexB[nalPos] & 0x1F) === 7 && nalPos + 3 < annexB.length) {
+                    const hex = (n) => n.toString(16).padStart(2, "0").toUpperCase();
+                    return `avc1.${hex(annexB[nalPos + 1])}${hex(annexB[nalPos + 2])}${hex(annexB[nalPos + 3])}`;
+                  }
+                }
+              }
+              return "avc1.42C01E";
+            }
+
+            function concatBytes(a, b) {
+              const out = new Uint8Array(a.length + b.length);
+              out.set(a, 0);
+              out.set(b, a.length);
+              return out;
+            }
+
+            function initDecoder(codecStr) {
+              closeDecoder();
+              videoDecoder = new VideoDecoder({
+                output: (frame) => {
+                  try {
+                    if (frame.displayWidth > 0 && frame.displayHeight > 0 &&
+                        (frame.displayWidth !== screenW || frame.displayHeight !== screenH)) {
+                      screenW = frame.displayWidth;
+                      screenH = frame.displayHeight;
+                      fitPhoneBox();
+                    }
+                    canvasCtx.drawImage(frame, 0, 0, androidCanvas.width, androidCanvas.height);
+                    androidCanvas.classList.add("ready");
+                    liveStreamImg.classList.remove("ready");
+                    screenOverlay.classList.add("hidden");
+                  } finally {
+                    frame.close();
+                  }
+                },
+                error: () => {
+                  forceJpegMode = true;
+                  ensureStreamConnected(true);
+                },
+              });
+              videoDecoder.configure({
+                codec: codecStr,
+                hardwareAcceleration: "prefer-hardware",
+                optimizeForLatency: true,
+              });
+              needsKeyFrame = true;
+            }
+
+            async function renderJpegBlob(blob) {
               if (rendering) {
                 pendingBlob = blob;
                 return;
@@ -764,20 +834,62 @@
                 if (pendingBlob) {
                   const next = pendingBlob;
                   pendingBlob = null;
-                  renderFrame(next);
+                  renderJpegBlob(next);
                 }
               }
             }
 
             const ws = new WebSocket(wsUrl);
-            ws.binaryType = "blob";
+            ws.binaryType = "arraybuffer";
             wsConn = ws;
             ws.onopen = () => {
               if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
             };
             ws.onmessage = (ev) => {
-              if (ev.data instanceof Blob) {
-                renderFrame(ev.data);
+              if (typeof ev.data === "string") {
+                try {
+                  const meta = JSON.parse(ev.data);
+                  if (meta.mode) wsMode = meta.mode;
+                  if (meta.w > 0 && meta.h > 0) {
+                    screenW = meta.w;
+                    screenH = meta.h;
+                    fitPhoneBox();
+                  }
+                } catch {}
+                return;
+              }
+              if (!(ev.data instanceof ArrayBuffer)) return;
+              if (wsMode === "h264" && canH264) {
+                const view = new Uint8Array(ev.data);
+                if (view.length < 10) return;
+                const kind = view[0];
+                const dv = new DataView(ev.data, 1, 8);
+                const pts = Number(dv.getBigUint64(0, false));
+                const nal = view.subarray(9);
+                if (kind === 0) {
+                  h264Config = nal.slice();
+                  initDecoder(extractAvcCodec(h264Config));
+                  return;
+                }
+                if (!videoDecoder || videoDecoder.state !== "configured") return;
+                if (kind === 2 && needsKeyFrame) return;
+                if (kind === 2 && videoDecoder.decodeQueueSize > 3) {
+                  needsKeyFrame = true;
+                  return;
+                }
+                try {
+                  const data = kind === 1 && h264Config ? concatBytes(h264Config, nal) : nal;
+                  if (kind === 1) needsKeyFrame = false;
+                  videoDecoder.decode(new EncodedVideoChunk({
+                    type: kind === 1 ? "key" : "delta",
+                    timestamp: pts,
+                    data,
+                  }));
+                } catch {
+                  needsKeyFrame = true;
+                }
+              } else {
+                renderJpegBlob(new Blob([ev.data], { type: "image/jpeg" }));
               }
             };
             ws.onerror = () => {
@@ -786,9 +898,10 @@
             ws.onclose = () => {
               if (wsConn === ws) {
                 wsConn = null;
+                closeDecoder();
                 startFallbackPolling();
                 if (currentState && currentState.androidReady) {
-                  wsRetryTimer = setTimeout(() => ensureStreamConnected(false), 2000);
+                  wsRetryTimer = setTimeout(() => ensureStreamConnected(false), 1800);
                 }
               }
             };
@@ -957,12 +1070,22 @@
         }
         if (pointerStart.dragging) {
           const now = Date.now();
-          if (now - lastMoveSentAt >= 26) {
+          if (now - lastMoveSentAt >= 16) {
             lastMoveSentAt = now;
             wsSendJson({ t: "move", x: pt.x, y: pt.y });
           }
         }
       });
+
+      phoneScreen.addEventListener("wheel", (ev) => {
+        if (!currentState || !currentState.androidReady) return;
+        if (!wsConn || wsConn.readyState !== WebSocket.OPEN) return;
+        ev.preventDefault();
+        const pt = toAndroidCoords(ev.clientX, ev.clientY);
+        const dx = Math.max(-4, Math.min(4, -(ev.deltaX || 0) / 80));
+        const dy = Math.max(-4, Math.min(4, -(ev.deltaY || 0) / 80));
+        wsSendJson({ t: "scroll", x: pt.x, y: pt.y, dx, dy });
+      }, { passive: false });
 
       phoneScreen.addEventListener("pointerup", async (ev) => {
         if (!pointerStart || !currentState || !currentState.androidReady) return;
