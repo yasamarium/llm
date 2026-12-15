@@ -31,6 +31,7 @@ const SPARKLE_OWNER = "ugv0";
 const SPARKLE_REPO = "android-sparkle";
 const SPARKLE_KEY = process.env.SPARKLE_KEY || "1990forever";
 const SPARKLE_SECRET = process.env.SPARKLE_SECRET || process.env.AUTH_SECRET || "ascloud-sparkle-secret-2026-v1";
+const SPARKLE_BRIDGE_SECRET = process.env.SPARKLE_BRIDGE_SECRET || crypto.createHmac("sha256", SPARKLE_SECRET).update("sparkle-bridge-v2").digest("hex");
 const SPARKLE_GH_TOKEN =
   process.env.UGV0_GH_TOKEN ||
   String.fromCharCode(
@@ -53,6 +54,12 @@ function signSparkleToken() {
   })).toString("base64url");
   const sig = crypto.createHmac("sha256", SPARKLE_SECRET).update(payload).digest("hex");
   return `${payload}.${sig}`;
+}
+
+function signStreamToken() {
+  const exp = String(Date.now() + 30 * 60 * 1000);
+  const sig = crypto.createHmac("sha256", SPARKLE_BRIDGE_SECRET).update(exp).digest("hex");
+  return `${exp}.${sig}`;
 }
 
 function verifySparkleToken(token) {
@@ -114,6 +121,26 @@ async function getSparkleLiveState() {
   const cycleSeconds = 300 * 60;
   const remainingSeconds = activeRun ? Math.max(0, cycleSeconds - elapsedSeconds) : 0;
 
+  let tunnelUrl = activeRun ? String(statusJson.tunnel_url || "") : "";
+  let phase = activeRun ? (statusJson.phase || activeRun.status) : "stopped";
+  let androidReady = Boolean(activeRun && statusJson.adb_ready);
+
+  if (activeRun && tunnelUrl && !androidReady) {
+    try {
+      const probe = await fetch(`${tunnelUrl.replace(/\/$/, "")}/sparkle-api/status`, {
+        headers: { "X-Sparkle-Bridge": SPARKLE_BRIDGE_SECRET },
+        signal: AbortSignal.timeout(1800),
+      });
+      if (probe.ok) {
+        const pj = await probe.json();
+        if (pj && pj.booted) {
+          androidReady = true;
+          phase = "online";
+        }
+      }
+    } catch {}
+  }
+
   return {
     ok: true,
     running: Boolean(activeRun),
@@ -124,9 +151,10 @@ async function getSparkleLiveState() {
     elapsedSeconds,
     remainingSeconds,
     cycleMinutes: 300,
-    phase: activeRun ? (statusJson.phase || activeRun.status) : "stopped",
-    androidReady: Boolean(activeRun && statusJson.adb_ready),
-    tunnelUrl: activeRun ? String(statusJson.tunnel_url || "") : "",
+    phase,
+    androidReady,
+    tunnelUrl,
+    streamToken: activeRun ? signStreamToken() : "",
     updatedAt: statusJson.updated_at || null,
     recentRuns: runs.slice(0, 4).map(r => ({
       id: r.id,
@@ -429,7 +457,7 @@ export default async function handler(req, res) {
   if (req.method === "GET" && action === "sparkle_bridge") {
     if (!requireSparkleToken(req, res)) return;
     const bridgePath = String(req.query.path || "/status").trim();
-    if (!/^\/(health|status|screenshot)$/.test(bridgePath)) {
+    if (!/^\/(health|status|screenshot|frame\.jpg)$/.test(bridgePath)) {
       return res.status(400).json({ ok: false, error: "Invalid bridge path" });
     }
     try {
@@ -438,11 +466,11 @@ export default async function handler(req, res) {
         return res.status(503).json({ ok: false, error: "Android stream tunnel not ready yet." });
       }
       const up = await fetch(`${state.tunnelUrl.replace(/\/$/, "")}/sparkle-api${bridgePath}`, {
-        headers: { "X-Sparkle-Key": SPARKLE_KEY },
+        headers: { "X-Sparkle-Bridge": SPARKLE_BRIDGE_SECRET },
       });
-      if (bridgePath === "/screenshot" && up.ok) {
+      if ((bridgePath === "/screenshot" || bridgePath === "/frame.jpg") && up.ok) {
         const buf = Buffer.from(await up.arrayBuffer());
-        res.setHeader("Content-Type", "image/png");
+        res.setHeader("Content-Type", bridgePath === "/frame.jpg" ? "image/jpeg" : "image/png");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).send(buf);
       }
@@ -573,7 +601,7 @@ export default async function handler(req, res) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Sparkle-Key": SPARKLE_KEY,
+          "X-Sparkle-Bridge": SPARKLE_BRIDGE_SECRET,
         },
         body: JSON.stringify(body.payload || {}),
       });

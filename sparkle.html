@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>Android Sparkle • AS Cloud</title>
-  <meta name="description" content="Private invite-only Cloud Android emulator runtime powered by AS Cloud with 5-hour auto-restart.">
+  <meta name="description" content="Real Android 11 OS running live in a 5-hour auto-restart cloud runtime.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><rect x=%2230%22 y=%2218%22 width=%2240%22 height=%2264%22 rx=%228%22 fill=%22none%22 stroke=%22%2330d158%22 stroke-width=%226%22/><circle cx=%2250%22 cy=%2271%22 r=%223.5%22 fill=%22%23fff%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,27 +25,29 @@
       --success: #30d158;
       --warn: #ffd60a;
       --danger: #ff453a;
-      --accent: #0a84ff;
       --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: 'JetBrains Mono', monospace;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    body {
+    html, body {
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
     .navbar {
-      height: 58px;
-      padding: 0 18px;
-      background: rgba(0, 0, 0, 0.9);
+      height: 56px;
+      padding: 0 14px;
+      background: rgba(0, 0, 0, 0.92);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
@@ -55,12 +57,12 @@
       position: sticky;
       top: 0;
       z-index: 90;
-      gap: 10px;
+      gap: 8px;
     }
     .nav-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
     }
     .brand {
@@ -70,79 +72,82 @@
       text-decoration: none;
       color: var(--text);
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
     .brand-dot {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
-      background: linear-gradient(145deg, #1a1a1f, #09090b);
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #0d0d11;
       border: 1px solid var(--border-strong);
       display: grid;
       place-items: center;
       color: var(--success);
       flex-shrink: 0;
     }
-    .pill-tag {
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 11px;
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(48, 209, 88, 0.12);
-      border: 1px solid rgba(48, 209, 88, 0.28);
-      color: var(--success);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
       white-space: nowrap;
     }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.live { background: var(--success); box-shadow: 0 0 10px var(--success); }
+    .dot.boot { background: var(--warn); box-shadow: 0 0 10px var(--warn); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
+
     .btn {
       appearance: none;
       border: 1px solid var(--border);
       background: var(--elevated);
       color: var(--text);
       font-family: var(--font);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
       text-decoration: none;
-      transition: transform 0.15s var(--ease), border-color 0.2s, background 0.2s, opacity 0.2s;
+      transition: transform 0.14s var(--ease), border-color 0.2s, background 0.2s, opacity 0.2s;
       white-space: nowrap;
     }
-    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: #1c1c22; }
-    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: #1d1d24; }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      background: #ffffff;
-      color: #000000;
-      border-color: #ffffff;
-    }
+    .btn-primary { background: #fff; color: #000; border-color: #fff; }
     .btn-primary:hover:not(:disabled) { background: #e5e5ea; border-color: #e5e5ea; }
-    .btn-success {
-      background: rgba(48, 209, 88, 0.14);
-      border-color: rgba(48, 209, 88, 0.35);
-      color: var(--success);
-    }
-    .btn-danger {
-      background: rgba(255, 69, 58, 0.14);
-      border-color: rgba(255, 69, 58, 0.35);
-      color: var(--danger);
-    }
-    .btn-warn {
-      background: rgba(255, 214, 10, 0.12);
-      border-color: rgba(255, 214, 10, 0.32);
-      color: var(--warn);
+    .btn-success { background: rgba(48, 209, 88, 0.14); border-color: rgba(48, 209, 88, 0.35); color: var(--success); }
+    .btn-warn { background: rgba(255, 214, 10, 0.12); border-color: rgba(255, 214, 10, 0.3); color: var(--warn); }
+    .btn-danger { background: rgba(255, 69, 58, 0.14); border-color: rgba(255, 69, 58, 0.35); color: var(--danger); }
+
+    @media (max-width: 520px) {
+      .hide-xs { display: none; }
+      .btn { padding: 6px 10px; font-size: 11px; }
     }
 
     /* Special Key Gate */
@@ -155,17 +160,15 @@
     }
     .lock-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 420px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 30px 24px;
+      padding: 28px 24px;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
     }
     .lock-badge {
       display: inline-flex;
-      align-items: center;
-      gap: 6px;
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
@@ -175,29 +178,10 @@
       border: 1px solid rgba(255, 214, 10, 0.25);
       padding: 5px 11px;
       border-radius: 999px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .lock-title {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin-bottom: 8px;
-    }
-    .lock-sub {
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.55;
-      margin-bottom: 22px;
-    }
-    .field-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
+    .lock-title { font-size: 23px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .lock-sub { font-size: 14px; color: var(--muted); line-height: 1.55; margin-bottom: 20px; }
     .input {
       width: 100%;
       background: #050507;
@@ -208,197 +192,121 @@
       font-size: 14px;
       padding: 12px 14px;
       outline: none;
-      transition: border-color 0.2s;
     }
     .input:focus { border-color: rgba(255, 255, 255, 0.45); }
-    .lock-err {
-      margin-top: 12px;
-      font-size: 13px;
-      color: var(--danger);
-      min-height: 18px;
-    }
+    .lock-err { margin-top: 10px; font-size: 13px; color: var(--danger); min-height: 18px; }
 
     /* Main Workspace */
-    .main-wrap {
+    .workspace {
+      flex: 1;
       width: 100%;
-      max-width: 1240px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
+      padding: 14px 14px 32px;
       display: none;
-      flex-direction: column;
-      gap: 18px;
+      gap: 20px;
+      align-items: start;
+      justify-content: center;
     }
-    .main-wrap.visible { display: flex; }
+    .workspace.visible { display: flex; flex-wrap: wrap; }
 
-    .status-banner {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px 18px;
+    /* Center Phone Stage */
+    .device-stage {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
     }
-    .status-left {
+
+    .phone-chassis {
+      width: 100%;
+      max-width: 378px;
+      background: #060608;
+      border: 2px solid #24242b;
+      border-radius: 34px;
+      padding: 12px 10px 14px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255,255,255,0.04);
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px;
+      flex-direction: column;
+      gap: 10px;
+      outline: none;
     }
-    .state-pill {
-      display: inline-flex;
+    .phone-chassis:focus-within { border-color: rgba(48, 209, 88, 0.45); }
+
+    .phone-top-bezel {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
+      justify-content: center;
+      gap: 10px;
+      padding: 2px 0;
     }
-    .dot {
+    .speaker-slot {
+      width: 56px;
+      height: 5px;
+      border-radius: 99px;
+      background: #1f1f26;
+    }
+    .cam-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--muted);
-    }
-    .dot.live { background: var(--success); box-shadow: 0 0 12px var(--success); }
-    .dot.boot { background: var(--warn); box-shadow: 0 0 12px var(--warn); animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-    .meta-stat {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .meta-k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .meta-v { font-size: 14px; font-weight: 700; font-family: var(--mono); }
-
-    .status-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      background: #14141a;
+      border: 1px solid #282832;
     }
 
-    .grid-layout {
-      display: grid;
-      grid-template-columns: 390px 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 960px) {
-      .grid-layout { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .card-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .seg-tabs {
-      display: inline-flex;
-      background: #050507;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-    }
-    .seg-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-    .seg-tab.active {
-      background: var(--elevated);
-      color: var(--text);
-    }
-
-    /* Android Device Frame */
-    .phone-shell {
-      width: 100%;
-      max-width: 340px;
-      margin: 0 auto;
-      background: #040406;
-      border: 2px solid #232329;
-      border-radius: 28px;
-      padding: 12px 10px 14px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .phone-speaker {
-      width: 64px;
-      height: 5px;
-      border-radius: 99px;
-      background: #232329;
-      margin: 0 auto;
-    }
     .phone-screen {
       position: relative;
       width: 100%;
       aspect-ratio: 9 / 16;
-      background: #000000;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 18px;
-      overflow: hidden;
-    }
-    .phone-screen iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
       background: #000;
-      display: none;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      touch-action: none;
+      user-select: none;
+      cursor: pointer;
     }
+
     .phone-screen img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: fill;
       display: none;
-      cursor: crosshair;
-      user-select: none;
-      background: #000;
+      pointer-events: none;
+      -webkit-user-drag: none;
     }
+    .phone-screen img.ready { display: block; }
+
+    .tap-ripple {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
+      border-radius: 50%;
+      border: 2px solid rgba(48, 209, 88, 0.9);
+      background: rgba(48, 209, 88, 0.25);
+      pointer-events: none;
+      animation: rippleOut 0.45s ease-out forwards;
+    }
+    @keyframes rippleOut {
+      from { transform: scale(0.4); opacity: 1; }
+      to { transform: scale(1.7); opacity: 0; }
+    }
+
     .screen-overlay {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 50% 35%, rgba(48, 209, 88, 0.1), #000 72%);
+      background: radial-gradient(circle at 50% 35%, rgba(48, 209, 88, 0.09), #000 72%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 24px;
-      gap: 12px;
+      gap: 14px;
     }
     .screen-overlay.hidden { display: none; }
     .boot-spinner {
@@ -411,46 +319,62 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .hw-keys {
+    /* Native Android System Navigation Strip */
+    .android-navbar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      padding: 2px 12px 0;
     }
-    .hw-keys .btn {
-      padding: 9px 8px;
-      font-size: 12px;
+    .nav-softkey {
+      appearance: none;
+      background: #111115;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      color: #d1d1d6;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .nav-softkey:hover { background: #1a1a21; color: #fff; }
+    .nav-softkey:active { transform: scale(0.95); }
+
+    .side-rockers {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
       width: 100%;
     }
-    .swipe-pad {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    .swipe-pad .btn {
-      padding: 7px 6px;
-      font-size: 11px;
-    }
+    .side-rockers .btn { font-size: 11px; padding: 6px 10px; }
 
-    .right-col {
+    /* Collapsible Developer Tools Panel */
+    .tools-panel {
+      flex: 1;
+      min-width: 300px;
+      max-width: 560px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tools-panel.open { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
-    .row-form {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .row-form .input {
-      flex: 1;
-      min-width: 180px;
-      font-family: var(--font);
-    }
-    .app-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
-      gap: 8px;
-    }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+    .row-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row-form .input { flex: 1; min-width: 160px; font-family: var(--font); font-size: 13px; padding: 10px 12px; }
     .terminal-box {
       background: #050507;
       border: 1px solid var(--border);
@@ -459,26 +383,21 @@
       font-family: var(--mono);
       font-size: 12px;
       color: #d1d1d6;
-      min-height: 110px;
-      max-height: 220px;
+      min-height: 96px;
+      max-height: 200px;
       overflow: auto;
       white-space: pre-wrap;
       word-break: break-word;
-    }
-    .runs-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
     }
     .run-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      background: #060608;
+      gap: 8px;
+      padding: 9px 12px;
+      background: #050507;
       border: 1px solid var(--border);
-      border-radius: 11px;
+      border-radius: 10px;
       font-size: 12px;
       flex-wrap: wrap;
     }
@@ -490,14 +409,20 @@
     <div class="nav-left">
       <a class="brand" href="/">
         <span class="brand-dot">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
         </span>
         <span>Android Sparkle</span>
       </a>
-      <span class="pill-tag">5h Auto-Restart</span>
+      <span class="status-chip">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusLabel">Syncing...</span>
+        <span class="mono hide-xs" id="countdownBadge" style="color:var(--muted); margin-left:4px;">05:00:00</span>
+      </span>
     </div>
     <div class="nav-actions">
-      <button id="sparkleLockBtn" class="btn" style="display:none;" type="button">Lock</button>
+      <button id="toggleToolsBtn" class="btn" type="button">Tools &amp; APK</button>
+      <button id="restartNodeBtn" class="btn btn-warn" type="button">Restart</button>
+      <button id="sparkleLockBtn" class="btn hide-xs" style="display:none;" type="button">Lock</button>
       <a class="btn" href="/">Chat</a>
     </div>
   </nav>
@@ -505,169 +430,121 @@
   <!-- Special Key Gate -->
   <section id="sparkleLockView" class="lock-wrap">
     <div class="lock-card">
-      <div class="lock-badge">Restricted Cloud Node</div>
+      <div class="lock-badge">Private Android 11 Node</div>
       <h1 class="lock-title">Enter Android Sparkle Key</h1>
       <p class="lock-sub">
-        Android Sparkle runs a dedicated Cloud Android OS node inside an isolated 5-hour auto-restart runtime. Special access key required.
+        Access a real Android 11 OS running live in a dedicated 5-hour auto-restart cloud environment.
       </p>
       <form id="sparkleAuthForm">
-        <label class="field-label" for="sparkleKeyInput">Special Access Key</label>
-        <input id="sparkleKeyInput" class="input" type="password" placeholder="Enter Sparkle key..." autocomplete="off" required>
-        <button id="sparkleAuthSubmit" class="btn btn-primary" style="width:100%; margin-top:14px; padding:12px;" type="submit">
-          Unlock Android Sparkle
+        <input id="sparkleKeyInput" class="input" type="password" placeholder="Special access key..." autocomplete="off" required>
+        <button id="sparkleAuthSubmit" class="btn btn-primary" style="width:100%; margin-top:12px; padding:12px; font-size:13px;" type="submit">
+          Connect to Android OS
         </button>
         <div id="sparkleAuthError" class="lock-err"></div>
       </form>
     </div>
   </section>
 
-  <!-- Main Android Workspace -->
-  <main id="sparkleAppView" class="main-wrap">
-    <section class="status-banner">
-      <div class="status-left">
-        <div class="state-pill">
-          <span id="statusDot" class="dot"></span>
-          <span id="statusLabel">Checking node...</span>
+  <!-- Main Cloud Android Device View -->
+  <main id="sparkleAppView" class="workspace">
+    <section class="device-stage">
+      <div class="phone-chassis" id="phoneChassis" tabindex="0">
+        <div class="phone-top-bezel">
+          <span class="speaker-slot"></span>
+          <span class="cam-dot"></span>
         </div>
-        <div class="meta-stat">
-          <span class="meta-k">Auto-Restart Timer</span>
-          <span id="countdownVal" class="meta-v">05:00:00</span>
+
+        <div class="phone-screen" id="phoneScreen">
+          <img id="androidLiveStream" alt="Live Android 11 Display">
+          <div id="screenOverlay" class="screen-overlay">
+            <div class="boot-spinner" id="bootSpinner"></div>
+            <div id="overlayTitle" style="font-weight:700; font-size:15px;">Connecting to Android 11...</div>
+            <div id="overlaySub" style="font-size:12px; color:#8e8e93; line-height:1.5;">
+              Checking live cloud Android runtime state...
+            </div>
+            <button id="overlayStartBtn" class="btn btn-success" style="display:none; padding:10px 18px;" type="button">
+              Boot Real Android 11 OS
+            </button>
+          </div>
         </div>
-        <div class="meta-stat">
-          <span class="meta-k">OS Stage</span>
-          <span id="phaseVal" class="meta-v">idle</span>
+
+        <div class="android-navbar">
+          <button class="nav-softkey" data-key="4" title="Back" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="nav-softkey" data-key="3" title="Home" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/></svg>
+          </button>
+          <button class="nav-softkey" data-key="187" title="Recent Apps" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          </button>
         </div>
       </div>
-      <div class="status-controls">
-        <button id="startNodeBtn" class="btn btn-success" type="button">Start Android</button>
-        <button id="restartNodeBtn" class="btn btn-warn" type="button">Restart</button>
-        <button id="stopNodeBtn" class="btn btn-danger" type="button">Stop</button>
-        <button id="refreshNodeBtn" class="btn" type="button">Sync</button>
+
+      <div class="side-rockers">
+        <button class="btn" data-key="25" type="button">Vol -</button>
+        <button class="btn" data-key="24" type="button">Vol +</button>
+        <button class="btn" data-key="26" type="button">Power</button>
+        <button class="btn" data-key="82" type="button">Unlock</button>
+        <button id="reconnectStreamBtn" class="btn" type="button">Reload Stream</button>
+      </div>
+      <div style="font-size:11px; color:var(--muted); text-align:center;">
+        Tap or drag directly on screen to swipe &bull; Click device &amp; type on keyboard
       </div>
     </section>
 
-    <div class="grid-layout">
-      <!-- Phone Viewport -->
-      <section class="card">
-        <div class="card-head">
+    <!-- Collapsible Tools & Controls -->
+    <aside id="toolsPanel" class="tools-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <div class="card-title">Cloud Android Screen</div>
-            <div class="card-sub">Android 11 • 540×960</div>
+            <div class="card-title">Cloud Node Power &amp; 5h Timer</div>
+            <div class="card-sub">Stage: <span class="mono" id="phaseVal">idle</span> &bull; Reset in <span class="mono" id="countdownVal">05:00:00</span></div>
           </div>
-          <div class="seg-tabs">
-            <button id="modeTouchBtn" class="seg-tab active" type="button">Interactive</button>
-            <button id="modeVncBtn" class="seg-tab" type="button">VNC Stream</button>
-          </div>
-        </div>
-
-        <div class="phone-shell">
-          <div class="phone-speaker"></div>
-          <div class="phone-screen" id="phoneScreen">
-            <img id="adbScreenImg" alt="Android Screen">
-            <iframe id="vncFrame" allow="clipboard-read; clipboard-write" title="Android VNC"></iframe>
-            <div id="screenOverlay" class="screen-overlay">
-              <div class="boot-spinner" id="bootSpinner"></div>
-              <div id="overlayTitle" style="font-weight:700; font-size:15px;">Initializing Android Node</div>
-              <div id="overlaySub" style="font-size:12px; color:#8e8e93; line-height:1.5;">
-                Press Start Android if stopped. Initial boot installs system images cleanly inside the 5h workflow container (~3–5 min).
-              </div>
-            </div>
-          </div>
-
-          <div class="hw-keys">
-            <button class="btn" data-key="4" type="button">Back</button>
-            <button class="btn" data-key="3" type="button">Home</button>
-            <button class="btn" data-key="187" type="button">Recents</button>
-            <button class="btn" data-key="25" type="button">Vol -</button>
-            <button class="btn" data-key="24" type="button">Vol +</button>
-            <button class="btn" data-key="26" type="button">Power</button>
-          </div>
-
-          <div class="swipe-pad">
-            <button class="btn" data-swipe="up" type="button">Swipe ↑</button>
-            <button class="btn" data-swipe="down" type="button">Swipe ↓</button>
-            <button class="btn" data-swipe="left" type="button">Swipe ←</button>
-            <button class="btn" data-swipe="right" type="button">Swipe →</button>
+          <div style="display:flex; gap:6px;">
+            <button id="startNodeBtn" class="btn btn-success" type="button">Start</button>
+            <button id="stopNodeBtn" class="btn btn-danger" type="button">Stop</button>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- Right Tools -->
-      <section class="right-col">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Type Text to Android</div>
-              <div class="card-sub">Inject keyboard text into the active Android field</div>
-            </div>
-          </div>
-          <form id="textForm" class="row-form">
-            <input id="textInput" class="input" type="text" placeholder="Type text or URL to send to Android...">
-            <button class="btn btn-primary" type="submit">Send</button>
-            <button id="enterKeyBtn" class="btn" type="button">Enter</button>
-          </form>
-        </div>
+      <div class="card">
+        <div class="card-title">Send Text or Open URL</div>
+        <form id="textForm" class="row-form">
+          <input id="textInput" class="input" type="text" placeholder="Type text into focused Android field...">
+          <button class="btn btn-primary" type="submit">Send</button>
+          <button id="enterKeyBtn" class="btn" type="button">Enter</button>
+        </form>
+        <form id="urlLaunchForm" class="row-form">
+          <input id="browserUrlInput" class="input" type="url" placeholder="https://example.com" value="https://google.com">
+          <button class="btn" type="submit">Open in Chrome/Browser</button>
+        </form>
+      </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Quick Launch Apps</div>
-              <div class="card-sub">Open built-in Android apps or web pages inside the emulator</div>
-            </div>
-          </div>
-          <div class="app-grid">
-            <button class="btn" data-launch="settings" type="button">Settings</button>
-            <button class="btn" data-launch="browser" type="button">Browser</button>
-            <button class="btn" data-launch="calculator" type="button">Calculator</button>
-            <button class="btn" data-launch="dialer" type="button">Phone Dialer</button>
-          </div>
-          <form id="urlLaunchForm" class="row-form">
-            <input id="browserUrlInput" class="input" type="url" placeholder="https://example.com" value="https://google.com">
-            <button class="btn" type="submit">Open in Android Browser</button>
-          </form>
-        </div>
+      <div class="card">
+        <div class="card-title">Install APK from HTTPS URL</div>
+        <div class="card-sub">Installs any APK straight onto the live Android 11 OS (`adb install -r`)</div>
+        <form id="apkForm" class="row-form">
+          <input id="apkUrlInput" class="input" type="url" placeholder="https://.../app.apk" required>
+          <button id="apkInstallBtn" class="btn btn-primary" type="submit">Install APK</button>
+        </form>
+        <div id="apkLog" style="font-size:12px; color:var(--muted);"></div>
+      </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Install APK from URL</div>
-              <div class="card-sub">Direct HTTPS APK installer (`adb install -r`)</div>
-            </div>
-          </div>
-          <form id="apkForm" class="row-form">
-            <input id="apkUrlInput" class="input" type="url" placeholder="https://.../app.apk" required>
-            <button id="apkInstallBtn" class="btn btn-primary" type="submit">Install APK</button>
-          </form>
-          <div id="apkLog" style="font-size:12px; color:var(--muted);"></div>
-        </div>
+      <div class="card">
+        <div class="card-title">ADB Shell</div>
+        <form id="shellForm" class="row-form">
+          <input id="shellInput" class="input mono" type="text" placeholder="pm list packages -3" required>
+          <button class="btn btn-primary" type="submit">Run</button>
+        </form>
+        <pre id="shellOut" class="terminal-box">Connected to real Android 11 x86_64 kernel shell.</pre>
+      </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">ADB Shell Console</div>
-              <div class="card-sub">Execute commands inside the live Android container</div>
-            </div>
-          </div>
-          <form id="shellForm" class="row-form">
-            <input id="shellInput" class="input mono" type="text" placeholder="pm list packages -3" required>
-            <button class="btn btn-primary" type="submit">Run</button>
-          </form>
-          <pre id="shellOut" class="terminal-box">Ready. Waiting for Android boot...</pre>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">5h Auto-Restart Cycle History</div>
-              <div class="card-sub">Managed automatically every 5 hours</div>
-            </div>
-          </div>
-          <div id="runsList" class="runs-list">
-            <div class="run-item"><span style="color:var(--muted)">Loading cycle status...</span></div>
-          </div>
-        </div>
-      </section>
-    </div>
+      <div class="card">
+        <div class="card-title">5h Auto-Restart Cycle History</div>
+        <div id="runsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </aside>
   </main>
 
   <script>
@@ -683,14 +560,17 @@
 
       const statusDot = document.getElementById("statusDot");
       const statusLabel = document.getElementById("statusLabel");
+      const countdownBadge = document.getElementById("countdownBadge");
       const countdownVal = document.getElementById("countdownVal");
       const phaseVal = document.getElementById("phaseVal");
-      const adbScreenImg = document.getElementById("adbScreenImg");
-      const vncFrame = document.getElementById("vncFrame");
+      const phoneScreen = document.getElementById("phoneScreen");
+      const liveStreamImg = document.getElementById("androidLiveStream");
       const screenOverlay = document.getElementById("screenOverlay");
       const bootSpinner = document.getElementById("bootSpinner");
       const overlayTitle = document.getElementById("overlayTitle");
       const overlaySub = document.getElementById("overlaySub");
+      const overlayStartBtn = document.getElementById("overlayStartBtn");
+      const toolsPanel = document.getElementById("toolsPanel");
       const shellOut = document.getElementById("shellOut");
       const apkLog = document.getElementById("apkLog");
       const runsList = document.getElementById("runsList");
@@ -698,18 +578,14 @@
       let sparkleToken = localStorage.getItem(TOKEN_KEY) || "";
       let currentState = null;
       let remainingSec = 0;
-      let screenMode = "touch";
       let pollTimer = null;
-      let frameTimer = null;
       let countdownTimer = null;
-      let lastVncUrl = "";
-      let screenBusy = false;
+      let activeStreamKey = "";
+      let fallbackTimer = null;
+      let pointerStart = null;
 
       function getTokenHeaders(extra = {}) {
-        return {
-          "X-Sparkle-Token": sparkleToken,
-          ...extra,
-        };
+        return { "X-Sparkle-Token": sparkleToken, ...extra };
       }
 
       function fmtTime(sec) {
@@ -720,10 +596,24 @@
         return `${h}:${m}:${r}`;
       }
 
+      function clearTimers() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+      }
+
+      function stopStream() {
+        activeStreamKey = "";
+        liveStreamImg.classList.remove("ready");
+        liveStreamImg.removeAttribute("src");
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+      }
+
       function showLock(msg = "") {
         sparkleToken = "";
         localStorage.removeItem(TOKEN_KEY);
         clearTimers();
+        stopStream();
         appView.classList.remove("visible");
         lockView.style.display = "flex";
         lockBtn.style.display = "none";
@@ -737,53 +627,80 @@
         startLoops();
       }
 
-      function clearTimers() {
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-        if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
-        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      function startFallbackPolling() {
+        if (fallbackTimer) return;
+        let busy = false;
+        const grab = async () => {
+          if (busy || !currentState || !currentState.androidReady) return;
+          busy = true;
+          try {
+            const r = await fetch(`/api/deploy?action=sparkle_bridge&path=/frame.jpg&_=${Date.now()}`, {
+              headers: getTokenHeaders(),
+            });
+            if (r.ok) {
+              const url = URL.createObjectURL(await r.blob());
+              const prev = liveStreamImg.dataset.objUrl;
+              liveStreamImg.src = url;
+              liveStreamImg.dataset.objUrl = url;
+              liveStreamImg.classList.add("ready");
+              screenOverlay.classList.add("hidden");
+              if (prev) URL.revokeObjectURL(prev);
+            }
+          } catch {} finally { busy = false; }
+        };
+        grab();
+        fallbackTimer = setInterval(grab, 900);
       }
 
-      function renderOverlay() {
+      function ensureStreamConnected(forceReload = false) {
         if (!currentState || !currentState.running) {
-          adbScreenImg.style.display = "none";
-          vncFrame.style.display = "none";
+          stopStream();
           screenOverlay.classList.remove("hidden");
           bootSpinner.style.display = "none";
-          overlayTitle.textContent = "Android Node Stopped";
-          overlaySub.textContent = "Click 'Start Android' above to spin up the 5-hour auto-restart Cloud Android OS.";
+          overlayTitle.textContent = "Android OS Offline";
+          overlaySub.textContent = "Start the 5-hour cloud container to boot a live Android 11 OS.";
+          overlayStartBtn.style.display = "inline-flex";
           return;
         }
+        overlayStartBtn.style.display = "none";
+
         if (!currentState.androidReady) {
-          adbScreenImg.style.display = "none";
-          vncFrame.style.display = "none";
+          stopStream();
           screenOverlay.classList.remove("hidden");
           bootSpinner.style.display = "block";
           const ph = String(currentState.phase || currentState.runStatus || "booting").replace(/_/g, " ");
-          overlayTitle.textContent = `Booting: ${ph}`;
-          overlaySub.textContent = "Downloading Android emulator images & starting display tunnel. First boot takes ~3–5 minutes.";
+          overlayTitle.textContent = `Booting Real Android 11: ${ph}`;
+          overlaySub.textContent = "Starting x86_64 KVM emulator and display stream (~90-140s from cold boot).";
           return;
         }
-        screenOverlay.classList.add("hidden");
-        if (screenMode === "vnc" && currentState.tunnelUrl) {
-          adbScreenImg.style.display = "none";
-          vncFrame.style.display = "block";
-          const targetUrl = `${currentState.tunnelUrl.replace(/\/$/, "")}/?autoconnect=1&resize=scale`;
-          if (lastVncUrl !== targetUrl) {
-            lastVncUrl = targetUrl;
-            vncFrame.src = targetUrl;
+
+        if (currentState.tunnelUrl && currentState.streamToken) {
+          const streamUrl = `${currentState.tunnelUrl.replace(/\/$/, "")}/sparkle-api/stream.mjpg?st=${encodeURIComponent(currentState.streamToken)}`;
+          if (forceReload || activeStreamKey !== currentState.tunnelUrl) {
+            activeStreamKey = currentState.tunnelUrl;
+            if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+            bootSpinner.style.display = "block";
+            overlayTitle.textContent = "Connecting Live Display...";
+            overlaySub.textContent = "Android 11 is booted. Opening 15 FPS real-time video stream...";
+            liveStreamImg.onload = () => {
+              liveStreamImg.classList.add("ready");
+              screenOverlay.classList.add("hidden");
+            };
+            liveStreamImg.onerror = () => {
+              // Silent fallback to JPEG bridge polling if direct MJPEG is interrupted
+              startFallbackPolling();
+            };
+            liveStreamImg.src = streamUrl + (forceReload ? `&_=${Date.now()}` : "");
           }
         } else {
-          vncFrame.style.display = "none";
-          adbScreenImg.style.display = "block";
+          startFallbackPolling();
         }
       }
 
       async function fetchStatus() {
         if (!sparkleToken) return;
         try {
-          const r = await fetch("/api/deploy?action=sparkle_status", {
-            headers: getTokenHeaders(),
-          });
+          const r = await fetch("/api/deploy?action=sparkle_status", { headers: getTokenHeaders() });
           if (r.status === 401) {
             showLock("Session expired. Re-enter Special Access Key.");
             return;
@@ -792,56 +709,44 @@
           if (!data.ok) return;
           currentState = data;
           remainingSec = data.running ? Number(data.remainingSeconds || 0) : 0;
-          countdownVal.textContent = data.running ? fmtTime(remainingSec) : "05:00:00";
+          const formatted = data.running ? fmtTime(remainingSec) : "05:00:00";
+          countdownVal.textContent = formatted;
+          countdownBadge.textContent = formatted;
           phaseVal.textContent = data.phase || "idle";
 
           statusDot.className = "dot " + (data.androidReady ? "live" : (data.running ? "boot" : ""));
-          if (data.androidReady) {
-            statusLabel.textContent = "Android Online";
-          } else if (data.running) {
-            statusLabel.textContent = `Booting (${data.runStatus})`;
-          } else {
-            statusLabel.textContent = "Node Stopped";
-          }
+          statusLabel.textContent = data.androidReady ? "Android 11 Live" : (data.running ? "Booting OS..." : "Stopped");
 
           if (Array.isArray(data.recentRuns) && data.recentRuns.length) {
             runsList.innerHTML = data.recentRuns.map(run => {
               const dt = run.createdAt ? new Date(run.createdAt).toLocaleString() : "";
               return `<div class="run-item">
                 <span class="mono">#${run.id}</span>
-                <span>${run.event || "cycle"}</span>
                 <span>${run.status}${run.conclusion ? " / " + run.conclusion : ""}</span>
                 <span style="color:var(--muted)">${dt}</span>
               </div>`;
             }).join("");
           }
-          renderOverlay();
-        } catch (err) {
+          ensureStreamConnected(false);
+        } catch {
           statusLabel.textContent = "Sync error";
         }
       }
 
-      async function refreshScreenFrame() {
-        if (!sparkleToken || !currentState || !currentState.androidReady || screenMode !== "touch" || screenBusy) return;
-        screenBusy = true;
-        try {
-          const r = await fetch(`/api/deploy?action=sparkle_bridge&path=/screenshot&_=${Date.now()}`, {
-            headers: getTokenHeaders(),
-          });
-          if (r.ok) {
-            const blob = await r.blob();
-            const url = URL.createObjectURL(blob);
-            const prev = adbScreenImg.dataset.objUrl;
-            adbScreenImg.src = url;
-            adbScreenImg.dataset.objUrl = url;
-            if (prev) URL.revokeObjectURL(prev);
-          }
-        } catch {} finally {
-          screenBusy = false;
-        }
-      }
-
       async function bridgePost(path, payload) {
+        if (currentState && currentState.tunnelUrl && currentState.streamToken && path !== "/apps/install") {
+          try {
+            const direct = await fetch(`${currentState.tunnelUrl.replace(/\/$/, "")}/sparkle-api${path}`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Sparkle-Stream": currentState.streamToken,
+              },
+              body: JSON.stringify(payload || {}),
+            });
+            if (direct.ok) return direct.json();
+          } catch {}
+        }
         const r = await fetch("/api/deploy?action=sparkle_bridge", {
           method: "POST",
           headers: getTokenHeaders({ "Content-Type": "application/json" }),
@@ -866,21 +771,82 @@
           return;
         }
         await r.json();
+        stopStream();
         await fetchStatus();
       }
 
       function startLoops() {
         clearTimers();
         fetchStatus();
-        pollTimer = setInterval(fetchStatus, 8000);
-        frameTimer = setInterval(refreshScreenFrame, 1600);
+        pollTimer = setInterval(fetchStatus, 6000);
         countdownTimer = setInterval(() => {
           if (currentState && currentState.running && remainingSec > 0) {
             remainingSec -= 1;
-            countdownVal.textContent = fmtTime(remainingSec);
+            const f = fmtTime(remainingSec);
+            countdownVal.textContent = f;
+            countdownBadge.textContent = f;
           }
         }, 1000);
       }
+
+      function spawnRipple(clientX, clientY) {
+        const rect = phoneScreen.getBoundingClientRect();
+        const dot = document.createElement("span");
+        dot.className = "tap-ripple";
+        dot.style.left = `${clientX - rect.left}px`;
+        dot.style.top = `${clientY - rect.top}px`;
+        phoneScreen.appendChild(dot);
+        setTimeout(() => dot.remove(), 460);
+      }
+
+      function toAndroidCoords(clientX, clientY) {
+        const rect = phoneScreen.getBoundingClientRect();
+        const x = Math.max(0, Math.min(540, Math.round(((clientX - rect.left) / rect.width) * 540)));
+        const y = Math.max(0, Math.min(960, Math.round(((clientY - rect.top) / rect.height) * 960)));
+        return { x, y };
+      }
+
+      phoneScreen.addEventListener("pointerdown", (ev) => {
+        if (!currentState || !currentState.androidReady) return;
+        document.getElementById("phoneChassis").focus({ preventScroll: true });
+        phoneScreen.setPointerCapture(ev.pointerId);
+        pointerStart = {
+          ...toAndroidCoords(ev.clientX, ev.clientY),
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          time: Date.now(),
+        };
+      });
+
+      phoneScreen.addEventListener("pointerup", async (ev) => {
+        if (!pointerStart || !currentState || !currentState.androidReady) return;
+        const end = toAndroidCoords(ev.clientX, ev.clientY);
+        const dx = end.x - pointerStart.x;
+        const dy = end.y - pointerStart.y;
+        const dist = Math.hypot(dx, dy);
+        const dt = Math.min(700, Math.max(120, Date.now() - pointerStart.time));
+        const start = pointerStart;
+        pointerStart = null;
+        spawnRipple(ev.clientX, ev.clientY);
+        if (dist < 14) {
+          await bridgePost("/input/tap", { x: end.x, y: end.y });
+        } else {
+          await bridgePost("/input/swipe", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, ms: dt });
+        }
+      });
+
+      // Physical keyboard typing directly when phone frame is focused
+      document.getElementById("phoneChassis").addEventListener("keydown", async (ev) => {
+        if (!currentState || !currentState.androidReady) return;
+        if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA")) return;
+        if (ev.key === "Backspace") { ev.preventDefault(); await bridgePost("/input/key", { code: 67 }); return; }
+        if (ev.key === "Enter") { ev.preventDefault(); await bridgePost("/input/key", { code: 66 }); return; }
+        if (ev.key === "Escape") { ev.preventDefault(); await bridgePost("/input/key", { code: 4 }); return; }
+        if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+          ev.preventDefault();
+          await bridgePost("/input/text", { text: ev.key });
+        }
+      });
 
       authForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -906,58 +872,21 @@
           authErr.textContent = "Connection error verifying key.";
         } finally {
           authBtn.disabled = false;
-          authBtn.textContent = "Unlock Android Sparkle";
+          authBtn.textContent = "Connect to Android OS";
         }
       });
 
       lockBtn.addEventListener("click", () => showLock("Locked manually."));
+      document.getElementById("toggleToolsBtn").addEventListener("click", () => toolsPanel.classList.toggle("open"));
       document.getElementById("startNodeBtn").addEventListener("click", () => controlNode("start"));
+      overlayStartBtn.addEventListener("click", () => controlNode("start"));
       document.getElementById("restartNodeBtn").addEventListener("click", () => controlNode("restart"));
       document.getElementById("stopNodeBtn").addEventListener("click", () => controlNode("stop"));
-      document.getElementById("refreshNodeBtn").addEventListener("click", () => { fetchStatus(); refreshScreenFrame(); });
-
-      document.getElementById("modeTouchBtn").addEventListener("click", () => {
-        screenMode = "touch";
-        document.getElementById("modeTouchBtn").classList.add("active");
-        document.getElementById("modeVncBtn").classList.remove("active");
-        renderOverlay();
-        refreshScreenFrame();
-      });
-
-      document.getElementById("modeVncBtn").addEventListener("click", () => {
-        screenMode = "vnc";
-        document.getElementById("modeVncBtn").classList.add("active");
-        document.getElementById("modeTouchBtn").classList.remove("active");
-        renderOverlay();
-      });
-
-      adbScreenImg.addEventListener("click", async (ev) => {
-        if (!currentState || !currentState.androidReady) return;
-        const rect = adbScreenImg.getBoundingClientRect();
-        const x = Math.round(((ev.clientX - rect.left) / rect.width) * 540);
-        const y = Math.round(((ev.clientY - rect.top) / rect.height) * 960);
-        await bridgePost("/input/tap", { x, y });
-        setTimeout(refreshScreenFrame, 350);
-      });
+      document.getElementById("reconnectStreamBtn").addEventListener("click", () => ensureStreamConnected(true));
 
       document.querySelectorAll("[data-key]").forEach(btn => {
         btn.addEventListener("click", async () => {
           await bridgePost("/input/key", { code: Number(btn.dataset.key) });
-          setTimeout(refreshScreenFrame, 350);
-        });
-      });
-
-      document.querySelectorAll("[data-swipe]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const dir = btn.dataset.swipe;
-          const map = {
-            up: { x1: 270, y1: 760, x2: 270, y2: 220, ms: 260 },
-            down: { x1: 270, y1: 220, x2: 270, y2: 760, ms: 260 },
-            left: { x1: 460, y1: 480, x2: 80, y2: 480, ms: 240 },
-            right: { x1: 80, y1: 480, x2: 460, y2: 480, ms: 240 },
-          };
-          await bridgePost("/input/swipe", map[dir]);
-          setTimeout(refreshScreenFrame, 400);
         });
       });
 
@@ -967,36 +896,23 @@
         if (!inp.value) return;
         await bridgePost("/input/text", { text: inp.value });
         inp.value = "";
-        setTimeout(refreshScreenFrame, 350);
       });
 
-      document.getElementById("enterKeyBtn").addEventListener("click", async () => {
-        await bridgePost("/input/key", { code: 66 });
-        setTimeout(refreshScreenFrame, 350);
-      });
-
-      document.querySelectorAll("[data-launch]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          await bridgePost("/apps/launch", { target: btn.dataset.launch });
-          setTimeout(refreshScreenFrame, 600);
-        });
-      });
+      document.getElementById("enterKeyBtn").addEventListener("click", () => bridgePost("/input/key", { code: 66 }));
 
       document.getElementById("urlLaunchForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const url = document.getElementById("browserUrlInput").value.trim() || "https://google.com";
         await bridgePost("/apps/launch", { target: "browser", url });
-        setTimeout(refreshScreenFrame, 700);
       });
 
       document.getElementById("apkForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const apkUrl = document.getElementById("apkUrlInput").value.trim();
         if (!apkUrl) return;
-        apkLog.textContent = "Installing APK onto Android node...";
+        apkLog.textContent = "Downloading & installing APK onto Android 11...";
         const res = await bridgePost("/apps/install", { apkUrl });
         apkLog.textContent = res && res.ok ? `Installed: ${res.out || "Success"}` : `Failed: ${(res && (res.error || res.out)) || "Error"}`;
-        setTimeout(refreshScreenFrame, 600);
       });
 
       document.getElementById("shellForm").addEventListener("submit", async (e) => {
