@@ -221,8 +221,8 @@
     }
 
     .phone-chassis {
-      width: 100%;
-      max-width: 378px;
+      width: auto;
+      max-width: 100%;
       background: #060608;
       border: 2px solid #24242b;
       border-radius: 34px;
@@ -230,6 +230,7 @@
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255,255,255,0.04);
       display: flex;
       flex-direction: column;
+      align-items: center;
       gap: 10px;
       outline: none;
     }
@@ -258,26 +259,26 @@
 
     .phone-screen {
       position: relative;
-      width: 100%;
-      aspect-ratio: 9 / 20;
-      max-height: 76vh;
+      width: 288px;
+      height: 640px;
       background: #000;
-      border-radius: 22px;
+      border-radius: 20px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 0;
       touch-action: none;
       user-select: none;
       cursor: pointer;
     }
 
+    .phone-screen canvas,
     .phone-screen img {
       width: 100%;
       height: 100%;
-      object-fit: fill;
       display: none;
       pointer-events: none;
       -webkit-user-drag: none;
     }
+    .phone-screen canvas.ready,
     .phone-screen img.ready { display: block; }
 
     .tap-ripple {
@@ -456,6 +457,7 @@
         </div>
 
         <div class="phone-screen" id="phoneScreen">
+          <canvas id="androidCanvas" width="540" height="1200"></canvas>
           <img id="androidLiveStream" alt="Live Google Pixel Display">
           <div id="screenOverlay" class="screen-overlay">
             <div class="boot-spinner" id="bootSpinner"></div>
@@ -569,7 +571,10 @@
       const countdownBadge = document.getElementById("countdownBadge");
       const countdownVal = document.getElementById("countdownVal");
       const phaseVal = document.getElementById("phaseVal");
+      const phoneChassis = document.getElementById("phoneChassis");
       const phoneScreen = document.getElementById("phoneScreen");
+      const androidCanvas = document.getElementById("androidCanvas");
+      const canvasCtx = androidCanvas.getContext("2d", { alpha: false });
       const liveStreamImg = document.getElementById("androidLiveStream");
       const screenOverlay = document.getElementById("screenOverlay");
       const bootSpinner = document.getElementById("bootSpinner");
@@ -589,8 +594,28 @@
       let pollTimer = null;
       let countdownTimer = null;
       let activeStreamKey = "";
+      let wsConn = null;
+      let wsRetryTimer = null;
       let fallbackTimer = null;
       let pointerStart = null;
+      let lastMoveSentAt = 0;
+
+      function fitPhoneBox() {
+        const availH = Math.max(360, window.innerHeight - 175);
+        const availW = Math.min(390, window.innerWidth - 40);
+        const scale = Math.min(availW / screenW, availH / screenH);
+        const w = Math.max(200, Math.round(screenW * scale));
+        const h = Math.max(400, Math.round(screenH * scale));
+        phoneScreen.style.width = w + "px";
+        phoneScreen.style.height = h + "px";
+        phoneChassis.style.width = (w + 24) + "px";
+        if (androidCanvas.width !== screenW || androidCanvas.height !== screenH) {
+          androidCanvas.width = screenW;
+          androidCanvas.height = screenH;
+        }
+      }
+      window.addEventListener("resize", fitPhoneBox);
+      fitPhoneBox();
 
       function getTokenHeaders(extra = {}) {
         return { "X-Sparkle-Token": sparkleToken, ...extra };
@@ -608,10 +633,17 @@
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+        if (wsRetryTimer) { clearTimeout(wsRetryTimer); wsRetryTimer = null; }
       }
 
       function stopStream() {
         activeStreamKey = "";
+        if (wsRetryTimer) { clearTimeout(wsRetryTimer); wsRetryTimer = null; }
+        if (wsConn) {
+          try { wsConn.onclose = null; wsConn.close(); } catch {}
+          wsConn = null;
+        }
+        androidCanvas.classList.remove("ready");
         liveStreamImg.classList.remove("ready");
         liveStreamImg.removeAttribute("src");
         if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
@@ -632,6 +664,7 @@
         lockView.style.display = "none";
         appView.classList.add("visible");
         lockBtn.style.display = "inline-flex";
+        fitPhoneBox();
         startLoops();
       }
 
@@ -640,24 +673,35 @@
         let busy = false;
         const grab = async () => {
           if (busy || !currentState || !currentState.androidReady) return;
+          if (wsConn && wsConn.readyState === WebSocket.OPEN) return;
           busy = true;
           try {
             const r = await fetch(`/api/deploy?action=sparkle_bridge&path=/frame.jpg&_=${Date.now()}`, {
               headers: getTokenHeaders(),
             });
             if (r.ok) {
-              const url = URL.createObjectURL(await r.blob());
-              const prev = liveStreamImg.dataset.objUrl;
-              liveStreamImg.src = url;
-              liveStreamImg.dataset.objUrl = url;
-              liveStreamImg.classList.add("ready");
-              screenOverlay.classList.add("hidden");
-              if (prev) URL.revokeObjectURL(prev);
+              const blob = await r.blob();
+              if (window.createImageBitmap) {
+                const bmp = await createImageBitmap(blob);
+                canvasCtx.drawImage(bmp, 0, 0, androidCanvas.width, androidCanvas.height);
+                bmp.close();
+                androidCanvas.classList.add("ready");
+                liveStreamImg.classList.remove("ready");
+                screenOverlay.classList.add("hidden");
+              } else {
+                const url = URL.createObjectURL(blob);
+                const prev = liveStreamImg.dataset.objUrl;
+                liveStreamImg.src = url;
+                liveStreamImg.dataset.objUrl = url;
+                liveStreamImg.classList.add("ready");
+                screenOverlay.classList.add("hidden");
+                if (prev) URL.revokeObjectURL(prev);
+              }
             }
           } catch {} finally { busy = false; }
         };
         grab();
-        fallbackTimer = setInterval(grab, 900);
+        fallbackTimer = setInterval(grab, 750);
       }
 
       function ensureStreamConnected(forceReload = false) {
@@ -683,22 +727,70 @@
         }
 
         if (currentState.tunnelUrl && currentState.streamToken) {
-          const streamUrl = `${currentState.tunnelUrl.replace(/\/$/, "")}/sparkle-api/stream.mjpg?st=${encodeURIComponent(currentState.streamToken)}`;
-          if (forceReload || activeStreamKey !== currentState.tunnelUrl) {
-            activeStreamKey = currentState.tunnelUrl;
-            if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+          const baseHttp = currentState.tunnelUrl.replace(/\/$/, "");
+          const wsUrl = baseHttp.replace(/^https?:/, (m) => m === "https:" ? "wss:" : "ws:") +
+            `/sparkle-api/ws?st=${encodeURIComponent(currentState.streamToken)}`;
+
+          if (forceReload || !wsConn || (wsConn.readyState !== WebSocket.OPEN && wsConn.readyState !== WebSocket.CONNECTING) || activeStreamKey !== baseHttp) {
+            stopStream();
+            activeStreamKey = baseHttp;
             bootSpinner.style.display = "block";
             overlayTitle.textContent = "Connecting Live Pixel Display...";
-            overlaySub.textContent = "Pixel OS booted. Opening 15 FPS real-time display stream...";
-            liveStreamImg.onload = () => {
-              liveStreamImg.classList.add("ready");
-              screenOverlay.classList.add("hidden");
+            overlaySub.textContent = "Opening real-time zero-lag WebSocket display & touch bridge...";
+
+            let rendering = false;
+            let pendingBlob = null;
+            async function renderFrame(blob) {
+              if (rendering) {
+                pendingBlob = blob;
+                return;
+              }
+              rendering = true;
+              try {
+                if (window.createImageBitmap) {
+                  const bmp = await createImageBitmap(blob);
+                  canvasCtx.drawImage(bmp, 0, 0, androidCanvas.width, androidCanvas.height);
+                  bmp.close();
+                  androidCanvas.classList.add("ready");
+                  liveStreamImg.classList.remove("ready");
+                  screenOverlay.classList.add("hidden");
+                }
+              } catch {} finally {
+                rendering = false;
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                  try { ws.send("A"); } catch {}
+                }
+                if (pendingBlob) {
+                  const next = pendingBlob;
+                  pendingBlob = null;
+                  renderFrame(next);
+                }
+              }
+            }
+
+            const ws = new WebSocket(wsUrl);
+            ws.binaryType = "blob";
+            wsConn = ws;
+            ws.onopen = () => {
+              if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
             };
-            liveStreamImg.onerror = () => {
-              // Silent fallback to JPEG bridge polling if direct MJPEG is interrupted
+            ws.onmessage = (ev) => {
+              if (ev.data instanceof Blob) {
+                renderFrame(ev.data);
+              }
+            };
+            ws.onerror = () => {
               startFallbackPolling();
             };
-            liveStreamImg.src = streamUrl + (forceReload ? `&_=${Date.now()}` : "");
+            ws.onclose = () => {
+              if (wsConn === ws) {
+                wsConn = null;
+                startFallbackPolling();
+                if (currentState && currentState.androidReady) {
+                  wsRetryTimer = setTimeout(() => ensureStreamConnected(false), 2000);
+                }
+              }
+            };
           }
         } else {
           startFallbackPolling();
@@ -719,7 +811,7 @@
           if (Number(data.screenWidth) > 0 && Number(data.screenHeight) > 0) {
             screenW = Number(data.screenWidth);
             screenH = Number(data.screenHeight);
-            phoneScreen.style.aspectRatio = `${screenW} / ${screenH}`;
+            fitPhoneBox();
           }
           remainingSec = data.running ? Number(data.remainingSeconds || 0) : 0;
           const formatted = data.running ? fmtTime(remainingSec) : "05:00:00";
@@ -747,7 +839,21 @@
         }
       }
 
+      function wsSendJson(obj) {
+        if (wsConn && wsConn.readyState === WebSocket.OPEN) {
+          try {
+            wsConn.send(JSON.stringify(obj));
+            return true;
+          } catch {}
+        }
+        return false;
+      }
+
       async function bridgePost(path, payload) {
+        if (path === "/input/tap" && wsSendJson({ t: "tap", ...payload })) return { ok: true };
+        if (path === "/input/swipe" && wsSendJson({ t: "swipe", ...payload })) return { ok: true };
+        if (path === "/input/key" && wsSendJson({ t: "key", ...payload })) return { ok: true };
+        if (path === "/input/text" && wsSendJson({ t: "text", ...payload })) return { ok: true };
         if (currentState && currentState.tunnelUrl && currentState.streamToken && path !== "/apps/install") {
           try {
             const direct = await fetch(`${currentState.tunnelUrl.replace(/\/$/, "")}/sparkle-api${path}`, {
@@ -814,39 +920,72 @@
       }
 
       function toAndroidCoords(clientX, clientY) {
-        const rect = phoneScreen.getBoundingClientRect();
-        const x = Math.max(0, Math.min(screenW, Math.round(((clientX - rect.left) / rect.width) * screenW)));
-        const y = Math.max(0, Math.min(screenH, Math.round(((clientY - rect.top) / rect.height) * screenH)));
+        const target = androidCanvas.classList.contains("ready") ? androidCanvas : phoneScreen;
+        const rect = target.getBoundingClientRect();
+        const x = Math.max(0, Math.min(screenW - 1, Math.round(((clientX - rect.left) / rect.width) * screenW)));
+        const y = Math.max(0, Math.min(screenH - 1, Math.round(((clientY - rect.top) / rect.height) * screenH)));
         return { x, y };
       }
 
       phoneScreen.addEventListener("pointerdown", (ev) => {
         if (!currentState || !currentState.androidReady) return;
-        document.getElementById("phoneChassis").focus({ preventScroll: true });
+        phoneChassis.focus({ preventScroll: true });
         phoneScreen.setPointerCapture(ev.pointerId);
+        const pt = toAndroidCoords(ev.clientX, ev.clientY);
         pointerStart = {
-          ...toAndroidCoords(ev.clientX, ev.clientY),
+          ...pt,
+          lastX: pt.x,
+          lastY: pt.y,
           clientX: ev.clientX,
           clientY: ev.clientY,
           time: Date.now(),
+          dragging: false,
         };
+      });
+
+      phoneScreen.addEventListener("pointermove", (ev) => {
+        if (!pointerStart || !currentState || !currentState.androidReady) return;
+        const cssDist = Math.hypot(ev.clientX - pointerStart.clientX, ev.clientY - pointerStart.clientY);
+        const pt = toAndroidCoords(ev.clientX, ev.clientY);
+        pointerStart.lastX = pt.x;
+        pointerStart.lastY = pt.y;
+        if (!pointerStart.dragging && cssDist >= 10) {
+          pointerStart.dragging = true;
+          wsSendJson({ t: "down", x: pointerStart.x, y: pointerStart.y });
+          lastMoveSentAt = 0;
+        }
+        if (pointerStart.dragging) {
+          const now = Date.now();
+          if (now - lastMoveSentAt >= 26) {
+            lastMoveSentAt = now;
+            wsSendJson({ t: "move", x: pt.x, y: pt.y });
+          }
+        }
       });
 
       phoneScreen.addEventListener("pointerup", async (ev) => {
         if (!pointerStart || !currentState || !currentState.androidReady) return;
-        const end = toAndroidCoords(ev.clientX, ev.clientY);
-        const dx = end.x - pointerStart.x;
-        const dy = end.y - pointerStart.y;
-        const dist = Math.hypot(dx, dy);
-        const dt = Math.min(700, Math.max(120, Date.now() - pointerStart.time));
         const start = pointerStart;
         pointerStart = null;
+        const end = toAndroidCoords(ev.clientX, ev.clientY);
+        const cssDist = Math.hypot(ev.clientX - start.clientX, ev.clientY - start.clientY);
         spawnRipple(ev.clientX, ev.clientY);
-        if (dist < 14) {
-          await bridgePost("/input/tap", { x: end.x, y: end.y });
+        if (!start.dragging && cssDist < 10) {
+          await bridgePost("/input/tap", { x: start.x, y: start.y });
+        } else if (start.dragging && wsConn && wsConn.readyState === WebSocket.OPEN) {
+          wsSendJson({ t: "move", x: end.x, y: end.y });
+          wsSendJson({ t: "up", x: end.x, y: end.y });
         } else {
+          const dt = Math.min(600, Math.max(120, Date.now() - start.time));
           await bridgePost("/input/swipe", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, ms: dt });
         }
+      });
+
+      phoneScreen.addEventListener("pointercancel", () => {
+        if (pointerStart && pointerStart.dragging) {
+          wsSendJson({ t: "up", x: pointerStart.lastX, y: pointerStart.lastY });
+        }
+        pointerStart = null;
       });
 
       // Physical keyboard typing directly when phone frame is focused
