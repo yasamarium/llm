@@ -124,12 +124,16 @@ async function getSparkleLiveState() {
   let tunnelUrl = activeRun ? String(statusJson.tunnel_url || "") : "";
   let phase = activeRun ? (statusJson.phase || activeRun.status) : "stopped";
   let androidReady = Boolean(activeRun && statusJson.adb_ready);
+  let screenWidth = 540;
+  let screenHeight = 1200;
+  let androidVersion = "15";
+  let model = "Google Pixel";
 
-  if (activeRun && tunnelUrl && !androidReady) {
+  if (activeRun && tunnelUrl) {
     try {
       const probe = await fetch(`${tunnelUrl.replace(/\/$/, "")}/sparkle-api/status`, {
         headers: { "X-Sparkle-Bridge": SPARKLE_BRIDGE_SECRET },
-        signal: AbortSignal.timeout(1800),
+        signal: AbortSignal.timeout(1600),
       });
       if (probe.ok) {
         const pj = await probe.json();
@@ -137,6 +141,12 @@ async function getSparkleLiveState() {
           androidReady = true;
           phase = "online";
         }
+        if (pj && Number(pj.width) > 0 && Number(pj.height) > 0) {
+          screenWidth = Number(pj.width);
+          screenHeight = Number(pj.height);
+        }
+        if (pj && pj.androidVersion) androidVersion = String(pj.androidVersion);
+        if (pj && pj.model) model = String(pj.model);
       }
     } catch {}
   }
@@ -153,6 +163,10 @@ async function getSparkleLiveState() {
     cycleMinutes: 300,
     phase,
     androidReady,
+    screenWidth,
+    screenHeight,
+    androidVersion,
+    model,
     tunnelUrl,
     streamToken: activeRun ? signStreamToken() : "",
     updatedAt: statusJson.updated_at || null,

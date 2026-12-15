@@ -259,7 +259,8 @@
     .phone-screen {
       position: relative;
       width: 100%;
-      aspect-ratio: 9 / 16;
+      aspect-ratio: 9 / 20;
+      max-height: 76vh;
       background: #000;
       border-radius: 22px;
       overflow: hidden;
@@ -430,10 +431,10 @@
   <!-- Special Key Gate -->
   <section id="sparkleLockView" class="lock-wrap">
     <div class="lock-card">
-      <div class="lock-badge">Private Android 11 Node</div>
+      <div class="lock-badge">Google Pixel • Android 15</div>
       <h1 class="lock-title">Enter Android Sparkle Key</h1>
       <p class="lock-sub">
-        Access a real Android 11 OS running live in a dedicated 5-hour auto-restart cloud environment.
+        Access a real Google Pixel Android 15 OS with Google Play Store &amp; Chrome running live in a 5-hour auto-restart cloud environment.
       </p>
       <form id="sparkleAuthForm">
         <input id="sparkleKeyInput" class="input" type="password" placeholder="Special access key..." autocomplete="off" required>
@@ -455,15 +456,15 @@
         </div>
 
         <div class="phone-screen" id="phoneScreen">
-          <img id="androidLiveStream" alt="Live Android 11 Display">
+          <img id="androidLiveStream" alt="Live Google Pixel Display">
           <div id="screenOverlay" class="screen-overlay">
             <div class="boot-spinner" id="bootSpinner"></div>
-            <div id="overlayTitle" style="font-weight:700; font-size:15px;">Connecting to Android 11...</div>
+            <div id="overlayTitle" style="font-weight:700; font-size:15px;">Connecting to Google Pixel...</div>
             <div id="overlaySub" style="font-size:12px; color:#8e8e93; line-height:1.5;">
-              Checking live cloud Android runtime state...
+              Checking live cloud Pixel Android 15 runtime state...
             </div>
             <button id="overlayStartBtn" class="btn btn-success" style="display:none; padding:10px 18px;" type="button">
-              Boot Real Android 11 OS
+              Boot Google Pixel OS
             </button>
           </div>
         </div>
@@ -509,7 +510,12 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Send Text or Open URL</div>
+        <div class="card-title">Pixel Quick Actions &amp; Text</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" data-launch="playstore" type="button">Play Store</button>
+          <button class="btn" data-launch="chrome" type="button">Chrome</button>
+          <button class="btn" data-launch="settings" type="button">Settings</button>
+        </div>
         <form id="textForm" class="row-form">
           <input id="textInput" class="input" type="text" placeholder="Type text into focused Android field...">
           <button class="btn btn-primary" type="submit">Send</button>
@@ -517,13 +523,13 @@
         </form>
         <form id="urlLaunchForm" class="row-form">
           <input id="browserUrlInput" class="input" type="url" placeholder="https://example.com" value="https://google.com">
-          <button class="btn" type="submit">Open in Chrome/Browser</button>
+          <button class="btn" type="submit">Open URL</button>
         </form>
       </div>
 
       <div class="card">
         <div class="card-title">Install APK from HTTPS URL</div>
-        <div class="card-sub">Installs any APK straight onto the live Android 11 OS (`adb install -r`)</div>
+        <div class="card-sub">Installs any APK straight onto the live Pixel Android 15 OS (`adb install -r`)</div>
         <form id="apkForm" class="row-form">
           <input id="apkUrlInput" class="input" type="url" placeholder="https://.../app.apk" required>
           <button id="apkInstallBtn" class="btn btn-primary" type="submit">Install APK</button>
@@ -537,7 +543,7 @@
           <input id="shellInput" class="input mono" type="text" placeholder="pm list packages -3" required>
           <button class="btn btn-primary" type="submit">Run</button>
         </form>
-        <pre id="shellOut" class="terminal-box">Connected to real Android 11 x86_64 kernel shell.</pre>
+        <pre id="shellOut" class="terminal-box">Connected to Google Pixel Android 15 x86_64 shell.</pre>
       </div>
 
       <div class="card">
@@ -577,6 +583,8 @@
 
       let sparkleToken = localStorage.getItem(TOKEN_KEY) || "";
       let currentState = null;
+      let screenW = 540;
+      let screenH = 1200;
       let remainingSec = 0;
       let pollTimer = null;
       let countdownTimer = null;
@@ -657,8 +665,8 @@
           stopStream();
           screenOverlay.classList.remove("hidden");
           bootSpinner.style.display = "none";
-          overlayTitle.textContent = "Android OS Offline";
-          overlaySub.textContent = "Start the 5-hour cloud container to boot a live Android 11 OS.";
+          overlayTitle.textContent = "Google Pixel Offline";
+          overlaySub.textContent = "Start the 5-hour cloud container to boot a real Google Pixel Android 15 OS.";
           overlayStartBtn.style.display = "inline-flex";
           return;
         }
@@ -669,8 +677,8 @@
           screenOverlay.classList.remove("hidden");
           bootSpinner.style.display = "block";
           const ph = String(currentState.phase || currentState.runStatus || "booting").replace(/_/g, " ");
-          overlayTitle.textContent = `Booting Real Android 11: ${ph}`;
-          overlaySub.textContent = "Starting x86_64 KVM emulator and display stream (~90-140s from cold boot).";
+          overlayTitle.textContent = `Booting Google Pixel Android 15: ${ph}`;
+          overlaySub.textContent = "Downloading & booting Pixel Play Store x86_64 image (~2–3 min cold boot).";
           return;
         }
 
@@ -680,8 +688,8 @@
             activeStreamKey = currentState.tunnelUrl;
             if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
             bootSpinner.style.display = "block";
-            overlayTitle.textContent = "Connecting Live Display...";
-            overlaySub.textContent = "Android 11 is booted. Opening 15 FPS real-time video stream...";
+            overlayTitle.textContent = "Connecting Live Pixel Display...";
+            overlaySub.textContent = "Pixel OS booted. Opening 15 FPS real-time display stream...";
             liveStreamImg.onload = () => {
               liveStreamImg.classList.add("ready");
               screenOverlay.classList.add("hidden");
@@ -708,14 +716,20 @@
           const data = await r.json();
           if (!data.ok) return;
           currentState = data;
+          if (Number(data.screenWidth) > 0 && Number(data.screenHeight) > 0) {
+            screenW = Number(data.screenWidth);
+            screenH = Number(data.screenHeight);
+            phoneScreen.style.aspectRatio = `${screenW} / ${screenH}`;
+          }
           remainingSec = data.running ? Number(data.remainingSeconds || 0) : 0;
           const formatted = data.running ? fmtTime(remainingSec) : "05:00:00";
           countdownVal.textContent = formatted;
           countdownBadge.textContent = formatted;
           phaseVal.textContent = data.phase || "idle";
 
+          const osVer = data.androidVersion || "15";
           statusDot.className = "dot " + (data.androidReady ? "live" : (data.running ? "boot" : ""));
-          statusLabel.textContent = data.androidReady ? "Android 11 Live" : (data.running ? "Booting OS..." : "Stopped");
+          statusLabel.textContent = data.androidReady ? `Pixel Android ${osVer} Live` : (data.running ? `Booting Pixel OS...` : "Stopped");
 
           if (Array.isArray(data.recentRuns) && data.recentRuns.length) {
             runsList.innerHTML = data.recentRuns.map(run => {
@@ -801,8 +815,8 @@
 
       function toAndroidCoords(clientX, clientY) {
         const rect = phoneScreen.getBoundingClientRect();
-        const x = Math.max(0, Math.min(540, Math.round(((clientX - rect.left) / rect.width) * 540)));
-        const y = Math.max(0, Math.min(960, Math.round(((clientY - rect.top) / rect.height) * 960)));
+        const x = Math.max(0, Math.min(screenW, Math.round(((clientX - rect.left) / rect.width) * screenW)));
+        const y = Math.max(0, Math.min(screenH, Math.round(((clientY - rect.top) / rect.height) * screenH)));
         return { x, y };
       }
 
@@ -890,6 +904,12 @@
         });
       });
 
+      document.querySelectorAll("[data-launch]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await bridgePost("/apps/launch", { target: btn.dataset.launch });
+        });
+      });
+
       document.getElementById("textForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const inp = document.getElementById("textInput");
@@ -910,7 +930,7 @@
         e.preventDefault();
         const apkUrl = document.getElementById("apkUrlInput").value.trim();
         if (!apkUrl) return;
-        apkLog.textContent = "Downloading & installing APK onto Android 11...";
+        apkLog.textContent = "Downloading & installing APK onto Google Pixel OS...";
         const res = await bridgePost("/apps/install", { apkUrl });
         apkLog.textContent = res && res.ok ? `Installed: ${res.out || "Success"}` : `Failed: ${(res && (res.error || res.out)) || "Error"}`;
       });
