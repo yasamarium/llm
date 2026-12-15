@@ -973,8 +973,9 @@
         if (!start.dragging && cssDist < 10) {
           await bridgePost("/input/tap", { x: start.x, y: start.y });
         } else if (start.dragging && wsConn && wsConn.readyState === WebSocket.OPEN) {
+          const dt = Math.min(600, Math.max(120, Date.now() - start.time));
           wsSendJson({ t: "move", x: end.x, y: end.y });
-          wsSendJson({ t: "up", x: end.x, y: end.y });
+          wsSendJson({ t: "up", x: end.x, y: end.y, sx: start.x, sy: start.y, ms: dt });
         } else {
           const dt = Math.min(600, Math.max(120, Date.now() - start.time));
           await bridgePost("/input/swipe", { x1: start.x, y1: start.y, x2: end.x, y2: end.y, ms: dt });
