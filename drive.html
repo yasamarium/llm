@@ -63,7 +63,7 @@
       gap: 10px;
     }
 
-    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 0%; }
     .nav-brand {
       display: flex; align-items: center; gap: 10px;
       text-decoration: none; color: var(--text);
@@ -462,9 +462,14 @@
     }
 
     @media (max-width: 640px) {
-      .navbar { padding: 0 12px; }
+      .navbar { padding: 0 12px; gap: 8px; }
+      .nav-left { gap: 8px; }
+      .nav-brand { overflow: hidden; }
+      .apps-nav-btn { padding: 6px 10px; font-size: 12.5px; }
+      .nav-btn { padding: 6px 10px; font-size: 12.5px; }
+      .hide-sm { display: none !important; }
       .apps-grid { grid-template-columns: 1fr; }
-      .user-chip { display: none; }
+      .user-chip { display: none !important; }
       .viewer-shell { padding: 12px 12px 24px; }
       .viewer-stage { min-height: 320px; padding: 12px; }
       .files-grid { grid-template-columns: 1fr; }
@@ -615,8 +620,8 @@
     <div class="nav-right">
       <div id="navUserChip" class="user-chip" style="display:none;"><span class="user-dot"></span><span id="navUserHandle">@user</span></div>
       <button id="navSignOutBtn" class="nav-btn" type="button" style="display:none;">Sign Out</button>
-      <a href="/drive" id="navMyDriveBtn" class="nav-btn" style="display:none;">My Drive</a>
-      <a href="/" class="nav-btn">Back to Chat</a>
+      <a href="/drive" id="navMyDriveBtn" class="nav-btn" style="display:none;"><span class="hide-sm">My </span>Drive</a>
+      <a href="/" class="nav-btn"><span class="hide-sm">Back to </span>Chat</a>
     </div>
   </nav>
 
@@ -811,9 +816,9 @@
       'use strict';
 
       const QUOTA_BYTES = 100 * 1024 * 1024 * 1024;
-      const CHUNK_SIZE = 2621440; // 2.5 MB
-      const SINGLE_LIMIT = 2621440;
-      const CONCURRENCY = 3;
+      const CHUNK_SIZE = 1572864; // 1.5 MB
+      const SINGLE_LIMIT = 2097152; // 2 MB
+      const CONCURRENCY = 2;
 
       // Apps dropdown toggle
       const appsBtn = document.getElementById('appsDropdownBtn');
