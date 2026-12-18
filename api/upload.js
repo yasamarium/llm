@@ -1,5 +1,6 @@
 // api/upload.js - AS Cloud CDN & Release Asset Engine
 import { createShortLink } from "../lib/shortener.js";
+import { handleDriveAction } from "../lib/drive.js";
 
 export const config = {
   api: {
@@ -255,14 +256,26 @@ export async function uploadBufferToRelease(
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range");
-  res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range, Authorization, X-AS-Session");
+  res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type, Content-Disposition");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
   const action = String(req.query?.action || "").toLowerCase();
+
+  // 0. AS Drive API (Per-Account 100 GB Cloud Storage + Shareable Viewer)
+  if (action.startsWith("drive_")) {
+    return handleDriveAction(req, res, action, {
+      UGV0_TOKEN,
+      inferMimeFromName,
+      sanitizeAssetFilename,
+      readRawBody,
+      readJsonBody,
+      streamWebBodyToNodeRes,
+    });
+  }
 
   // 1. Stream AS Cloud CDN Asset (/c/:file -> /api/upload?action=cdn_serve&file=:file)
   if ((req.method === "GET" || req.method === "HEAD") && action === "cdn_serve") {

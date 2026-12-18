@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>AS Drive • AS Cloud</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/as-drive.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="description" content="AS Drive — 100 GB encrypted per-account cloud storage with instant custom viewer sharing on AS Cloud.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --elevated: #141417;
+      --card: #0c0c0f;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --success: #30d158;
+      --warn: #ffd60a;
+      --danger: #ff453a;
+      --accent: #0a84ff;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navbar */
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      gap: 10px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 15px; letter-spacing: -0.25px; min-width: 0;
+    }
+    .nav-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--elevated); border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .apps-nav-wrapper { position: relative; flex-shrink: 0; }
+    .apps-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .apps-nav-btn:hover, .apps-nav-btn.open { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+
+    .apps-dropdown-panel {
+      position: absolute; top: calc(100% + 10px); left: 0;
+      width: 500px; max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
+      background: rgba(10, 10, 12, 0.98);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+      opacity: 0; transform: translateY(-6px) scale(0.98);
+      pointer-events: none; transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+      z-index: 200;
+    }
+    .apps-dropdown-panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .apps-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
+    .apps-panel-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
+    .apps-panel-badge { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .app-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 11px;
+      text-decoration: none; color: var(--text); border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .app-item:hover { background: rgba(255, 255, 255, 0.06); border-color: var(--border); }
+    .app-item.active { background: rgba(255, 255, 255, 0.09); border-color: var(--border-strong); }
+    .app-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .app-meta { min-width: 0; }
+    .app-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 600; color: var(--text);
+      font-family: var(--mono);
+    }
+    .user-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+    .nav-btn {
+      padding: 7px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      text-decoration: none; color: var(--text); cursor: pointer;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border);
+      transition: background 0.16s ease, border-color 0.16s ease;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: var(--border-strong); }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--elevated); color: var(--text);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; white-space: nowrap;
+      transition: transform 0.14s var(--ease), background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #e5e5ea; border-color: #e5e5ea; }
+    .btn-blue { background: rgba(10, 132, 255, 0.16); color: #64b5ff; border-color: rgba(10, 132, 255, 0.35); }
+    .btn-blue:hover:not(:disabled) { background: rgba(10, 132, 255, 0.25); }
+    .btn-danger { background: rgba(255, 69, 58, 0.12); color: #ff6961; border-color: rgba(255, 69, 58, 0.28); }
+    .btn-danger:hover:not(:disabled) { background: rgba(255, 69, 58, 0.22); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    .input {
+      width: 100%; background: var(--elevated); border: 1px solid var(--border);
+      color: var(--text); border-radius: 11px; padding: 10px 13px;
+      font-family: var(--font); font-size: 13.5px; outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .input:focus { border-color: var(--border-strong); background: #18181c; }
+    .mono { font-family: var(--mono); }
+
+    /* Auth Gate inside Drive */
+    .auth-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 28px 16px;
+    }
+    .auth-card {
+      width: 100%; max-width: 410px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 22px; padding: 28px 24px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .auth-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+    .auth-head h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+    .auth-head p { font-size: 13px; color: var(--muted); line-height: 1.48; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .err-box {
+      display: none; padding: 10px 12px; border-radius: 10px;
+      background: rgba(255, 69, 58, 0.12); border: 1px solid rgba(255, 69, 58, 0.35);
+      color: #ff6961; font-size: 12.5px; line-height: 1.4;
+    }
+
+    /* Main Workspace Layout */
+    .drive-shell {
+      width: 100%; max-width: 1220px; margin: 0 auto;
+      padding: 24px 20px 44px;
+      display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 20px;
+      align-items: start;
+    }
+
+    .sidebar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px;
+      display: flex; flex-direction: column; gap: 16px;
+      position: sticky; top: 76px;
+    }
+
+    .quota-card {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .quota-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .quota-title { font-size: 12px; font-weight: 700; color: var(--text); letter-spacing: -0.1px; }
+    .quota-pct { font-size: 11.5px; font-family: var(--mono); color: var(--accent); font-weight: 600; }
+    .quota-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .quota-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #0a84ff, #30d158); transition: width 0.35s var(--ease); }
+    .quota-stats { font-size: 11.5px; color: var(--muted); font-family: var(--mono); line-height: 1.4; }
+
+    .side-section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.65px; color: var(--muted);
+      padding: 0 4px;
+    }
+    .side-list { display: flex; flex-direction: column; gap: 4px; }
+    .side-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-family: var(--font);
+      font-size: 13px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .side-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .side-item.active { background: rgba(255, 255, 255, 0.1); color: var(--text); border-color: var(--border-strong); }
+    .side-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .side-item-left span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .side-count { font-size: 11px; font-family: var(--mono); color: var(--muted); }
+
+    /* Main Content Column */
+    .main-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .top-banner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .banner-title h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+    .banner-title p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .visibility-pill-group {
+      display: inline-flex; padding: 3px; border-radius: 10px;
+      background: var(--elevated); border: 1px solid var(--border); gap: 3px;
+    }
+    .vis-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+    }
+    .vis-btn.active { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.18);
+      border-radius: 16px; padding: 24px 18px;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+      cursor: pointer; transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent); background: rgba(10, 132, 255, 0.06);
+      transform: translateY(-1px);
+    }
+    .dropzone strong { font-size: 14px; font-weight: 700; }
+    .dropzone span { font-size: 12.5px; color: var(--muted); }
+
+    /* Upload Queue */
+    .queue-box {
+      display: none; flex-direction: column; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px;
+    }
+    .queue-box.open { display: flex; }
+    .queue-item {
+      background: var(--elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .queue-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
+    .queue-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .queue-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
+    .progress-track { width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.2s linear; }
+
+    /* Toolbar & Filters */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .search-box { position: relative; flex: 1; min-width: 210px; }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-box input { padding-left: 36px; }
+
+    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .cat-pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .cat-pill.active { background: #fff; color: #000; border-color: #fff; }
+
+    /* Files Grid & List */
+    .files-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 12px;
+    }
+    .files-list {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .file-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 15px; overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+    }
+    .file-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+
+    .file-thumb {
+      height: 132px; background: #070709; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; cursor: pointer;
+    }
+    .file-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-badge {
+      position: absolute; top: 9px; right: 9px;
+      padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .badge-public { background: rgba(48, 209, 88, 0.18); color: #30d158; border: 1px solid rgba(48, 209, 88, 0.35); }
+    .badge-private { background: rgba(255, 255, 255, 0.1); color: #d4d4d8; border: 1px solid rgba(255, 255, 255, 0.22); }
+    .ext-tag {
+      padding: 5px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff;
+    }
+
+    .file-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .file-title {
+      font-size: 13.5px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+    .file-meta { font-size: 11.5px; color: var(--muted); font-family: var(--mono); display: flex; justify-content: space-between; gap: 6px; }
+    .file-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+    .file-row {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      transition: border-color 0.16s ease;
+    }
+    .file-row:hover { border-color: var(--border-strong); }
+    .file-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; cursor: pointer; }
+    .file-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .empty-state {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 48px 20px;
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .empty-state h3 { font-size: 16px; font-weight: 700; }
+    .empty-state p { font-size: 13px; color: var(--muted); max-width: 360px; }
+
+    /* Dedicated Branded Share Viewer (/d/:shareId) */
+    .viewer-shell {
+      flex: 1; display: flex; flex-direction: column;
+      width: 100%; max-width: 1260px; margin: 0 auto;
+      padding: 18px 20px 32px; gap: 14px;
+    }
+    .viewer-bar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .viewer-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+    .viewer-name { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; word-break: break-word; }
+    .viewer-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .viewer-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .viewer-stage {
+      flex: 1; min-height: 440px;
+      background: #060608; border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .viewer-stage img.v-img {
+      max-width: 100%; max-height: 74vh; object-fit: contain; border-radius: 10px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); transition: transform 0.2s var(--ease);
+    }
+    .viewer-stage video.v-video {
+      width: 100%; max-height: 74vh; border-radius: 12px; background: #000; outline: none;
+    }
+    .viewer-stage iframe.v-pdf {
+      width: 100%; height: 74vh; border: none; border-radius: 12px; background: #111;
+    }
+    .v-audio-card {
+      width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 18px; padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;
+    }
+    .v-audio-card audio { width: 100%; }
+    .v-code-wrap {
+      width: 100%; height: 72vh; display: flex; flex-direction: column; gap: 10px;
+    }
+    .v-code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 12px; color: var(--muted);
+    }
+    .v-code-pre {
+      flex: 1; overflow: auto; background: #0b0b0e; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; font-family: var(--mono); font-size: 12.5px;
+      line-height: 1.6; color: #e5e5ea; white-space: pre; tab-size: 2;
+    }
+    .v-binary-card {
+      max-width: 440px; width: 100%; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 20px; padding: 30px 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 250;
+      background: rgba(0, 0, 0, 0.84); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 18px; padding: 22px;
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.92);
+    }
+    .modal-card.wide { max-width: 960px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-title { font-size: 16px; font-weight: 700; word-break: break-word; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(18px);
+      background: #16161a; border: 1px solid var(--border-strong); color: #fff;
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+      opacity: 0; pointer-events: none; z-index: 400;
+      transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 860px) {
+      .drive-shell { grid-template-columns: 1fr; padding: 16px 14px 40px; gap: 14px; }
+      .sidebar { position: static; }
+      .side-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .side-item { flex-shrink: 0; }
+    }
+
+    @media (max-width: 640px) {
+      .navbar { padding: 0 12px; }
+      .apps-grid { grid-template-columns: 1fr; }
+      .user-chip { display: none; }
+      .viewer-shell { padding: 12px 12px 24px; }
+      .viewer-stage { min-height: 320px; padding: 12px; }
+      .files-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script src="/gate.js"></script>
+  <link rel="stylesheet" href="/minimal-black.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="apps-nav-wrapper">
+        <button id="appsDropdownBtn" class="apps-nav-btn" type="button" title="Switch Apps">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Apps</span>
+        </button>
+
+        <div id="appsDropdownMenu" class="apps-dropdown-panel">
+          <div class="apps-panel-header">
+            <span class="apps-panel-title">AS Cloud Apps</span>
+            <span class="apps-panel-badge">16 Services</span>
+          </div>
+          <div class="apps-grid">
+            <a href="/drive" class="app-item active">
+              <div class="app-icon" style="background: rgba(10,132,255,0.14); border: 1px solid rgba(10,132,255,0.34); color:#0a84ff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">AS Drive</div><div class="app-desc">100 GB Personal Cloud</div></div>
+            </a>
+
+            <a href="/sparkle" class="app-item">
+              <div class="app-icon" style="background: rgba(48,209,88,0.12); border: 1px solid rgba(48,209,88,0.32); color:#30d158;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Android Sparkle</div><div class="app-desc">Cloud Pixel &bull; Key Req.</div></div>
+            </a>
+
+            <a href="/" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">AI Intelligence</div><div class="app-desc">Conversational LLM</div></div>
+            </a>
+
+            <a href="/cdn" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">CDN Links</div><div class="app-desc">Permanent Global File CDN</div></div>
+            </a>
+
+            <a href="/githost" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">GitHost VPS</div><div class="app-desc">5h Auto-Restart &amp; Shell</div></div>
+            </a>
+
+            <a href="/iq" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">IQ Test</div><div class="app-desc">20-Q Honest Assessment</div></div>
+            </a>
+
+            <a href="/deploy" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Static Deployment</div><div class="app-desc">Files &amp; Site Hosting</div></div>
+            </a>
+
+            <a href="/shorten" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">URL Shortener</div><div class="app-desc">Multi-Domain &amp; Custom Links</div></div>
+            </a>
+
+            <a href="/api-services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M15.5 7.5 13 10M15.5 7.5 9 14l-4 4-2-2 4-4 6.5-6.5"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">API Services</div><div class="app-desc">High-Speed AI Endpoints</div></div>
+            </a>
+
+            <a href="/home" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Live Messages</div><div class="app-desc">Direct &amp; Global Lounge</div></div>
+            </a>
+
+            <a href="/music" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Audio Studio</div><div class="app-desc">Stream &amp; Lossless MP3</div></div>
+            </a>
+
+            <a href="/insta" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Media Fetch</div><div class="app-desc">Instagram Reels &amp; Stories</div></div>
+            </a>
+
+            <a href="/youtube" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Video Studio</div><div class="app-desc">YouTube 4K &amp; Shorts</div></div>
+            </a>
+
+            <a href="/webeditor" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">HTML Studio</div><div class="app-desc">Live Code Sandbox</div></div>
+            </a>
+
+            <a href="/services" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Utility Tools</div><div class="app-desc">QR, Pastebin &amp; Helpers</div></div>
+            </a>
+
+            <a href="/updates" class="app-item">
+              <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">System Updates</div><div class="app-desc">Live Platform Feed</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/drive" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <span id="navBrandTitle">AS Drive</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <div id="navUserChip" class="user-chip" style="display:none;"><span class="user-dot"></span><span id="navUserHandle">@user</span></div>
+      <button id="navSignOutBtn" class="nav-btn" type="button" style="display:none;">Sign Out</button>
+      <a href="/drive" id="navMyDriveBtn" class="nav-btn" style="display:none;">My Drive</a>
+      <a href="/" class="nav-btn">Back to Chat</a>
+    </div>
+  </nav>
+
+  <!-- View 1: Inline Sign-In Gate (shown when signed out in Workspace mode) -->
+  <div id="driveAuthWrap" class="auth-wrap" style="display:none;">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand-icon" style="width:48px;height:48px;border-radius:14px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h1>Sign in to AS Drive</h1>
+        <p>Access your isolated <strong>100 GB</strong> cloud vault with instant branded share viewer links.</p>
+      </div>
+
+      <form id="driveLoginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="loginUsername">Universal ID Handle</label>
+          <input id="loginUsername" class="input mono" type="text" placeholder="@username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" class="input" type="password" placeholder="Enter password" autocomplete="current-password" required>
+        </div>
+        <div id="loginErrBox" class="err-box"></div>
+        <button id="loginSubmitBtn" class="btn btn-primary" type="submit">Unlock AS Drive</button>
+      </form>
+
+      <div style="text-align:center;font-size:12px;color:var(--muted);">
+        New to AS Cloud? <a href="/" style="color:#fff;font-weight:600;text-decoration:none;">Create Universal ID &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- View 2: Personal AS Drive Workspace (/drive) -->
+  <div id="driveWorkspace" class="drive-shell" style="display:none;">
+    <aside class="sidebar">
+      <button id="sideUploadBtn" class="btn btn-primary" type="button" style="width:100%;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Upload Files</span>
+      </button>
+
+      <div class="quota-card">
+        <div class="quota-top">
+          <span class="quota-title">Account Storage</span>
+          <span id="quotaPctLabel" class="quota-pct">0%</span>
+        </div>
+        <div class="quota-track"><div id="quotaFillBar" class="quota-fill"></div></div>
+        <div id="quotaStatsLabel" class="quota-stats">0 B of 100 GB used<br>100.00 GB available</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="side-section-head">
+          <span>Folders</span>
+          <button id="newFolderBtn" class="btn btn-sm" type="button" style="padding:3px 8px;font-size:11px;">+ New</button>
+        </div>
+        <div id="folderList" class="side-list"></div>
+      </div>
+    </aside>
+
+    <main class="main-col">
+      <div class="top-banner">
+        <div class="banner-title">
+          <h1>AS Drive</h1>
+          <p>Isolated per-account cloud vault &bull; 100 GB capacity &bull; Share via custom AS Cloud viewer links</p>
+        </div>
+        <div class="banner-actions">
+          <div class="visibility-pill-group" title="Default link access for new uploads">
+            <button type="button" class="vis-btn active" data-vis="public">Public Link</button>
+            <button type="button" class="vis-btn" data-vis="private">Private</button>
+          </div>
+          <button id="viewModeBtn" class="btn btn-sm" type="button">List View</button>
+        </div>
+      </div>
+
+      <div id="driveDropzone" class="dropzone">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <strong>Drop files here or click to upload to <span id="dropTargetFolder">Root</span></strong>
+        <span>Supports videos, images, audio, PDFs, archives &amp; code &bull; Parallel chunked uploads with resumable streaming</span>
+        <input id="driveFileInput" type="file" multiple style="display:none;">
+      </div>
+
+      <div id="uploadQueueBox" class="queue-box"></div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" class="input" type="search" placeholder="Search files by name...">
+        </div>
+        <div class="cat-pills" id="categoryPills">
+          <button type="button" class="cat-pill active" data-cat="all">All</button>
+          <button type="button" class="cat-pill" data-cat="image">Images</button>
+          <button type="button" class="cat-pill" data-cat="video">Videos</button>
+          <button type="button" class="cat-pill" data-cat="audio">Audio</button>
+          <button type="button" class="cat-pill" data-cat="doc">Docs</button>
+          <button type="button" class="cat-pill" data-cat="other">Other</button>
+        </div>
+      </div>
+
+      <div id="filesContainer" class="files-grid"></div>
+    </main>
+  </div>
+
+  <!-- View 3: Branded Share File Viewer (/d/:shareId) -->
+  <div id="driveShareViewer" class="viewer-shell" style="display:none;">
+    <div id="viewerBar" class="viewer-bar">
+      <div class="viewer-info">
+        <div id="viewerFileName" class="viewer-name">Loading shared file...</div>
+        <div id="viewerFileMeta" class="viewer-sub"></div>
+      </div>
+      <div id="viewerControls" class="viewer-controls"></div>
+    </div>
+    <div id="viewerStage" class="viewer-stage">
+      <div style="color:var(--muted);font-size:13.5px;">Loading file preview...</div>
+    </div>
+  </div>
+
+  <!-- Preview / Manage Modal -->
+  <div id="manageModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title" id="manageModalTitle">Manage File</div>
+        <button id="manageCloseBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div class="field">
+        <label>Shareable Viewer URL (Opens AS Drive Interface)</label>
+        <div style="display:flex;gap:8px;">
+          <input id="manageShareUrl" class="input mono" type="text" readonly>
+          <button id="manageCopyBtn" class="btn btn-blue btn-sm" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="manageNameInput">Filename</label>
+        <input id="manageNameInput" class="input" type="text">
+      </div>
+      <div class="field">
+        <label for="manageFolderInput">Folder</label>
+        <input id="manageFolderInput" class="input" type="text" placeholder="Root">
+      </div>
+      <div class="field">
+        <label>Link Visibility</label>
+        <div class="visibility-pill-group" style="width:max-content;">
+          <button type="button" class="vis-btn" id="manageVisPublic">Public (Anyone with Link)</button>
+          <button type="button" class="vis-btn" id="manageVisPrivate">Private (Only Owner)</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;flex-wrap:wrap;">
+        <button id="manageDeleteBtn" class="btn btn-danger" type="button">Delete File</button>
+        <div style="display:flex;gap:8px;">
+          <a id="manageOpenViewerLink" class="btn" href="#" target="_blank">Open Viewer</a>
+          <button id="manageSaveBtn" class="btn btn-primary" type="button">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick In-Workspace Preview Modal -->
+  <div id="previewModal" class="modal-overlay">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div class="modal-title" id="previewModalTitle">Preview</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="previewOpenShareBtn" class="btn btn-blue btn-sm" href="#">Viewer Link</a>
+          <a id="previewDownloadBtn" class="btn btn-primary btn-sm" href="#">Download</a>
+          <button id="previewCloseBtn" class="btn btn-sm" type="button">Close</button>
+        </div>
+      </div>
+      <div id="previewModalStage" class="viewer-stage" style="min-height:360px;"></div>
+    </div>
+  </div>
+
+  <!-- New Folder Modal -->
+  <div id="folderModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Create Folder</div>
+        <button id="folderCloseBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div class="field">
+        <label for="newFolderInput">Folder Name</label>
+        <input id="newFolderInput" class="input" type="text" placeholder="e.g. Backups, Media, Docs" maxlength="50">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="folderCreateSaveBtn" class="btn btn-primary" type="button">Create Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const QUOTA_BYTES = 100 * 1024 * 1024 * 1024;
+      const CHUNK_SIZE = 2621440; // 2.5 MB
+      const SINGLE_LIMIT = 2621440;
+      const CONCURRENCY = 3;
+
+      // Apps dropdown toggle
+      const appsBtn = document.getElementById('appsDropdownBtn');
+      const appsMenu = document.getElementById('appsDropdownMenu');
+      if (appsBtn && appsMenu) {
+        appsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          appsBtn.classList.toggle('open');
+          appsMenu.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+          if (!appsMenu.contains(e.target) && !appsBtn.contains(e.target)) {
+            appsBtn.classList.remove('open');
+            appsMenu.classList.remove('open');
+          }
+        });
+      }
+
+      // Utilities
+      function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function formatBytes(b) {
+        const n = Number(b || 0);
+        if (n < 1024) return n + ' B';
+        const u = ['KB', 'MB', 'GB', 'TB'];
+        let i = -1, v = n;
+        do { v /= 1024; i++; } while (v >= 1024 && i < u.length - 1);
+        return v.toFixed(i >= 2 ? 2 : 1) + ' ' + u[i];
+      }
+      function relTime(iso) {
+        const ms = Date.now() - new Date(iso).getTime();
+        if (!Number.isFinite(ms) || ms < 60000) return 'Just now';
+        if (ms < 3600000) return Math.floor(ms / 60000) + 'm ago';
+        if (ms < 86400000) return Math.floor(ms / 3600000) + 'h ago';
+        return new Date(iso).toLocaleDateString();
+      }
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function getStoredAuth() {
+        try {
+          const tok = localStorage.getItem('as_token') || localStorage.getItem('as_msg_token') || '';
+          const rawUser = localStorage.getItem('as_user') || localStorage.getItem('as_msg_current_user') || '';
+          const user = rawUser ? JSON.parse(rawUser) : null;
+          return { token: tok, user };
+        } catch {
+          return { token: '', user: null };
+        }
+      }
+      function saveAuth(user, token) {
+        try {
+          localStorage.setItem('as_user', JSON.stringify(user));
+          localStorage.setItem('as_token', token);
+          localStorage.setItem('as_msg_current_user', JSON.stringify(user));
+          localStorage.setItem('as_msg_token', token);
+        } catch {}
+      }
+      function clearAuth() {
+        try {
+          localStorage.removeItem('as_user');
+          localStorage.removeItem('as_token');
+          localStorage.removeItem('as_msg_current_user');
+          localStorage.removeItem('as_msg_token');
+        } catch {}
+      }
+
+      function authHeaders(extra = {}) {
+        const { token } = getStoredAuth();
+        return token ? { ...extra, Authorization: 'Bearer ' + token } : extra;
+      }
+
+      function withTokenIfPrivate(url, isPublic) {
+        if (isPublic) return url;
+        const { token } = getStoredAuth();
+        if (!token) return url;
+        return url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token);
+      }
+
+      function detectCategory(file) {
+        const ct = String(file.contentType || '').toLowerCase();
+        const ext = (String(file.name || '').split('.').pop() || '').toLowerCase();
+        if (ct.startsWith('image/') || ['png','jpg','jpeg','gif','webp','svg','avif','bmp','ico'].includes(ext)) return 'image';
+        if (ct.startsWith('video/') || ['mp4','webm','mov','m4v','mkv','ogv'].includes(ext)) return 'video';
+        if (ct.startsWith('audio/') || ['mp3','wav','ogg','flac','m4a','aac','opus'].includes(ext)) return 'audio';
+        if (ct === 'application/pdf' || ct.startsWith('text/') || ct.includes('json') || ct.includes('javascript') || ct.includes('xml') || ['pdf','txt','md','csv','json','js','ts','py','html','css','yaml','yml','sql','sh','log','env','jsx','tsx'].includes(ext)) return 'doc';
+        return 'other';
+      }
+
+      function isTextPreviewable(file) {
+        const ct = String(file.contentType || '').toLowerCase();
+        const ext = (String(file.name || '').split('.').pop() || '').toLowerCase();
+        if (ct === 'image/svg+xml' || ext === 'svg') return false; // render SVG via <img>
+        return ct.startsWith('text/') || ct.includes('json') || ct.includes('javascript') || ct.includes('xml') ||
+          ['txt','md','csv','json','js','ts','py','html','css','yaml','yml','sql','sh','log','jsx','tsx','c','cpp','java','go','rs'].includes(ext);
+      }
+
+      // Check route: /d/:shareId or ?share=:shareId
+      function getShareIdFromUrl() {
+        const sp = new URLSearchParams(location.search).get('share');
+        if (sp && /^[A-Za-z0-9_-]{4,36}$/.test(sp.trim())) return sp.trim();
+        const m = location.pathname.match(/^\/d\/([A-Za-z0-9_-]{4,36})/);
+        return m ? m[1] : '';
+      }
+
+      // Shared Viewer Stage Renderer (used both in /d/:id and Workspace preview modal)
+      async function renderStagePreview(stageEl, file) {
+        stageEl.innerHTML = '<div style="color:var(--muted);font-size:13.5px;">Preparing preview...</div>';
+        const streamSrc = withTokenIfPrivate(file.streamUrl, file.isPublic);
+        const dlSrc = withTokenIfPrivate(file.downloadUrl, file.isPublic);
+        const cat = detectCategory(file);
+        const ext = escHtml((file.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6));
+
+        if (cat === 'image') {
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;';
+          const img = document.createElement('img');
+          img.className = 'v-img';
+          img.alt = file.name;
+          img.src = streamSrc;
+          let zoomed = false;
+          img.style.cursor = 'zoom-in';
+          img.addEventListener('click', () => {
+            zoomed = !zoomed;
+            img.style.transform = zoomed ? 'scale(1.45)' : 'scale(1)';
+            img.style.cursor = zoomed ? 'zoom-out' : 'zoom-in';
+          });
+          wrap.appendChild(img);
+          stageEl.innerHTML = '';
+          stageEl.appendChild(wrap);
+          return;
+        }
+
+        if (cat === 'video') {
+          stageEl.innerHTML = '';
+          const v = document.createElement('video');
+          v.className = 'v-video';
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = 'metadata';
+          v.src = streamSrc;
+          stageEl.appendChild(v);
+          return;
+        }
+
+        if (cat === 'audio') {
+          stageEl.innerHTML = `
+            <div class="v-audio-card">
+              <div class="brand-icon" style="width:54px;height:54px;border-radius:15px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:15px;">${escHtml(file.name)}</div>
+                <div style="font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:4px;">${formatBytes(file.size)} &bull; ${escHtml(file.contentType)}</div>
+              </div>
+              <audio controls preload="metadata" src="${escHtml(streamSrc)}"></audio>
+            </div>
+          `;
+          return;
+        }
+
+        if (String(file.contentType || '').toLowerCase() === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          stageEl.innerHTML = '';
+          const iframe = document.createElement('iframe');
+          iframe.className = 'v-pdf';
+          iframe.src = streamSrc;
+          iframe.title = file.name;
+          stageEl.appendChild(iframe);
+          return;
+        }
+
+        if (isTextPreviewable(file) && Number(file.size) <= 2 * 1024 * 1024) {
+          try {
+            const res = await fetch(streamSrc, { headers: authHeaders() });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const text = await res.text();
+            stageEl.innerHTML = `
+              <div class="v-code-wrap">
+                <div class="v-code-head">
+                  <span>${escHtml(file.name)} &bull; ${text.split('\n').length} lines &bull; ${formatBytes(file.size)}</span>
+                  <button type="button" class="btn btn-sm" id="copyCodePreviewBtn">Copy Content</button>
+                </div>
+                <pre class="v-code-pre" id="vCodePre"></pre>
+              </div>
+            `;
+            document.getElementById('vCodePre').textContent = text;
+            document.getElementById('copyCodePreviewBtn').addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(text);
+                showToast('File content copied');
+              } catch { showToast('Copy failed'); }
+            });
+            return;
+          } catch {}
+        }
+
+        // Binary / Large Document Fallback Card (never links raw storage)
+        stageEl.innerHTML = `
+          <div class="v-binary-card">
+            <div class="ext-tag" style="font-size:16px;padding:10px 16px;">${ext}</div>
+            <div style="font-weight:700;font-size:16px;word-break:break-word;">${escHtml(file.name)}</div>
+            <div style="font-size:12.5px;color:var(--muted);font-family:var(--mono);line-height:1.6;">
+              Size: ${formatBytes(file.size)}<br>
+              Type: ${escHtml(file.contentType || 'application/octet-stream')}<br>
+              Owner: @${escHtml(file.owner)}
+            </div>
+            <a href="${escHtml(dlSrc)}" class="btn btn-primary" style="width:100%;margin-top:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download File
+            </a>
+          </div>
+        `;
+      }
+
+      // -----------------------------------------------------------------------
+      // MODE A: BRANDED SHARE VIEWER (/d/:shareId)
+      // -----------------------------------------------------------------------
+      const activeShareId = getShareIdFromUrl();
+      if (activeShareId) {
+        const shell = document.getElementById('driveShareViewer');
+        const nameEl = document.getElementById('viewerFileName');
+        const metaEl = document.getElementById('viewerFileMeta');
+        const ctrlEl = document.getElementById('viewerControls');
+        const stageEl = document.getElementById('viewerStage');
+        document.getElementById('navMyDriveBtn').style.display = 'inline-flex';
+        shell.style.display = 'flex';
+
+        async function loadShareViewer() {
+          const auth = getStoredAuth();
+          if (auth.user?.username) {
+            document.getElementById('navUserChip').style.display = 'inline-flex';
+            document.getElementById('navUserHandle').textContent = '@' + auth.user.username;
+          }
+
+          try {
+            const res = await fetch(`/api/upload?action=drive_share_meta&id=${encodeURIComponent(activeShareId)}`, {
+              headers: authHeaders(),
+            });
+            const data = await res.json();
+
+            if (res.status === 403 && data.restricted) {
+              document.title = `Private File • AS Drive`;
+              nameEl.textContent = 'Private Shared File';
+              metaEl.innerHTML = `<span class="thumb-badge badge-private" style="position:static;">Restricted</span><span>Owner: @${escHtml(data.owner || 'owner')}</span>`;
+              ctrlEl.innerHTML = `<a href="/drive" class="btn btn-sm">My Drive</a>`;
+              stageEl.innerHTML = `
+                <div class="auth-card" style="box-shadow:none;margin:auto;">
+                  <div class="auth-head">
+                    <h1 style="font-size:19px;">Restricted Access</h1>
+                    <p>This file is marked <strong>Private</strong> by <strong>@${escHtml(data.owner || 'owner')}</strong>. Sign in with their Universal ID to open.</p>
+                  </div>
+                  <form id="viewerUnlockForm" style="display:flex;flex-direction:column;gap:10px;">
+                    <input id="vuUser" class="input mono" type="text" value="${escHtml(data.owner || '')}" placeholder="@username" required>
+                    <input id="vuPass" class="input" type="password" placeholder="Password" required>
+                    <div id="vuErr" class="err-box"></div>
+                    <button type="submit" class="btn btn-primary">Sign In &amp; Open File</button>
+                  </form>
+                </div>
+              `;
+              document.getElementById('viewerUnlockForm').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const vuErr = document.getElementById('vuErr');
+                vuErr.style.display = 'none';
+                try {
+                  const lr = await fetch('/api/msg?action=login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      username: document.getElementById('vuUser').value.trim(),
+                      password: document.getElementById('vuPass').value,
+                    }),
+                  });
+                  const ld = await lr.json();
+                  if (!lr.ok || !ld.token) throw new Error(ld.error || 'Invalid credentials');
+                  saveAuth(ld.user, ld.token);
+                  loadShareViewer();
+                } catch (err) {
+                  vuErr.textContent = err.message;
+                  vuErr.style.display = 'block';
+                }
+              });
+              return;
+            }
+
+            if (!res.ok || !data.file) {
+              document.title = 'Not Found • AS Drive';
+              nameEl.textContent = 'Shared File Unavailable';
+              metaEl.textContent = data.error || 'Link expired or deleted.';
+              stageEl.innerHTML = `<div class="empty-state"><h3>File Not Found</h3><p>${escHtml(data.error || 'This share link does not exist or has been removed by the owner.')}</p><a href="/drive" class="btn btn-primary">Open AS Drive</a></div>`;
+              return;
+            }
+
+            const f = data.file;
+            document.title = `${f.name} • AS Drive`;
+            nameEl.textContent = f.name;
+            metaEl.innerHTML = `
+              <span class="thumb-badge ${f.isPublic ? 'badge-public' : 'badge-private'}" style="position:static;">${f.isPublic ? 'Public Link' : 'Private'}</span>
+              <span>${formatBytes(f.size)}</span>
+              <span>&bull;</span>
+              <span>Shared by @${escHtml(f.owner)}</span>
+              <span>&bull;</span>
+              <span>${relTime(f.createdAt)}</span>
+            `;
+
+            const dlUrl = withTokenIfPrivate(f.downloadUrl, f.isPublic);
+            ctrlEl.innerHTML = `
+              <button id="vCopyBtn" type="button" class="btn btn-sm">Copy Viewer Link</button>
+              ${f.isOwner ? `<button id="vToggleVisBtn" type="button" class="btn btn-sm">${f.isPublic ? 'Make Private' : 'Make Public'}</button>` : ''}
+              <a href="${escHtml(dlUrl)}" class="btn btn-primary btn-sm">Download</a>
+            `;
+
+            document.getElementById('vCopyBtn').addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(f.shareUrl);
+                showToast('Shareable viewer link copied');
+              } catch { showToast('Copy failed'); }
+            });
+
+            const visBtn = document.getElementById('vToggleVisBtn');
+            if (visBtn) {
+              visBtn.addEventListener('click', async () => {
+                visBtn.disabled = true;
+                try {
+                  const ur = await fetch('/api/upload?action=drive_update', {
+                    method: 'POST',
+                    headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ shareId: f.shareId, isPublic: !f.isPublic }),
+                  });
+                  const ud = await ur.json();
+                  if (!ur.ok) throw new Error(ud.error || 'Failed to update');
+                  showToast(ud.file.isPublic ? 'Set to Public Link' : 'Set to Private');
+                  loadShareViewer();
+                } catch (err) {
+                  showToast(err.message);
+                  visBtn.disabled = false;
+                }
+              });
+            }
+
+            await renderStagePreview(stageEl, f);
+          } catch (err) {
+            nameEl.textContent = 'Connection Error';
+            stageEl.innerHTML = `<div class="empty-state"><h3>Unable to Load</h3><p>${escHtml(err.message)}</p></div>`;
+          }
+        }
+
+        loadShareViewer();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // MODE B: PERSONAL AS DRIVE WORKSPACE (/drive)
+      // -----------------------------------------------------------------------
+      const state = {
+        files: [],
+        usedBytes: 0,
+        quotaBytes: QUOTA_BYTES,
+        activeFolder: 'ALL',
+        activeCategory: 'all',
+        search: '',
+        viewMode: 'grid',
+        uploadIsPublic: true,
+        customFolders: new Set(['Root']),
+        managingFile: null,
+      };
+
+      const authWrap = document.getElementById('driveAuthWrap');
+      const workspace = document.getElementById('driveWorkspace');
+      const navUserChip = document.getElementById('navUserChip');
+      const navUserHandle = document.getElementById('navUserHandle');
+      const navSignOutBtn = document.getElementById('navSignOutBtn');
+
+      function showSignedOut() {
+        workspace.style.display = 'none';
+        navUserChip.style.display = 'none';
+        navSignOutBtn.style.display = 'none';
+        authWrap.style.display = 'flex';
+      }
+
+      function showWorkspace(username) {
+        authWrap.style.display = 'none';
+        workspace.style.display = 'grid';
+        navUserChip.style.display = 'inline-flex';
+        navUserHandle.textContent = '@' + username;
+        navSignOutBtn.style.display = 'inline-flex';
+      }
+
+      navSignOutBtn.addEventListener('click', () => {
+        clearAuth();
+        state.files = [];
+        state.usedBytes = 0;
+        showSignedOut();
+        showToast('Signed out');
+      });
+
+      // Login form
+      document.getElementById('driveLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginErrBox');
+        const btn = document.getElementById('loginSubmitBtn');
+        errBox.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+        try {
+          const res = await fetch('/api/msg?action=login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: document.getElementById('loginUsername').value.trim(),
+              password: document.getElementById('loginPassword').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.token) throw new Error(data.error || 'Login failed');
+          saveAuth(data.user, data.token);
+          await initDriveWorkspace();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Unlock AS Drive';
+        }
+      });
+
+      function updateQuotaUI() {
+        const used = Number(state.usedBytes || 0);
+        const quota = Number(state.quotaBytes || QUOTA_BYTES);
+        const pct = Math.min(100, (used / quota) * 100);
+        const free = Math.max(0, quota - used);
+        document.getElementById('quotaPctLabel').textContent = pct < 0.01 && used > 0 ? '<0.01%' : pct.toFixed(pct >= 10 ? 1 : 2) + '%';
+        document.getElementById('quotaFillBar').style.width = Math.max(used > 0 ? 1.5 : 0, pct) + '%';
+        document.getElementById('quotaStatsLabel').innerHTML =
+          `${formatBytes(used)} of 100 GB used<br>${formatBytes(free)} available`;
+      }
+
+      function renderFolders() {
+        const folderCounts = new Map();
+        folderCounts.set('ALL', state.files.length);
+        for (const fName of state.customFolders) {
+          folderCounts.set(fName, 0);
+        }
+        for (const f of state.files) {
+          const fn = f.folder || 'Root';
+          state.customFolders.add(fn);
+          folderCounts.set(fn, (folderCounts.get(fn) || 0) + 1);
+        }
+
+        const listEl = document.getElementById('folderList');
+        const entries = ['ALL', ...Array.from(state.customFolders).sort((a, b) => a === 'Root' ? -1 : b === 'Root' ? 1 : a.localeCompare(b))];
+        listEl.innerHTML = entries.map((name) => {
+          const isAll = name === 'ALL';
+          const label = isAll ? 'All Files' : name;
+          const cnt = folderCounts.get(name) || 0;
+          const active = state.activeFolder === name ? ' active' : '';
+          return `
+            <button type="button" class="side-item${active}" data-folder="${escHtml(name)}">
+              <span class="side-item-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>${escHtml(label)}</span>
+              </span>
+              <span class="side-count">${cnt}</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.side-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeFolder = btn.getAttribute('data-folder');
+            document.getElementById('dropTargetFolder').textContent = state.activeFolder === 'ALL' ? 'Root' : state.activeFolder;
+            renderFolders();
+            renderFiles();
+          });
+        });
+      }
+
+      function getFilteredFiles() {
+        const q = state.search.trim().toLowerCase();
+        return state.files.filter((f) => {
+          if (state.activeFolder !== 'ALL' && (f.folder || 'Root') !== state.activeFolder) return false;
+          if (state.activeCategory !== 'all' && detectCategory(f) !== state.activeCategory) return false;
+          if (q && !String(f.name || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function renderFiles() {
+        const container = document.getElementById('filesContainer');
+        const list = getFilteredFiles();
+        container.className = state.viewMode === 'grid' ? 'files-grid' : 'files-list';
+
+        if (!list.length) {
+          container.className = 'files-list';
+          container.innerHTML = `
+            <div class="empty-state">
+              <h3>No files here yet</h3>
+              <p>${state.files.length ? 'Try clearing your search or category filter.' : 'Drop files above to start using your 100 GB AS Drive account storage.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.viewMode === 'list') {
+          container.innerHTML = list.map((f) => {
+            const ext = escHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6));
+            return `
+              <div class="file-row" data-id="${escHtml(f.shareId)}">
+                <div class="file-row-left" data-open="${escHtml(f.shareId)}">
+                  <span class="ext-tag">${ext}</span>
+                  <div style="min-width:0;">
+                    <div class="file-title">${escHtml(f.name)}</div>
+                    <div style="font-size:11.5px;color:var(--muted);font-family:var(--mono);margin-top:2px;">
+                      ${formatBytes(f.size)} &bull; ${escHtml(f.folder || 'Root')} &bull; ${relTime(f.createdAt)} &bull;
+                      <span style="color:${f.isPublic ? '#30d158' : '#d4d4d8'};">${f.isPublic ? 'Public Link' : 'Private'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="file-row-actions">
+                  <button type="button" class="btn btn-sm" data-open="${escHtml(f.shareId)}">Preview</button>
+                  <button type="button" class="btn btn-blue btn-sm" data-copy="${escHtml(f.shareId)}">Copy Share Link</button>
+                  <button type="button" class="btn btn-sm" data-manage="${escHtml(f.shareId)}">Manage</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          container.innerHTML = list.map((f) => {
+            const cat = detectCategory(f);
+            const ext = escHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6));
+            const thumbSrc = cat === 'image' ? withTokenIfPrivate(f.streamUrl, f.isPublic) : '';
+            return `
+              <div class="file-card" data-id="${escHtml(f.shareId)}">
+                <div class="file-thumb" data-open="${escHtml(f.shareId)}">
+                  ${thumbSrc ? `<img loading="lazy" src="${escHtml(thumbSrc)}" alt="${escHtml(f.name)}">` : `<span class="ext-tag">${ext}</span>`}
+                  <span class="thumb-badge ${f.isPublic ? 'badge-public' : 'badge-private'}">${f.isPublic ? 'Public' : 'Private'}</span>
+                </div>
+                <div class="file-body">
+                  <div class="file-title" data-open="${escHtml(f.shareId)}" title="${escHtml(f.name)}">${escHtml(f.name)}</div>
+                  <div class="file-meta">
+                    <span>${formatBytes(f.size)}</span>
+                    <span>${escHtml(f.folder || 'Root')}</span>
+                  </div>
+                  <div class="file-actions">
+                    <button type="button" class="btn btn-sm" data-open="${escHtml(f.shareId)}">Preview</button>
+                    <button type="button" class="btn btn-blue btn-sm" data-copy="${escHtml(f.shareId)}">Share</button>
+                    <button type="button" class="btn btn-sm" data-manage="${escHtml(f.shareId)}" title="Manage file">&bull;&bull;&bull;</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        container.querySelectorAll('[data-open]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-open');
+            const f = state.files.find((x) => x.shareId === id);
+            if (f) openPreviewModal(f);
+          });
+        });
+
+        container.querySelectorAll('[data-copy]').forEach((el) => {
+          el.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-copy');
+            const f = state.files.find((x) => x.shareId === id);
+            if (!f) return;
+            try {
+              await navigator.clipboard.writeText(f.shareUrl);
+              showToast('Copied viewer link: /d/' + f.shareId);
+            } catch { showToast('Copy failed'); }
+          });
+        });
+
+        container.querySelectorAll('[data-manage]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-manage');
+            const f = state.files.find((x) => x.shareId === id);
+            if (f) openManageModal(f);
+          });
+        });
+      }
+
+      async function loadFiles() {
+        const res = await fetch('/api/upload?action=drive_list', { headers: authHeaders() });
+        if (res.status === 401) {
+          clearAuth();
+          showSignedOut();
+          return false;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load files');
+        state.files = Array.isArray(data.files) ? data.files : [];
+        state.usedBytes = Number(data.usedBytes || 0);
+        state.quotaBytes = Number(data.quotaBytes || QUOTA_BYTES);
+        updateQuotaUI();
+        renderFolders();
+        renderFiles();
+        return true;
+      }
+
+      async function initDriveWorkspace() {
+        const auth = getStoredAuth();
+        if (!auth.token) {
+          showSignedOut();
+          return;
+        }
+        showWorkspace(auth.user?.username || 'account');
+        try {
+          await loadFiles();
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+
+      // Upload Queue Engine (single <= 2.5 MB, chunked concurrent > 2.5 MB)
+      async function uploadSingleFile(file, queueRow) {
+        const folder = state.activeFolder === 'ALL' ? 'Root' : state.activeFolder;
+        const isPublic = state.uploadIsPublic;
+        const statusEl = queueRow.querySelector('.queue-meta');
+        const fillEl = queueRow.querySelector('.progress-fill');
+
+        if (state.usedBytes + file.size > state.quotaBytes) {
+          statusEl.textContent = '100 GB Quota Exceeded';
+          statusEl.style.color = '#ff6961';
+          throw new Error('100 GB storage limit reached.');
+        }
+
+        if (file.size <= SINGLE_LIMIT) {
+          statusEl.textContent = 'Uploading...';
+          fillEl.style.width = '45%';
+          const qs = new URLSearchParams({
+            action: 'drive_upload',
+            filename: file.name,
+            mime: file.type || 'application/octet-stream',
+            folder,
+            isPublic: isPublic ? '1' : '0',
+          });
+          const res = await fetch('/api/upload?' + qs.toString(), {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': file.type || 'application/octet-stream' }),
+            body: file,
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Upload failed');
+          fillEl.style.width = '100%';
+          fillEl.style.background = '#30d158';
+          statusEl.textContent = 'Done';
+          state.usedBytes = Number(data.usedBytes || state.usedBytes + file.size);
+          state.files.unshift(data.file);
+          return;
+        }
+
+        const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+        const uploadId = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        const parts = new Array(totalChunks);
+        let uploadedBytes = 0;
+        let nextIdx = 0;
+
+        async function worker() {
+          while (true) {
+            const idx = nextIdx++;
+            if (idx >= totalChunks) break;
+            const start = idx * CHUNK_SIZE;
+            const end = Math.min(file.size, start + CHUNK_SIZE);
+            const slice = file.slice(start, end);
+
+            let lastErr = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              try {
+                const qs = new URLSearchParams({
+                  action: 'drive_chunk',
+                  uploadId,
+                  index: String(idx),
+                });
+                const res = await fetch('/api/upload?' + qs.toString(), {
+                  method: 'POST',
+                  headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
+                  body: slice,
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Chunk error ' + res.status);
+                parts[idx] = data;
+                lastErr = null;
+                break;
+              } catch (err) {
+                lastErr = err;
+                if (attempt < 2) await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+              }
+            }
+            if (lastErr) throw lastErr;
+
+            uploadedBytes += (end - start);
+            const pct = Math.min(96, Math.round((uploadedBytes / file.size) * 96));
+            fillEl.style.width = pct + '%';
+            statusEl.textContent = `${pct}% (${formatBytes(uploadedBytes)})`;
+          }
+        }
+
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, totalChunks) }, worker));
+        statusEl.textContent = 'Finalizing...';
+
+        const finRes = await fetch('/api/upload?action=drive_finalize', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            uploadId,
+            filename: file.name,
+            contentType: file.type || 'application/octet-stream',
+            totalSize: file.size,
+            folder,
+            isPublic,
+            parts,
+          }),
+        });
+        const finData = await finRes.json();
+        if (!finRes.ok) throw new Error(finData.error || 'Finalize failed');
+        fillEl.style.width = '100%';
+        fillEl.style.background = '#30d158';
+        statusEl.textContent = 'Done';
+        state.usedBytes = Number(finData.usedBytes || state.usedBytes);
+        state.files.unshift(finData.file);
+      }
+
+      async function handleSelectedFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
+        if (!files.length) return;
+        const queueBox = document.getElementById('uploadQueueBox');
+        queueBox.classList.add('open');
+
+        for (const file of files) {
+          const row = document.createElement('div');
+          row.className = 'queue-item';
+          row.innerHTML = `
+            <div class="queue-top">
+              <span class="queue-name">${escHtml(file.name)} (${formatBytes(file.size)})</span>
+              <span class="queue-meta">Queued</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill"></div></div>
+          `;
+          queueBox.prepend(row);
+          try {
+            await uploadSingleFile(file, row);
+            updateQuotaUI();
+            renderFolders();
+            renderFiles();
+          } catch (err) {
+            row.querySelector('.queue-meta').textContent = err.message;
+            row.querySelector('.queue-meta').style.color = '#ff6961';
+            row.querySelector('.progress-fill').style.background = '#ff453a';
+            showToast(err.message);
+          }
+        }
+      }
+
+      // Dropzone & Triggers
+      const fileInput = document.getElementById('driveFileInput');
+      const dropzone = document.getElementById('driveDropzone');
+      document.getElementById('sideUploadBtn').addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        handleSelectedFiles(fileInput.files);
+        fileInput.value = '';
+      });
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        handleSelectedFiles(e.dataTransfer?.files);
+      });
+
+      // Visibility default buttons
+      document.querySelectorAll('.top-banner .vis-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.top-banner .vis-btn').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          state.uploadIsPublic = b.getAttribute('data-vis') === 'public';
+        });
+      });
+
+      // Search, Categories & View Toggle
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderFiles();
+      });
+      document.getElementById('categoryPills').querySelectorAll('.cat-pill').forEach((p) => {
+        p.addEventListener('click', () => {
+          document.getElementById('categoryPills').querySelectorAll('.cat-pill').forEach((x) => x.classList.remove('active'));
+          p.classList.add('active');
+          state.activeCategory = p.getAttribute('data-cat');
+          renderFiles();
+        });
+      });
+      document.getElementById('viewModeBtn').addEventListener('click', () => {
+        state.viewMode = state.viewMode === 'grid' ? 'list' : 'grid';
+        document.getElementById('viewModeBtn').textContent = state.viewMode === 'grid' ? 'List View' : 'Grid View';
+        renderFiles();
+      });
+
+      // Preview Modal
+      const previewModal = document.getElementById('previewModal');
+      function openPreviewModal(file) {
+        document.getElementById('previewModalTitle').textContent = file.name;
+        const shareBtn = document.getElementById('previewOpenShareBtn');
+        shareBtn.href = `/d/${encodeURIComponent(file.shareId)}`;
+        document.getElementById('previewDownloadBtn').href = withTokenIfPrivate(file.downloadUrl, file.isPublic);
+        previewModal.classList.add('open');
+        renderStagePreview(document.getElementById('previewModalStage'), file);
+      }
+      document.getElementById('previewCloseBtn').addEventListener('click', () => {
+        previewModal.classList.remove('open');
+        document.getElementById('previewModalStage').innerHTML = '';
+      });
+      previewModal.addEventListener('click', (e) => {
+        if (e.target === previewModal) {
+          previewModal.classList.remove('open');
+          document.getElementById('previewModalStage').innerHTML = '';
+        }
+      });
+
+      // Manage Modal
+      const manageModal = document.getElementById('manageModal');
+      let manageIsPublic = true;
+      function syncManageVis() {
+        document.getElementById('manageVisPublic').classList.toggle('active', manageIsPublic);
+        document.getElementById('manageVisPrivate').classList.toggle('active', !manageIsPublic);
+      }
+      document.getElementById('manageVisPublic').addEventListener('click', () => { manageIsPublic = true; syncManageVis(); });
+      document.getElementById('manageVisPrivate').addEventListener('click', () => { manageIsPublic = false; syncManageVis(); });
+
+      function openManageModal(file) {
+        state.managingFile = file;
+        document.getElementById('manageModalTitle').textContent = file.name;
+        document.getElementById('manageShareUrl').value = file.shareUrl;
+        document.getElementById('manageNameInput').value = file.name;
+        document.getElementById('manageFolderInput').value = file.folder || 'Root';
+        document.getElementById('manageOpenViewerLink').href = `/d/${encodeURIComponent(file.shareId)}`;
+        manageIsPublic = file.isPublic !== false;
+        syncManageVis();
+        manageModal.classList.add('open');
+      }
+      document.getElementById('manageCloseBtn').addEventListener('click', () => manageModal.classList.remove('open'));
+      manageModal.addEventListener('click', (e) => { if (e.target === manageModal) manageModal.classList.remove('open'); });
+
+      document.getElementById('manageCopyBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById('manageShareUrl').value);
+          showToast('Viewer link copied');
+        } catch { showToast('Copy failed'); }
+      });
+
+      document.getElementById('manageSaveBtn').addEventListener('click', async () => {
+        const f = state.managingFile;
+        if (!f) return;
+        const btn = document.getElementById('manageSaveBtn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        try {
+          const res = await fetch('/api/upload?action=drive_update', {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              shareId: f.shareId,
+              name: document.getElementById('manageNameInput').value.trim() || f.name,
+              folder: document.getElementById('manageFolderInput').value.trim() || 'Root',
+              isPublic: manageIsPublic,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Update failed');
+          const idx = state.files.findIndex((x) => x.shareId === f.shareId);
+          if (idx >= 0) state.files[idx] = data.file;
+          manageModal.classList.remove('open');
+          renderFolders();
+          renderFiles();
+          showToast('File updated');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save Changes';
+        }
+      });
+
+      document.getElementById('manageDeleteBtn').addEventListener('click', async () => {
+        const f = state.managingFile;
+        if (!f) return;
+        if (!confirm(`Permanently delete "${f.name}" from AS Drive?`)) return;
+        const btn = document.getElementById('manageDeleteBtn');
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+        try {
+          const res = await fetch(`/api/upload?action=drive_delete&id=${encodeURIComponent(f.shareId)}`, {
+            method: 'DELETE',
+            headers: authHeaders(),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Delete failed');
+          state.files = state.files.filter((x) => x.shareId !== f.shareId);
+          state.usedBytes = Number(data.usedBytes ?? Math.max(0, state.usedBytes - f.size));
+          manageModal.classList.remove('open');
+          updateQuotaUI();
+          renderFolders();
+          renderFiles();
+          showToast('File deleted & storage freed');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Delete File';
+        }
+      });
+
+      // New Folder Modal
+      const folderModal = document.getElementById('folderModal');
+      document.getElementById('newFolderBtn').addEventListener('click', () => {
+        document.getElementById('newFolderInput').value = '';
+        folderModal.classList.add('open');
+        document.getElementById('newFolderInput').focus();
+      });
+      document.getElementById('folderCloseBtn').addEventListener('click', () => folderModal.classList.remove('open'));
+      document.getElementById('folderCreateSaveBtn').addEventListener('click', () => {
+        const name = document.getElementById('newFolderInput').value.trim().replace(/[<>:"\\|?*\x00-\x1f]/g, '');
+        if (!name) return;
+        state.customFolders.add(name);
+        state.activeFolder = name;
+        document.getElementById('dropTargetFolder').textContent = name;
+        folderModal.classList.remove('open');
+        renderFolders();
+        renderFiles();
+      });
+
+      initDriveWorkspace();
+    })();
+  </script>
+</body>
+</html>

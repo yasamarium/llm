@@ -23,7 +23,8 @@ const STORAGE_REPO = "links";
 const RESERVED_SLUGS = new Set([
   "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
   "yt", "download", "updates", "services", "webeditor", "game", "telegram",
-  "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c", "sparkle"
+  "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c", "sparkle",
+  "drive", "d"
 ]);
 
 // --- Android Sparkle Server-Side Runtime Plane ---

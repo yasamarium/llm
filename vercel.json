@@ -12,7 +12,8 @@
     "api/s.js": { "maxDuration": 60 },
     "api/msg.js": { "maxDuration": 60 },
     "api/youtube.js": { "maxDuration": 60 },
-    "api/deploy.js": { "maxDuration": 60 }
+    "api/deploy.js": { "maxDuration": 60 },
+    "api/upload.js": { "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/", "destination": "/chat.html" },
@@ -40,6 +41,8 @@
     { "source": "/iq", "destination": "/iq.html" },
     { "source": "/githost", "destination": "/githost.html" },
     { "source": "/cdn", "destination": "/cdn.html" },
+    { "source": "/drive", "destination": "/drive.html" },
+    { "source": "/d/:id*", "destination": "/drive.html?share=:id*" },
     { "source": "/sparkle", "destination": "/sparkle.html" },
     { "source": "/c/:file*", "destination": "/api/upload?action=cdn_serve&file=:file*" },
     { "source": "/site/:site", "destination": "/api/deploy?site=:site" },
