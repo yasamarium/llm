@@ -42,7 +42,7 @@
     { "source": "/githost", "destination": "/githost.html" },
     { "source": "/cdn", "destination": "/cdn.html" },
     { "source": "/drive", "destination": "/drive.html" },
-    { "source": "/d/:id*", "destination": "/drive.html?share=:id*" },
+    { "source": "/d/:path*", "destination": "/drive.html" },
     { "source": "/sparkle", "destination": "/sparkle.html" },
     { "source": "/c/:file*", "destination": "/api/upload?action=cdn_serve&file=:file*" },
     { "source": "/site/:site", "destination": "/api/deploy?site=:site" },
