@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>CDN Links • AS Cloud</title>
-  <meta name="description" content="Upload files, media, scripts, or stylesheets to AS Cloud CDN and get permanent direct HTTPS CDN links with global edge caching.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><path d=%22M30 62a14 14 0 0 1-2-27 18 18 0 0 1 35-4 13 13 0 0 1 7 25%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22/><path d=%22M50 48v26M40 58l10-10 10 10%22 fill=%22none%22 stroke=%22%2330d158%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+    <link rel="icon" type="image/svg+xml" href="/icons/as-cdn.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+<meta name="description" content="Upload files, media, scripts, or stylesheets to AS Cloud CDN and get permanent direct HTTPS CDN links with global edge caching.">
+<rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23000%22 stroke=%22%23fff%22 stroke-width=%226%22/><path d=%22M30 62a14 14 0 0 1-2-27 18 18 0 0 1 35-4 13 13 0 0 1 7 25%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22/><path d=%22M50 48v26M40 58l10-10 10 10%22 fill=%22none%22 stroke=%22%2330d158%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -200,6 +205,7 @@
       width: 100%; background: var(--elevated); border: 1px solid var(--border);
       color: var(--text); font-family: var(--font); font-size: 13px;
       padding: 10px 12px; border-radius: 11px; outline: none;
+      text-overflow: ellipsis;
     }
     .input.mono, .textarea.mono { font-family: var(--mono); font-size: 12.5px; }
     .textarea { resize: vertical; min-height: 165px; line-height: 1.5; }
@@ -210,10 +216,11 @@
       padding: 9px 15px; border-radius: 11px; border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.06); color: var(--text);
       font-family: var(--font); font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: all 0.16s ease; white-space: nowrap; text-decoration: none;
+      cursor: pointer; transition: transform 0.16s var(--ease), background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease; white-space: nowrap; text-decoration: none;
     }
     .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.36; cursor: not-allowed; background: rgba(255, 255, 255, 0.08); color: #8e8e93; border-color: rgba(255, 255, 255, 0.12); }
     .btn-primary { background: #ffffff; color: #000000; border-color: #ffffff; }
     .btn-primary:hover:not(:disabled) { background: #e5e5ea; }
     .btn-danger { background: rgba(255, 69, 58, 0.14); color: var(--danger); border-color: rgba(255, 69, 58, 0.35); }
@@ -278,7 +285,7 @@
 
     @media (max-width: 780px) {
       .navbar { padding: 0 12px; }
-      .nav-brand span { display: none; }
+      .nav-brand span { font-size: 13px; }
       .grid-2, .apps-grid { grid-template-columns: 1fr; }
       .container { padding: 16px 12px 48px; }
       .card { padding: 15px; }
@@ -287,6 +294,7 @@
     }
   </style>
   <script src="/gate.js"></script>
+  <link rel="stylesheet" href="/minimal-black.css">
 </head>
 <body>
 
@@ -300,10 +308,16 @@
 
         <div id="appsDropdownMenu" class="apps-dropdown-panel">
           <div class="apps-panel-header">
-            <span class="apps-panel-title">AS Cloud Ecosystem</span>
-            <span class="apps-panel-badge">14 Services</span>
+            <span class="apps-panel-title">AS Cloud Apps</span>
+            <span class="apps-panel-badge">15 Services</span>
           </div>
           <div class="apps-grid">
+            <a href="/sparkle" class="app-item">
+              <div class="app-icon" style="background: rgba(48,209,88,0.12); border: 1px solid rgba(48,209,88,0.32); color:#30d158;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+              </div>
+              <div class="app-meta"><div class="app-name">Android Sparkle</div><div class="app-desc">Cloud Pixel &bull; Key Req.</div></div>
+            </a>
             <a href="/" class="app-item">
               <div class="app-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color:#fff;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>

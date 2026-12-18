@@ -8,7 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="AS Cloud">
   <meta name="theme-color" content="#000000">
   <title>AS Intelligence</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22black%22 stroke=%22white%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2220%22 fill=%22white%22/></svg>">
+  <link rel="icon" type="image/svg+xml" href="/icons/as-chat.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+<circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22black%22 stroke=%22white%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2220%22 fill=%22white%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -250,7 +255,7 @@
       border-color: rgba(255, 255, 255, 0.45);
       box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
     }
-    .auth-input-prefix { color: #e4e4e7; font-weight: 700; margin-right: 4px; font-family: monospace; }
+    .auth-input-prefix { color: #71717a; font-weight: 600; margin-right: 8px; font-family: var(--font-code, monospace); display: inline-flex; align-items: center; user-select: none; flex-shrink: 0; }
     .auth-input-wrapper input {
       flex: 1; background: transparent; border: none; outline: none;
       color: #fff; font-size: 14px; padding: 12px 0; font-family: inherit; width: 100%;
@@ -1161,7 +1166,7 @@
 
           <div id="appsDropdownMenu" class="apps-dropdown-panel">
             <div class="apps-panel-header">
-              <span class="apps-panel-title">AS Cloud Ecosystem</span>
+              <span class="apps-panel-title">AS Cloud Apps</span>
               <span class="apps-panel-badge">15 Services</span>
             </div>
             <div class="apps-grid">
@@ -1303,8 +1308,9 @@
 
         <a href="/" class="nav-brand" style="text-decoration:none; color:inherit; display:flex; align-items:center; gap:8px;">
           <div class="brand-glyph">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5L20 7v10l-8 4.5-8-4.5V7l8-4.5z"/>
+              <path d="M12 7.2L16.5 12 12 16.8 7.5 12 12 7.2z" fill="currentColor" stroke="none"/>
             </svg>
           </div>
           <span class="brand-title">AS Cloud</span>
@@ -1447,15 +1453,16 @@
       <div class="welcome-view" id="welcomeView">
         <div class="welcome-content">
           <div class="ios-sparkle-icon">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/>
-            </svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5L20 7v10l-8 4.5-8-4.5V7l8-4.5z"/>
+            <path d="M12 7.2L16.5 12 12 16.8 7.5 12 12 7.2z" fill="currentColor" stroke="none"/>
+          </svg>
           </div>
-          <h1 class="welcome-heading" id="welcomeHeading">How can I help you?</h1>
+          <h1 class="welcome-heading" id="welcomeHeading">How can I help?</h1>
           
           <div class="suggestion-pills">
             <button class="suggestion-chip" data-prompt="Explain how transformer neural networks work.">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px;margin-right:5px;"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Explain Transformers
+              Explain Transformers
             </button>
             <button class="suggestion-chip" data-prompt="Write a Python function to sort a list of dictionaries by key.">
               Python Sort Function
@@ -2038,8 +2045,8 @@
         <!-- Segmented Control: Membership Code vs Invite Key -->
         <div class="auth-segmented-tabs" style="margin-top: 6px;">
           <button type="button" id="tabChoiceMembership" class="auth-seg-tab active" onclick="window.switchInviteChoice && window.switchInviteChoice('membership')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 5px;">
+              <rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
             Membership Code
           </button>
@@ -2070,7 +2077,7 @@
           <div class="auth-form-group">
             <label for="inviteMembershipCode">Permanent Membership Code</label>
             <div class="auth-input-wrapper">
-              <span class="auth-input-prefix">🔑</span>
+              <span class="auth-input-prefix" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg></span>
               <input type="password" id="inviteMembershipCode" placeholder="Enter membership code" autocomplete="off" required>
               <button type="button" class="auth-eye-btn" data-target="inviteMembershipCode" aria-label="Toggle code visibility">
                 <svg class="eye-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2090,7 +2097,7 @@
           <div class="auth-form-group">
             <label for="inviteKeyInput">Invitation Key</label>
             <div class="auth-input-wrapper">
-              <span class="auth-input-prefix">🎟️</span>
+              <span class="auth-input-prefix" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
               <input type="text" id="inviteKeyInput" placeholder="Enter invite key (e.g. AS-INV-XXXX)" autocomplete="off" required>
             </div>
             <span class="auth-hint">Enter single-use invite ticket issued by an administrator.</span>
@@ -2112,15 +2119,16 @@
       <div id="authMainPortalView" style="display: none;">
       <div class="auth-gate-header">
         <div class="auth-brand-glyph">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5L20 7v10l-8 4.5-8-4.5V7l8-4.5z"/>
+            <path d="M12 7.2L16.5 12 12 16.8 7.5 12 12 7.2z" fill="currentColor" stroke="none"/>
           </svg>
         </div>
         <h2 class="auth-gate-title">AS Cloud Universal ID</h2>
-        <p class="auth-gate-sub">Sign in to unlock AI Intelligence, Real-time Messages & Cloud Database Sync.</p>
+        <p class="auth-gate-sub">Sign in to unlock AI Intelligence, Messages &amp; Cloud Sync.</p>
         <div class="auth-db-badge">
           <span class="auth-db-dot"></span>
-          <span>AS Cloud Encrypted Vault</span>
+          <span>Encrypted Cloud Vault</span>
         </div>
       </div>
 
@@ -2128,24 +2136,6 @@
       <div class="auth-segmented-tabs">
         <button type="button" id="tabAuthSignIn" class="auth-seg-tab active" onclick="window.switchAuthTab && window.switchAuthTab('signin')">Sign In</button>
         <button type="button" id="tabAuthSignUp" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('signup')">Create Account</button>
-        <button type="button" id="tabAuthEmail" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('email')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
-            <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-          </svg>
-          Email
-        </button>
-        <button type="button" id="tabAuthTelegram" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;">
-          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 3px;">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-          </svg>Telegram</span>
-          <span class="status-mini-tag">Coming Soon</span>
-        </button>
-        <button type="button" id="tabAuthWhatsApp" class="auth-seg-tab" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 4px; color: #22c55e;">
-            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-          </svg>
-          WhatsApp
-        </button>
       </div>
 
       <!-- Live Error Banner -->
@@ -2187,27 +2177,6 @@
           <button type="button" id="switchToSignUpBtn" class="auth-switch-link" onclick="window.switchAuthTab && window.switchAuthTab('signup')">Create Account</button>
         </div>
 
-        <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-        <div class="auth-alt-row">
-          <button type="button" class="auth-email-btn" onclick="window.switchAuthTab && window.switchAuthTab('email')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Email Code
-          </button>
-          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="flex-direction:column;gap:3px;padding:8px 8px;">
-            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>Telegram</span>
-            <span class="status-mini-tag">Coming Soon</span>
-          </button>
-          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-            </svg>
-            WhatsApp
-          </button>
-        </div>
       </form>
 
       <!-- Form 2: Create Account -->
@@ -2270,27 +2239,6 @@
           <button type="button" id="switchToSignInBtn" class="auth-switch-link" onclick="window.switchAuthTab && window.switchAuthTab('signin')">Sign In</button>
         </div>
 
-        <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-        <div class="auth-alt-row">
-          <button type="button" class="auth-email-btn" onclick="window.switchAuthTab && window.switchAuthTab('email')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Email Code
-          </button>
-          <button type="button" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="flex-direction:column;gap:3px;padding:8px 8px;">
-            <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>Telegram</span>
-            <span class="status-mini-tag">Coming Soon</span>
-          </button>
-          <button type="button" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-            </svg>
-            WhatsApp
-          </button>
-        </div>
       </form>
 
       <!-- Form 3: Telegram Instant Verification -->
@@ -2519,6 +2467,29 @@
           <span>Prefer standard password?</span>
           <button type="button" class="auth-switch-link" onclick="window.switchAuthTab && window.switchAuthTab('signin')">Sign In</button>
         </div>
+      </div>
+
+      <div class="auth-divider" style="margin-top: 14px;"><span>OR CONTINUE WITH</span></div>
+      <div class="auth-alt-row" style="margin-top: 10px;">
+        <button type="button" id="tabAuthEmail" class="auth-email-btn" onclick="window.switchAuthTab && window.switchAuthTab('email')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+          <span>Email</span>
+        </button>
+        <button type="button" id="tabAuthTelegram" class="auth-telegram-btn" onclick="window.switchAuthTab && window.switchAuthTab('telegram')" style="padding: 9px 10px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+          </svg>
+          <span>Telegram</span>
+          <span class="status-mini-tag">Soon</span>
+        </button>
+        <button type="button" id="tabAuthWhatsApp" class="auth-wa-btn" onclick="window.switchAuthTab && window.switchAuthTab('whatsapp')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
+          </svg>
+          <span>WhatsApp</span>
+        </button>
       </div>
       </div>
     </div>

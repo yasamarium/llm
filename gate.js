@@ -48,39 +48,40 @@
       wrap.id = 'asGlobalSiteGate';
       wrap.style.cssText = [
         'position:fixed', 'inset:0', 'z-index:2147483647',
-        'background:rgba(0,0,0,0.98)', 'display:flex', 'align-items:center',
-        'justify-content:center', 'padding:18px',
+        'background:rgba(0,0,0,0.96)', 'backdrop-filter:blur(22px)', '-webkit-backdrop-filter:blur(22px)',
+        'display:flex', 'align-items:center', 'justify-content:center', 'padding:18px',
         'font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif',
+        'font-feature-settings:"cv02","cv03","cv04","cv11"',
         'color:#f5f5f7', 'visibility:visible', 'pointer-events:auto'
       ].join(';');
 
       wrap.innerHTML = `
-        <div style="width:100%;max-width:420px;background:#0a0a0c;border:1px solid rgba(255,255,255,0.14);border-radius:20px;padding:24px;box-shadow:0 28px 80px rgba(0,0,0,0.9);display:flex;flex-direction:column;gap:16px;">
-          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;">
-            <div style="width:46px;height:46px;border-radius:14px;background:#141417;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <div style="width:100%;max-width:410px;background:#0a0a0c;border:1px solid rgba(255,255,255,0.13);border-radius:22px;padding:26px 24px;box-shadow:0 32px 90px rgba(0,0,0,0.92),inset 0 1px 0 rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;">
+            <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(180deg,#1a1a20,#0d0d11);border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,0.1);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L20 7v10l-8 4.5-8-4.5V7l8-4.5z"/><path d="M12 7.2L16.5 12 12 16.8 7.5 12 12 7.2z" fill="#fff" stroke="none"/></svg>
             </div>
-            <h2 style="font-size:20px;font-weight:800;letter-spacing:-0.4px;margin:0;color:#fff;">Invite-Only Access</h2>
-            <p style="font-size:13px;color:#8e8e93;line-height:1.45;margin:0;">Enter your Permanent Membership Code or Invitation Key to enter AS Cloud.</p>
+            <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.03em;margin:0;color:#fff;">Private Access</h2>
+            <p style="font-size:13px;color:#8e8e93;line-height:1.45;margin:0;">Enter your Permanent Membership Code or Invitation Key to continue.</p>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#141417;border:1px solid rgba(255,255,255,0.09);border-radius:12px;">
-            <button id="asGateTabMem" type="button" style="padding:8px 10px;border-radius:9px;border:none;background:#fff;color:#000;font-weight:700;font-size:12.5px;cursor:pointer;">Membership Code</button>
-            <button id="asGateTabInv" type="button" style="padding:8px 10px;border-radius:9px;border:none;background:transparent;color:#8e8e93;font-weight:600;font-size:12.5px;cursor:pointer;">Invitation Key</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#121216;border:1px solid rgba(255,255,255,0.08);border-radius:12px;">
+            <button id="asGateTabMem" type="button" style="padding:8px 10px;border-radius:8px;border:none;background:#fff;color:#000;font-weight:700;font-size:12.5px;cursor:pointer;transition:background-color .16s ease,color .16s ease;">Membership Code</button>
+            <button id="asGateTabInv" type="button" style="padding:8px 10px;border-radius:8px;border:none;background:transparent;color:#8e8e93;font-weight:600;font-size:12.5px;cursor:pointer;transition:background-color .16s ease,color .16s ease;">Invitation Key</button>
           </div>
 
-          <form id="asGateForm" style="display:flex;flex-direction:column;gap:12px;">
+          <form id="asGateForm" style="display:flex;flex-direction:column;gap:13px;">
             <div style="display:flex;flex-direction:column;gap:6px;">
-              <label id="asGateLabel" for="asGateInput" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#8e8e93;">Permanent Membership Code</label>
+              <label id="asGateLabel" for="asGateInput" style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#8e8e93;">Permanent Membership Code</label>
               <div style="display:flex;gap:8px;align-items:center;">
-                <input id="asGateInput" type="password" placeholder="Enter membership code" autocomplete="off" style="flex:1;min-width:0;background:#141417;border:1px solid rgba(255,255,255,0.14);color:#fff;padding:11px 12px;border-radius:11px;font-size:15px;outline:none;font-family:JetBrains Mono,monospace;">
-                <button id="asGateEye" type="button" style="padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,0.14);background:#141417;color:#d4d4d8;font-size:12px;font-weight:600;cursor:pointer;">Show</button>
+                <input id="asGateInput" type="password" placeholder="Enter membership code" autocomplete="off" style="flex:1;min-width:0;background:#121216;border:1px solid rgba(255,255,255,0.13);color:#fff;padding:11px 13px;border-radius:11px;font-size:15px;outline:none;font-family:JetBrains Mono,monospace;">
+                <button id="asGateEye" type="button" style="padding:11px 13px;border-radius:11px;border:1px solid rgba(255,255,255,0.13);background:#141418;color:#d4d4d8;font-size:12px;font-weight:600;cursor:pointer;">Show</button>
               </div>
             </div>
 
             <div id="asGateErr" style="display:${noticeMsg ? 'block' : 'none'};padding:9px 12px;border-radius:10px;background:rgba(255,69,58,0.12);border:1px solid rgba(255,69,58,0.35);color:#ff6961;font-size:12.5px;line-height:1.4;">${noticeMsg}</div>
 
-            <button id="asGateSubmit" type="submit" style="padding:11px 16px;border-radius:12px;border:none;background:#fff;color:#000;font-size:14px;font-weight:700;cursor:pointer;">Unlock Website</button>
+            <button id="asGateSubmit" type="submit" style="padding:11.5px 16px;border-radius:12px;border:none;background:#fff;color:#000;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s ease,transform .15s ease;">Unlock AS Cloud</button>
           </form>
         </div>
       `;
