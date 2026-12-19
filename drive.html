@@ -426,6 +426,90 @@
       display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
 
+    /* Outsider Share Chrome (Zero-flash mode for /d/:id visitors) */
+    .outsider-brand-btn {
+      display: none; align-items: center; gap: 10px;
+      background: transparent; border: 1px solid transparent;
+      padding: 4px 10px 4px 4px; border-radius: 12px;
+      color: var(--text); font-family: var(--font);
+      font-size: 15.5px; font-weight: 700; letter-spacing: -0.025em;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.16s var(--ease);
+    }
+    .outsider-brand-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+    }
+    .outsider-brand-btn:active { transform: scale(0.97); }
+    .outsider-brand-btn img {
+      width: 30px; height: 30px; border-radius: 9px; display: block; flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+    .outsider-secure-pill {
+      display: none; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+      color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    html.share-outsider #appsNavWrapper,
+    html.share-outsider #navDriveLink,
+    html.share-outsider #navUserChip,
+    html.share-outsider #navSignOutBtn,
+    html.share-outsider #navMyDriveBtn,
+    html.share-outsider #navBackChatBtn {
+      display: none !important;
+    }
+    html.share-outsider #outsiderBrandBtn,
+    html.share-outsider #outsiderSecurePill {
+      display: inline-flex !important;
+    }
+
+    /* Smooth Invite-Only Modal Animation */
+    .invite-overlay {
+      position: fixed; inset: 0; z-index: 360;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.28s var(--ease);
+    }
+    .invite-overlay.open {
+      opacity: 1; pointer-events: auto;
+    }
+    .invite-card {
+      width: 100%; max-width: 390px;
+      background: linear-gradient(180deg, #101014 0%, #09090b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px; padding: 30px 26px 26px;
+      box-shadow: 0 36px 96px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+      opacity: 0;
+      transform: translate3d(0, 16px, 0) scale(0.93);
+      transition: opacity 0.3s var(--ease), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+    .invite-overlay.open .invite-card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .invite-logo {
+      width: 56px; height: 56px; border-radius: 16px; display: block;
+      box-shadow: 0 12px 32px rgba(10, 132, 255, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+    .invite-badge {
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(10, 132, 255, 0.14); border: 1px solid rgba(10, 132, 255, 0.32);
+      color: #64b5ff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    .invite-title {
+      font-size: 20px; font-weight: 800; letter-spacing: -0.03em; color: #fff;
+    }
+    .invite-desc {
+      font-size: 13.5px; color: var(--muted); line-height: 1.55; max-width: 300px;
+    }
+
     /* Modals */
     .modal-overlay {
       position: fixed; inset: 0; z-index: 250;
@@ -475,6 +559,15 @@
       .files-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <script>
+    (function () {
+      var p = location.pathname || '';
+      var sp = new URLSearchParams(location.search || '').get('share');
+      if (/^\/d\/[A-Za-z0-9_-]{4,36}/i.test(p) || (sp && /^[A-Za-z0-9_-]{4,36}$/.test(sp.trim()))) {
+        document.documentElement.classList.add('share-outsider');
+      }
+    })();
+  </script>
   <script src="/gate.js"></script>
   <script src="/uploader.js"></script>
   <link rel="stylesheet" href="/minimal-black.css">
@@ -483,7 +576,12 @@
 
   <nav class="navbar">
     <div class="nav-left">
-      <div class="apps-nav-wrapper">
+      <button id="outsiderBrandBtn" class="outsider-brand-btn" type="button" title="AS Cloud Drive">
+        <img src="/icons/as-drive.svg" alt="AS Cloud Drive">
+        <span>AS Cloud Drive</span>
+      </button>
+
+      <div id="appsNavWrapper" class="apps-nav-wrapper">
         <button id="appsDropdownBtn" class="apps-nav-btn" type="button" title="Switch Apps">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
           <span>Apps</span>
@@ -610,7 +708,7 @@
         </div>
       </div>
 
-      <a href="/drive" class="nav-brand">
+      <a id="navDriveLink" href="/drive" class="nav-brand">
         <div class="brand-icon">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
@@ -619,10 +717,14 @@
     </div>
 
     <div class="nav-right">
+      <div id="outsiderSecurePill" class="outsider-secure-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Shared View</span>
+      </div>
       <div id="navUserChip" class="user-chip" style="display:none;"><span class="user-dot"></span><span id="navUserHandle">@user</span></div>
       <button id="navSignOutBtn" class="nav-btn" type="button" style="display:none;">Sign Out</button>
       <a href="/drive" id="navMyDriveBtn" class="nav-btn" style="display:none;"><span class="hide-sm">My </span>Drive</a>
-      <a href="/" class="nav-btn"><span class="hide-sm">Back to </span>Chat</a>
+      <a id="navBackChatBtn" href="/" class="nav-btn"><span class="hide-sm">Back to </span>Chat</a>
     </div>
   </nav>
 
@@ -807,6 +909,17 @@
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button id="folderCreateSaveBtn" class="btn btn-primary" type="button">Create Folder</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Invite-Only Popup (Outsider Share View) -->
+  <div id="inviteOnlyModal" class="invite-overlay" role="dialog" aria-modal="true" aria-labelledby="inviteOnlyTitle" aria-hidden="true">
+    <div class="invite-card">
+      <img src="/icons/as-drive.svg" alt="AS Cloud Drive" class="invite-logo">
+      <span class="invite-badge">Invite Only</span>
+      <div id="inviteOnlyTitle" class="invite-title">AS Cloud Drive</div>
+      <p class="invite-desc">This service is invite only. Accounts and private cloud storage are available exclusively to invited members.</p>
+      <button id="inviteOnlyCloseBtn" class="btn btn-primary" type="button" style="width:100%;margin-top:4px;">Got it</button>
     </div>
   </div>
 
@@ -1039,6 +1152,28 @@
         `;
       }
 
+      // Invite-Only Popup controls (smooth animated modal for outsider visitors)
+      const inviteModal = document.getElementById('inviteOnlyModal');
+      const outsiderBrandBtn = document.getElementById('outsiderBrandBtn');
+      function openInviteModal() {
+        if (!inviteModal) return;
+        inviteModal.setAttribute('aria-hidden', 'false');
+        inviteModal.classList.add('open');
+      }
+      function closeInviteModal() {
+        if (!inviteModal) return;
+        inviteModal.classList.remove('open');
+        inviteModal.setAttribute('aria-hidden', 'true');
+      }
+      if (outsiderBrandBtn) outsiderBrandBtn.addEventListener('click', openInviteModal);
+      document.getElementById('inviteOnlyCloseBtn')?.addEventListener('click', closeInviteModal);
+      inviteModal?.addEventListener('click', (e) => {
+        if (e.target === inviteModal) closeInviteModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && inviteModal?.classList.contains('open')) closeInviteModal();
+      });
+
       // -----------------------------------------------------------------------
       // MODE A: BRANDED SHARE VIEWER (/d/:shareId)
       // -----------------------------------------------------------------------
@@ -1049,16 +1184,112 @@
         const metaEl = document.getElementById('viewerFileMeta');
         const ctrlEl = document.getElementById('viewerControls');
         const stageEl = document.getElementById('viewerStage');
-        document.getElementById('navMyDriveBtn').style.display = 'inline-flex';
+        const htmlEl = document.documentElement;
+        const mModal = document.getElementById('manageModal');
+        let currentSharedFile = null;
+        let viewerManageIsPublic = true;
+
+        function setShareRoleChrome(isOwner) {
+          if (isOwner) {
+            htmlEl.classList.remove('share-outsider');
+            document.getElementById('navMyDriveBtn').style.display = 'inline-flex';
+            const auth = getStoredAuth();
+            if (auth.user?.username) {
+              document.getElementById('navUserChip').style.display = 'inline-flex';
+              document.getElementById('navUserHandle').textContent = '@' + auth.user.username;
+            }
+          } else {
+            htmlEl.classList.add('share-outsider');
+          }
+        }
+
+        function syncViewerManageVis() {
+          document.getElementById('manageVisPublic').classList.toggle('active', viewerManageIsPublic);
+          document.getElementById('manageVisPrivate').classList.toggle('active', !viewerManageIsPublic);
+        }
+
+        function openViewerManageModal(f) {
+          currentSharedFile = f;
+          document.getElementById('manageModalTitle').textContent = 'Edit File';
+          document.getElementById('manageShareUrl').value = f.shareUrl;
+          document.getElementById('manageNameInput').value = f.name;
+          document.getElementById('manageFolderInput').value = f.folder || 'Root';
+          document.getElementById('manageOpenViewerLink').style.display = 'none';
+          viewerManageIsPublic = f.isPublic !== false;
+          syncViewerManageVis();
+          mModal.classList.add('open');
+        }
+
+        async function deleteSharedFile(f, btnEl) {
+          if (!confirm(`Permanently delete "${f.name}" from AS Drive?`)) return;
+          if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Deleting...'; }
+          try {
+            const dr = await fetch(`/api/upload?action=drive_delete&id=${encodeURIComponent(f.shareId)}`, {
+              method: 'DELETE',
+              headers: authHeaders(),
+            });
+            const dd = await dr.json();
+            if (!dr.ok) throw new Error(dd.error || 'Delete failed');
+            mModal.classList.remove('open');
+            document.title = 'Deleted • AS Drive';
+            nameEl.textContent = 'File Deleted';
+            metaEl.textContent = 'Removed permanently from your storage.';
+            ctrlEl.innerHTML = `<a href="/drive" class="btn btn-primary btn-sm">Back to My Drive</a>`;
+            stageEl.innerHTML = `<div class="empty-state"><h3>File Deleted</h3><p>This shared link is no longer active and your storage quota has been updated.</p><a href="/drive" class="btn btn-primary">Return to AS Drive</a></div>`;
+            showToast('File deleted');
+          } catch (err) {
+            showToast(err.message);
+            if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Delete'; }
+          }
+        }
+
+        // Bind modal controls once for Owner Share Viewer mode
+        document.getElementById('manageVisPublic').addEventListener('click', () => { viewerManageIsPublic = true; syncViewerManageVis(); });
+        document.getElementById('manageVisPrivate').addEventListener('click', () => { viewerManageIsPublic = false; syncViewerManageVis(); });
+        document.getElementById('manageCloseBtn').addEventListener('click', () => mModal.classList.remove('open'));
+        mModal.addEventListener('click', (e) => { if (e.target === mModal) mModal.classList.remove('open'); });
+        document.getElementById('manageCopyBtn').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(document.getElementById('manageShareUrl').value);
+            showToast('Shareable viewer link copied');
+          } catch { showToast('Copy failed'); }
+        });
+        document.getElementById('manageSaveBtn').addEventListener('click', async () => {
+          if (!currentSharedFile) return;
+          const saveBtn = document.getElementById('manageSaveBtn');
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving...';
+          try {
+            const ur = await fetch('/api/upload?action=drive_update', {
+              method: 'POST',
+              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({
+                shareId: currentSharedFile.shareId,
+                name: document.getElementById('manageNameInput').value.trim() || currentSharedFile.name,
+                folder: document.getElementById('manageFolderInput').value.trim() || 'Root',
+                isPublic: viewerManageIsPublic,
+              }),
+            });
+            const ud = await ur.json();
+            if (!ur.ok) throw new Error(ud.error || 'Update failed');
+            mModal.classList.remove('open');
+            showToast('File updated');
+            loadShareViewer();
+          } catch (err) {
+            showToast(err.message);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
+          }
+        });
+        document.getElementById('manageDeleteBtn').addEventListener('click', () => {
+          if (currentSharedFile) deleteSharedFile(currentSharedFile, document.getElementById('manageDeleteBtn'));
+        });
+
+        setShareRoleChrome(false);
         shell.style.display = 'flex';
 
         async function loadShareViewer() {
-          const auth = getStoredAuth();
-          if (auth.user?.username) {
-            document.getElementById('navUserChip').style.display = 'inline-flex';
-            document.getElementById('navUserHandle').textContent = '@' + auth.user.username;
-          }
-
           try {
             const res = await fetch(`/api/upload?action=drive_share_meta&id=${encodeURIComponent(activeShareId)}`, {
               headers: authHeaders(),
@@ -1066,21 +1297,22 @@
             const data = await res.json();
 
             if (res.status === 403 && data.restricted) {
-              document.title = `Private File • AS Drive`;
+              setShareRoleChrome(false);
+              document.title = `Private File • AS Cloud Drive`;
               nameEl.textContent = 'Private Shared File';
-              metaEl.innerHTML = `<span class="thumb-badge badge-private" style="position:static;">Restricted</span><span>Owner: @${escHtml(data.owner || 'owner')}</span>`;
-              ctrlEl.innerHTML = `<a href="/drive" class="btn btn-sm">My Drive</a>`;
+              metaEl.innerHTML = `<span class="thumb-badge badge-private" style="position:static;">Restricted</span><span>Shared by @${escHtml(data.owner || 'owner')}</span>`;
+              ctrlEl.innerHTML = '';
               stageEl.innerHTML = `
                 <div class="auth-card" style="box-shadow:none;margin:auto;">
                   <div class="auth-head">
                     <h1 style="font-size:19px;">Restricted Access</h1>
-                    <p>This file is marked <strong>Private</strong> by <strong>@${escHtml(data.owner || 'owner')}</strong>. Sign in with their Universal ID to open.</p>
+                    <p>This file is marked <strong>Private</strong> by its owner. Sign in as the owner to view or manage it.</p>
                   </div>
                   <form id="viewerUnlockForm" style="display:flex;flex-direction:column;gap:10px;">
                     <input id="vuUser" class="input mono" type="text" value="${escHtml(data.owner || '')}" placeholder="@username" required>
                     <input id="vuPass" class="input" type="password" placeholder="Password" required>
                     <div id="vuErr" class="err-box"></div>
-                    <button type="submit" class="btn btn-primary">Sign In &amp; Open File</button>
+                    <button type="submit" class="btn btn-primary">Owner Sign In</button>
                   </form>
                 </div>
               `;
@@ -1110,15 +1342,19 @@
             }
 
             if (!res.ok || !data.file) {
-              document.title = 'Not Found • AS Drive';
+              setShareRoleChrome(false);
+              document.title = 'Not Found • AS Cloud Drive';
               nameEl.textContent = 'Shared File Unavailable';
               metaEl.textContent = data.error || 'Link expired or deleted.';
-              stageEl.innerHTML = `<div class="empty-state"><h3>File Not Found</h3><p>${escHtml(data.error || 'This share link does not exist or has been removed by the owner.')}</p><a href="/drive" class="btn btn-primary">Open AS Drive</a></div>`;
+              ctrlEl.innerHTML = '';
+              stageEl.innerHTML = `<div class="empty-state"><h3>File Not Found</h3><p>${escHtml(data.error || 'This share link does not exist or has been removed by the owner.')}</p></div>`;
               return;
             }
 
             const f = data.file;
-            document.title = `${f.name} • AS Drive`;
+            currentSharedFile = f;
+            setShareRoleChrome(Boolean(f.isOwner));
+            document.title = `${f.name} • ${f.isOwner ? 'AS Drive' : 'AS Cloud Drive'}`;
             nameEl.textContent = f.name;
             metaEl.innerHTML = `
               <span class="thumb-badge ${f.isPublic ? 'badge-public' : 'badge-private'}" style="position:static;">${f.isPublic ? 'Public Link' : 'Private'}</span>
@@ -1130,18 +1366,30 @@
             `;
 
             const dlUrl = withTokenIfPrivate(f.downloadUrl, f.isPublic);
-            ctrlEl.innerHTML = `
-              <button id="vCopyBtn" type="button" class="btn btn-sm">Copy Viewer Link</button>
-              ${f.isOwner ? `<button id="vToggleVisBtn" type="button" class="btn btn-sm">${f.isPublic ? 'Make Private' : 'Make Public'}</button>` : ''}
-              <a href="${escHtml(dlUrl)}" class="btn btn-primary btn-sm">Download</a>
-            `;
+            if (f.isOwner) {
+              ctrlEl.innerHTML = `
+                <button id="vCopyBtn" type="button" class="btn btn-sm">Copy Link</button>
+                <button id="vEditBtn" type="button" class="btn btn-sm">Edit</button>
+                <button id="vToggleVisBtn" type="button" class="btn btn-sm">${f.isPublic ? 'Make Private' : 'Make Public'}</button>
+                <button id="vDeleteBtn" type="button" class="btn btn-danger btn-sm">Delete</button>
+                <a href="${escHtml(dlUrl)}" class="btn btn-primary btn-sm">Download</a>
+              `;
+            } else {
+              ctrlEl.innerHTML = `
+                <button id="vCopyBtn" type="button" class="btn btn-sm">Copy Link</button>
+                <a href="${escHtml(dlUrl)}" class="btn btn-primary btn-sm">Download</a>
+              `;
+            }
 
             document.getElementById('vCopyBtn').addEventListener('click', async () => {
               try {
                 await navigator.clipboard.writeText(f.shareUrl);
-                showToast('Shareable viewer link copied');
+                showToast('Share link copied');
               } catch { showToast('Copy failed'); }
             });
+
+            document.getElementById('vEditBtn')?.addEventListener('click', () => openViewerManageModal(f));
+            document.getElementById('vDeleteBtn')?.addEventListener('click', (e) => deleteSharedFile(f, e.currentTarget));
 
             const visBtn = document.getElementById('vToggleVisBtn');
             if (visBtn) {
