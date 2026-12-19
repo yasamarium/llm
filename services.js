@@ -173,7 +173,7 @@
     { slug: 'game', url: '/game', title: 'Square Era 3D Voxel Sandbox', clicks: 148 },
     { slug: 'ai', url: '/', title: 'AS Intelligence Multi-Model Chat', clicks: 236 },
     { slug: 'webeditor', url: '/webeditor', title: 'Web Editor Studio', clicks: 89 },
-    { slug: 'docs', url: 'https://github.com/yasamarium', title: 'AS Cloud GitHub Repositories', clicks: 64 }
+    { slug: 'docs', url: '/api-services', title: 'AS Cloud API Services', clicks: 64 }
   ];
 
   const DEFAULT_PASTES = [
@@ -386,7 +386,7 @@
 
     let remoteLinks = [];
     try {
-      const res = await fetch('https://raw.githubusercontent.com/yasamarium/cloudgame-db-sessions/main/data/links.json?t=' + Date.now(), { cache: 'no-cache' });
+      const res = await fetch('/api/s?list=1&t=' + Date.now(), { cache: 'no-cache' });
       if (res.ok) {
         remoteLinks = await res.json();
       }
@@ -739,7 +739,7 @@
 
     let remotePastes = [];
     try {
-      const res = await fetch('https://raw.githubusercontent.com/yasamarium/cloudgame-db-users/main/data/pastes.json?t=' + Date.now(), { cache: 'no-cache' });
+      const res = await fetch('/api/s?list=pastes&t=' + Date.now(), { cache: 'no-cache' });
       if (res.ok) {
         remotePastes = await res.json();
       }

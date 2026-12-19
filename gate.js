@@ -5,12 +5,15 @@
   // Pages with their own built-in full auth gate (#asAuthGateOverlay) handle gating via app.js
   const hasNativeChatGate = () => Boolean(document.getElementById('asAuthGateOverlay'));
 
-  // Public AS Drive share viewer links (/d/<shareId>) open without requiring a membership key
+  // Public AS Drive share viewer links (/d/<shareId> and /f/<folderId>) open without requiring a membership key
   const isPublicShareViewerRoute = () => {
     const p = window.location.pathname || '';
-    if (/^\/d\/[A-Za-z0-9_-]{4,36}(?:\/.*)?$/i.test(p)) return true;
-    const sp = new URLSearchParams(window.location.search || '').get('share');
-    return (p === '/drive' || p === '/drive.html') && Boolean(sp && /^[A-Za-z0-9_-]{4,36}$/.test(sp.trim()));
+    if (/^\/[df]\/[A-Za-z0-9_-]{4,36}(?:\/.*)?$/i.test(p)) return true;
+    const qs = new URLSearchParams(window.location.search || '');
+    const sp = qs.get('share');
+    const fp = qs.get('folder');
+    const valid = (v) => Boolean(v && /^[A-Za-z0-9_-]{4,36}$/.test(v.trim()));
+    return (p === '/drive' || p === '/drive.html') && (valid(sp) || valid(fp));
   };
   if (isPublicShareViewerRoute()) return;
 

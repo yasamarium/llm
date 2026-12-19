@@ -370,6 +370,35 @@
     .empty-state h3 { font-size: 16px; font-weight: 700; }
     .empty-state p { font-size: 13px; color: var(--muted); max-width: 360px; }
 
+    .side-item-row {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .side-item-row .side-item { flex: 1; min-width: 0; }
+    .side-act-btn {
+      width: 28px; height: 28px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); cursor: pointer;
+      font-size: 13px; line-height: 1;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .side-act-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: var(--border); }
+    .folder-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    }
+    .folder-dot.pub { background: var(--success); }
+    .folder-dot.priv { background: var(--muted); }
+    .folder-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 15px; padding: 12px 15px;
+    }
+    .folder-bar.open { display: flex; }
+    .folder-bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .folder-bar-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; word-break: break-word; }
+    .folder-bar-sub { font-size: 11.5px; color: var(--muted); font-family: var(--mono); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+    .folder-bar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
     /* Dedicated Branded Share Viewer (/d/:shareId) */
     .viewer-shell {
       flex: 1; display: flex; flex-direction: column;
@@ -542,6 +571,7 @@
       .drive-shell { grid-template-columns: 1fr; padding: 16px 14px 40px; gap: 14px; }
       .sidebar { position: static; }
       .side-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .side-item-row { flex-shrink: 0; }
       .side-item { flex-shrink: 0; }
     }
 
@@ -562,8 +592,11 @@
   <script>
     (function () {
       var p = location.pathname || '';
-      var sp = new URLSearchParams(location.search || '').get('share');
-      if (/^\/d\/[A-Za-z0-9_-]{4,36}/i.test(p) || (sp && /^[A-Za-z0-9_-]{4,36}$/.test(sp.trim()))) {
+      var qs = new URLSearchParams(location.search || '');
+      var sp = qs.get('share');
+      var fp = qs.get('folder');
+      var valid = function (v) { return Boolean(v && /^[A-Za-z0-9_-]{4,36}$/.test(v.trim())); };
+      if (/^\/[df]\/[A-Za-z0-9_-]{4,36}/i.test(p) || valid(sp) || valid(fp)) {
         document.documentElement.classList.add('share-outsider');
       }
     })();
@@ -805,6 +838,8 @@
         </div>
       </div>
 
+      <div id="activeFolderBar" class="folder-bar"></div>
+
       <div id="driveDropzone" class="dropzone">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <strong>Drop files here or click to upload to <span id="dropTargetFolder">Root</span></strong>
@@ -847,6 +882,22 @@
     </div>
   </div>
 
+  <!-- View 4: Branded Shared Folder Viewer (/f/:folderId) -->
+  <div id="driveFolderViewer" class="viewer-shell" style="display:none;">
+    <div class="viewer-bar">
+      <div class="viewer-info">
+        <div id="fViewerName" class="viewer-name">Loading shared folder...</div>
+        <div id="fViewerMeta" class="viewer-sub"></div>
+      </div>
+      <div id="fViewerControls" class="viewer-controls"></div>
+    </div>
+    <div id="fViewerSearchWrap" class="search-box" style="display:none;max-width:360px;flex:none;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="fViewerSearchInput" class="input" type="search" placeholder="Filter files in folder...">
+    </div>
+    <div id="fViewerFiles" class="files-grid"></div>
+  </div>
+
   <!-- Preview / Manage Modal -->
   <div id="manageModal" class="modal-overlay">
     <div class="modal-card">
@@ -867,7 +918,8 @@
       </div>
       <div class="field">
         <label for="manageFolderInput">Folder</label>
-        <input id="manageFolderInput" class="input" type="text" placeholder="Root">
+        <input id="manageFolderInput" class="input" type="text" list="driveFoldersDatalist" placeholder="Root">
+        <datalist id="driveFoldersDatalist"></datalist>
       </div>
       <div class="field">
         <label>Link Visibility</label>
@@ -912,8 +964,55 @@
         <label for="newFolderInput">Folder Name</label>
         <input id="newFolderInput" class="input" type="text" placeholder="e.g. Backups, Media, Docs" maxlength="50">
       </div>
+      <div class="field">
+        <label>Folder Share Link Access</label>
+        <div class="visibility-pill-group" style="width:max-content;">
+          <button type="button" class="vis-btn active" id="newFolderVisPublic">Public Share Link</button>
+          <button type="button" class="vis-btn" id="newFolderVisPrivate">Private</button>
+        </div>
+      </div>
+      <div id="newFolderErr" class="err-box"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button id="folderCreateSaveBtn" class="btn btn-primary" type="button">Create Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder Manage / Rename / Share Modal -->
+  <div id="folderManageModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title" id="fmModalTitle">Folder Settings</div>
+        <button id="fmCloseBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div class="field">
+        <label>Shareable Folder URL (Opens AS Cloud Drive)</label>
+        <div style="display:flex;gap:8px;">
+          <input id="fmShareUrl" class="input mono" type="text" readonly>
+          <button id="fmCopyBtn" class="btn btn-blue btn-sm" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fmNameInput">Folder Name</label>
+        <input id="fmNameInput" class="input" type="text" maxlength="50" placeholder="Enter folder name">
+      </div>
+      <div class="field">
+        <label>Folder Visibility</label>
+        <div class="visibility-pill-group" style="width:max-content;">
+          <button type="button" class="vis-btn" id="fmVisPublic">Public (Anyone with Link)</button>
+          <button type="button" class="vis-btn" id="fmVisPrivate">Private (Only Owner)</button>
+        </div>
+      </div>
+      <div id="fmErr" class="err-box"></div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+        Public folders show outsiders only files inside that are also marked Public. Deleting a folder keeps all files safely in <strong>Root</strong>.
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;flex-wrap:wrap;">
+        <button id="fmDeleteBtn" class="btn btn-danger" type="button">Delete Folder</button>
+        <div style="display:flex;gap:8px;">
+          <a id="fmOpenFolderLink" class="btn" href="#" target="_blank">Open Link</a>
+          <button id="fmSaveBtn" class="btn btn-primary" type="button">Save Changes</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1041,12 +1140,36 @@
           ['txt','md','csv','json','js','ts','py','html','css','yaml','yml','sql','sh','log','jsx','tsx','c','cpp','java','go','rs'].includes(ext);
       }
 
-      // Check route: /d/:shareId or ?share=:shareId
+      // Check routes: /d/:shareId (?share=) or /f/:folderId (?folder=)
       function getShareIdFromUrl() {
         const sp = new URLSearchParams(location.search).get('share');
         if (sp && /^[A-Za-z0-9_-]{4,36}$/.test(sp.trim())) return sp.trim();
         const m = location.pathname.match(/^\/d\/([A-Za-z0-9_-]{4,36})/);
         return m ? m[1] : '';
+      }
+      function getFolderIdFromUrl() {
+        const fp = new URLSearchParams(location.search).get('folder');
+        if (fp && /^[A-Za-z0-9_-]{4,36}$/.test(fp.trim())) return fp.trim();
+        const m = location.pathname.match(/^\/f\/([A-Za-z0-9_-]{4,36})/);
+        return m ? m[1] : '';
+      }
+
+      // Reusable role-aware chrome switcher for share routes (/d/:id & /f/:id)
+      function setShareRoleChrome(isOwner, outsiderPillText = 'Shared View') {
+        const htmlEl = document.documentElement;
+        const pillSpan = document.querySelector('#outsiderSecurePill span');
+        if (pillSpan) pillSpan.textContent = outsiderPillText;
+        if (isOwner) {
+          htmlEl.classList.remove('share-outsider');
+          document.getElementById('navMyDriveBtn').style.display = 'inline-flex';
+          const auth = getStoredAuth();
+          if (auth.user?.username) {
+            document.getElementById('navUserChip').style.display = 'inline-flex';
+            document.getElementById('navUserHandle').textContent = '@' + auth.user.username;
+          }
+        } else {
+          htmlEl.classList.add('share-outsider');
+        }
       }
 
       // Shared Viewer Stage Renderer (used both in /d/:id and Workspace preview modal)
@@ -1190,24 +1313,9 @@
         const metaEl = document.getElementById('viewerFileMeta');
         const ctrlEl = document.getElementById('viewerControls');
         const stageEl = document.getElementById('viewerStage');
-        const htmlEl = document.documentElement;
         const mModal = document.getElementById('manageModal');
         let currentSharedFile = null;
         let viewerManageIsPublic = true;
-
-        function setShareRoleChrome(isOwner) {
-          if (isOwner) {
-            htmlEl.classList.remove('share-outsider');
-            document.getElementById('navMyDriveBtn').style.display = 'inline-flex';
-            const auth = getStoredAuth();
-            if (auth.user?.username) {
-              document.getElementById('navUserChip').style.display = 'inline-flex';
-              document.getElementById('navUserHandle').textContent = '@' + auth.user.username;
-            }
-          } else {
-            htmlEl.classList.add('share-outsider');
-          }
-        }
 
         function syncViewerManageVis() {
           document.getElementById('manageVisPublic').classList.toggle('active', viewerManageIsPublic);
@@ -1430,10 +1538,310 @@
       }
 
       // -----------------------------------------------------------------------
+      // MODE C: BRANDED SHARED FOLDER VIEWER (/f/:folderId)
+      // -----------------------------------------------------------------------
+      const activeFolderId = getFolderIdFromUrl();
+      if (activeFolderId) {
+        const shell = document.getElementById('driveFolderViewer');
+        const nameEl = document.getElementById('fViewerName');
+        const metaEl = document.getElementById('fViewerMeta');
+        const ctrlEl = document.getElementById('fViewerControls');
+        const filesEl = document.getElementById('fViewerFiles');
+        const searchWrap = document.getElementById('fViewerSearchWrap');
+        const searchInput = document.getElementById('fViewerSearchInput');
+        const previewModal = document.getElementById('previewModal');
+        const fmModal = document.getElementById('folderManageModal');
+        let currentFolder = null;
+        let currentFiles = [];
+        let fmIsPublic = true;
+
+        function syncFmVis() {
+          document.getElementById('fmVisPublic').classList.toggle('active', fmIsPublic);
+          document.getElementById('fmVisPrivate').classList.toggle('active', !fmIsPublic);
+        }
+
+        function openFolderPreview(file) {
+          document.getElementById('previewModalTitle').textContent = file.name;
+          const openBtn = document.getElementById('previewOpenShareBtn');
+          openBtn.href = `/d/${encodeURIComponent(file.shareId)}`;
+          document.getElementById('previewDownloadBtn').href = withTokenIfPrivate(file.downloadUrl, file.isPublic);
+          previewModal.classList.add('open');
+          renderStagePreview(document.getElementById('previewModalStage'), file);
+        }
+        document.getElementById('previewCloseBtn').addEventListener('click', () => {
+          previewModal.classList.remove('open');
+          document.getElementById('previewModalStage').innerHTML = '';
+        });
+        previewModal.addEventListener('click', (e) => {
+          if (e.target === previewModal) {
+            previewModal.classList.remove('open');
+            document.getElementById('previewModalStage').innerHTML = '';
+          }
+        });
+
+        function openFmModal(fd) {
+          document.getElementById('fmModalTitle').textContent = 'Folder Settings';
+          document.getElementById('fmShareUrl').value = fd.shareUrl;
+          document.getElementById('fmNameInput').value = fd.name;
+          document.getElementById('fmOpenFolderLink').style.display = 'none';
+          document.getElementById('fmErr').style.display = 'none';
+          fmIsPublic = fd.isPublic !== false;
+          syncFmVis();
+          fmModal.classList.add('open');
+        }
+        document.getElementById('fmVisPublic').addEventListener('click', () => { fmIsPublic = true; syncFmVis(); });
+        document.getElementById('fmVisPrivate').addEventListener('click', () => { fmIsPublic = false; syncFmVis(); });
+        document.getElementById('fmCloseBtn').addEventListener('click', () => fmModal.classList.remove('open'));
+        fmModal.addEventListener('click', (e) => { if (e.target === fmModal) fmModal.classList.remove('open'); });
+        document.getElementById('fmCopyBtn').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(document.getElementById('fmShareUrl').value);
+            showToast('Folder link copied');
+          } catch { showToast('Copy failed'); }
+        });
+        document.getElementById('fmSaveBtn').addEventListener('click', async () => {
+          if (!currentFolder) return;
+          const errBox = document.getElementById('fmErr');
+          const btn = document.getElementById('fmSaveBtn');
+          errBox.style.display = 'none';
+          btn.disabled = true;
+          btn.textContent = 'Saving...';
+          try {
+            const ur = await fetch('/api/upload?action=drive_folder_update', {
+              method: 'POST',
+              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({
+                folderId: currentFolder.folderId,
+                name: document.getElementById('fmNameInput').value.trim(),
+                isPublic: fmIsPublic,
+              }),
+            });
+            const ud = await ur.json();
+            if (!ur.ok) throw new Error(ud.error || 'Update failed');
+            fmModal.classList.remove('open');
+            showToast('Folder updated');
+            await loadSharedFolder();
+          } catch (err) {
+            errBox.textContent = err.message;
+            errBox.style.display = 'block';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save Changes';
+          }
+        });
+        document.getElementById('fmDeleteBtn').addEventListener('click', async () => {
+          if (!currentFolder) return;
+          if (!confirm(`Delete folder "${currentFolder.name}"? Files inside will move safely to Root.`)) return;
+          const btn = document.getElementById('fmDeleteBtn');
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
+          try {
+            const dr = await fetch(`/api/upload?action=drive_folder_delete&id=${encodeURIComponent(currentFolder.folderId)}`, {
+              method: 'DELETE',
+              headers: authHeaders(),
+            });
+            const dd = await dr.json();
+            if (!dr.ok) throw new Error(dd.error || 'Delete failed');
+            fmModal.classList.remove('open');
+            document.title = 'Folder Deleted • AS Drive';
+            nameEl.textContent = 'Folder Deleted';
+            metaEl.textContent = `${dd.movedFilesCount || 0} file(s) moved safely to Root.`;
+            ctrlEl.innerHTML = `<a href="/drive" class="btn btn-primary btn-sm">Back to My Drive</a>`;
+            searchWrap.style.display = 'none';
+            filesEl.className = 'files-list';
+            filesEl.innerHTML = `<div class="empty-state"><h3>Folder Removed</h3><p>All files remain intact inside your AS Drive Root folder.</p><a href="/drive" class="btn btn-primary">Return to AS Drive</a></div>`;
+            showToast('Folder deleted');
+          } catch (err) {
+            showToast(err.message);
+            btn.disabled = false;
+            btn.textContent = 'Delete Folder';
+          }
+        });
+
+        function renderSharedFolderFiles() {
+          const q = (searchInput.value || '').trim().toLowerCase();
+          const list = currentFiles.filter((f) => !q || String(f.name || '').toLowerCase().includes(q));
+          if (!list.length) {
+            filesEl.className = 'files-list';
+            filesEl.innerHTML = `<div class="empty-state"><h3>${currentFiles.length ? 'No matching files' : 'This folder is empty'}</h3><p>${currentFiles.length ? 'Try a different search term.' : (currentFolder?.isOwner ? 'Upload files into this folder from your AS Drive workspace.' : 'No public files have been shared inside this folder yet.')}</p></div>`;
+            return;
+          }
+          filesEl.className = 'files-grid';
+          filesEl.innerHTML = list.map((f) => {
+            const cat = detectCategory(f);
+            const ext = escHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6));
+            const thumbSrc = cat === 'image' ? withTokenIfPrivate(f.streamUrl, f.isPublic) : '';
+            const dlUrl = withTokenIfPrivate(f.downloadUrl, f.isPublic);
+            return `
+              <div class="file-card" data-id="${escHtml(f.shareId)}">
+                <div class="file-thumb" data-open="${escHtml(f.shareId)}">
+                  ${thumbSrc ? `<img loading="lazy" src="${escHtml(thumbSrc)}" alt="${escHtml(f.name)}">` : `<span class="ext-tag">${ext}</span>`}
+                  ${currentFolder?.isOwner ? `<span class="thumb-badge ${f.isPublic ? 'badge-public' : 'badge-private'}">${f.isPublic ? 'Public' : 'Private'}</span>` : ''}
+                </div>
+                <div class="file-body">
+                  <div class="file-title" data-open="${escHtml(f.shareId)}" title="${escHtml(f.name)}">${escHtml(f.name)}</div>
+                  <div class="file-meta">
+                    <span>${formatBytes(f.size)}</span>
+                    <span>${relTime(f.createdAt)}</span>
+                  </div>
+                  <div class="file-actions" style="grid-template-columns:1fr 1fr;">
+                    <button type="button" class="btn btn-sm" data-open="${escHtml(f.shareId)}">Preview</button>
+                    <a href="${escHtml(dlUrl)}" class="btn btn-blue btn-sm">Download</a>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          filesEl.querySelectorAll('[data-open]').forEach((el) => {
+            el.addEventListener('click', () => {
+              const f = currentFiles.find((x) => x.shareId === el.getAttribute('data-open'));
+              if (f) openFolderPreview(f);
+            });
+          });
+        }
+        searchInput.addEventListener('input', renderSharedFolderFiles);
+
+        setShareRoleChrome(false, 'Shared Folder');
+        shell.style.display = 'flex';
+
+        async function loadSharedFolder() {
+          try {
+            const res = await fetch(`/api/upload?action=drive_folder_meta&id=${encodeURIComponent(activeFolderId)}`, {
+              headers: authHeaders(),
+            });
+            const data = await res.json();
+
+            if (res.status === 403 && data.restricted) {
+              setShareRoleChrome(false, 'Shared Folder');
+              document.title = 'Private Folder • AS Cloud Drive';
+              nameEl.textContent = 'Private Shared Folder';
+              metaEl.innerHTML = `<span class="thumb-badge badge-private" style="position:static;">Restricted</span><span>Shared by @${escHtml(data.owner || 'owner')}</span>`;
+              ctrlEl.innerHTML = '';
+              searchWrap.style.display = 'none';
+              filesEl.className = 'files-list';
+              filesEl.innerHTML = `
+                <div class="auth-card" style="box-shadow:none;margin:18px auto;">
+                  <div class="auth-head">
+                    <h1 style="font-size:19px;">Restricted Folder</h1>
+                    <p>This folder is marked <strong>Private</strong> by its owner. Sign in as the owner to view or manage its contents.</p>
+                  </div>
+                  <form id="fUnlockForm" style="display:flex;flex-direction:column;gap:10px;">
+                    <input id="fuUser" class="input mono" type="text" value="${escHtml(data.owner || '')}" placeholder="@username" required>
+                    <input id="fuPass" class="input" type="password" placeholder="Password" required>
+                    <div id="fuErr" class="err-box"></div>
+                    <button type="submit" class="btn btn-primary">Owner Sign In</button>
+                  </form>
+                </div>
+              `;
+              document.getElementById('fUnlockForm').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const errEl = document.getElementById('fuErr');
+                errEl.style.display = 'none';
+                try {
+                  const lr = await fetch('/api/msg?action=login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      username: document.getElementById('fuUser').value.trim(),
+                      password: document.getElementById('fuPass').value,
+                    }),
+                  });
+                  const ld = await lr.json();
+                  if (!lr.ok || !ld.token) throw new Error(ld.error || 'Invalid credentials');
+                  saveAuth(ld.user, ld.token);
+                  loadSharedFolder();
+                } catch (err) {
+                  errEl.textContent = err.message;
+                  errEl.style.display = 'block';
+                }
+              });
+              return;
+            }
+
+            if (!res.ok || !data.folder) {
+              setShareRoleChrome(false, 'Shared Folder');
+              document.title = 'Folder Not Found • AS Cloud Drive';
+              nameEl.textContent = 'Shared Folder Unavailable';
+              metaEl.textContent = data.error || 'Link expired or deleted.';
+              ctrlEl.innerHTML = '';
+              searchWrap.style.display = 'none';
+              filesEl.className = 'files-list';
+              filesEl.innerHTML = `<div class="empty-state"><h3>Folder Not Found</h3><p>${escHtml(data.error || 'This shared folder link does not exist or has been removed by the owner.')}</p></div>`;
+              return;
+            }
+
+            currentFolder = data.folder;
+            currentFiles = Array.isArray(data.files) ? data.files : [];
+            setShareRoleChrome(Boolean(currentFolder.isOwner), 'Shared Folder');
+            document.title = `${currentFolder.name} • ${currentFolder.isOwner ? 'AS Drive' : 'AS Cloud Drive'}`;
+            nameEl.textContent = currentFolder.name;
+            metaEl.innerHTML = `
+              <span class="thumb-badge ${currentFolder.isPublic ? 'badge-public' : 'badge-private'}" style="position:static;">${currentFolder.isPublic ? 'Public Folder' : 'Private'}</span>
+              <span>${currentFiles.length} ${currentFiles.length === 1 ? 'file' : 'files'}</span>
+              <span>&bull;</span>
+              <span>${formatBytes(currentFolder.totalBytes)}</span>
+              <span>&bull;</span>
+              <span>Shared by @${escHtml(currentFolder.owner)}</span>
+            `;
+
+            if (currentFolder.isOwner) {
+              ctrlEl.innerHTML = `
+                <button id="fvCopyBtn" type="button" class="btn btn-sm">Copy Link</button>
+                <button id="fvEditBtn" type="button" class="btn btn-sm">Edit / Rename</button>
+                <button id="fvToggleVisBtn" type="button" class="btn btn-sm">${currentFolder.isPublic ? 'Make Private' : 'Make Public'}</button>
+                <a href="/drive" class="btn btn-primary btn-sm">Manage in Drive</a>
+              `;
+            } else {
+              ctrlEl.innerHTML = `
+                <button id="fvCopyBtn" type="button" class="btn btn-primary btn-sm">Copy Folder Link</button>
+              `;
+            }
+
+            document.getElementById('fvCopyBtn').addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(currentFolder.shareUrl);
+                showToast('Folder link copied');
+              } catch { showToast('Copy failed'); }
+            });
+            document.getElementById('fvEditBtn')?.addEventListener('click', () => openFmModal(currentFolder));
+            document.getElementById('fvToggleVisBtn')?.addEventListener('click', async (e) => {
+              const b = e.currentTarget;
+              b.disabled = true;
+              try {
+                const ur = await fetch('/api/upload?action=drive_folder_update', {
+                  method: 'POST',
+                  headers: authHeaders({ 'Content-Type': 'application/json' }),
+                  body: JSON.stringify({ folderId: currentFolder.folderId, isPublic: !currentFolder.isPublic }),
+                });
+                const ud = await ur.json();
+                if (!ur.ok) throw new Error(ud.error || 'Update failed');
+                showToast(ud.folder.isPublic ? 'Folder set to Public Link' : 'Folder set to Private');
+                loadSharedFolder();
+              } catch (err) {
+                showToast(err.message);
+                b.disabled = false;
+              }
+            });
+
+            searchWrap.style.display = currentFiles.length > 3 ? 'block' : 'none';
+            renderSharedFolderFiles();
+          } catch (err) {
+            nameEl.textContent = 'Connection Error';
+            filesEl.className = 'files-list';
+            filesEl.innerHTML = `<div class="empty-state"><h3>Unable to Load</h3><p>${escHtml(err.message)}</p></div>`;
+          }
+        }
+
+        loadSharedFolder();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
       // MODE B: PERSONAL AS DRIVE WORKSPACE (/drive)
       // -----------------------------------------------------------------------
       const state = {
         files: [],
+        folders: [],
         usedBytes: 0,
         quotaBytes: QUOTA_BYTES,
         activeFolder: 'ALL',
@@ -1443,6 +1851,7 @@
         uploadIsPublic: true,
         customFolders: new Set(['Root']),
         managingFile: null,
+        managingFolder: null,
       };
 
       const authWrap = document.getElementById('driveAuthWrap');
@@ -1515,16 +1924,114 @@
           `${formatBytes(used)} of 100 GB used<br>${formatBytes(free)} available`;
       }
 
+      function getFolderRecordByName(name) {
+        if (!name || name === 'ALL' || name === 'Root') return null;
+        return state.folders.find((fd) => String(fd.name || '').toLowerCase() === String(name).toLowerCase()) || null;
+      }
+
+      function renderActiveFolderBar() {
+        const bar = document.getElementById('activeFolderBar');
+        if (!bar) return;
+        const name = state.activeFolder;
+        if (!name || name === 'ALL' || name === 'Root') {
+          bar.classList.remove('open');
+          bar.innerHTML = '';
+          return;
+        }
+        const fd = getFolderRecordByName(name);
+        const inFolder = state.files.filter((f) => String(f.folder || 'Root').toLowerCase() === name.toLowerCase());
+        const sizeSum = inFolder.reduce((a, f) => a + Number(f.size || 0), 0);
+
+        if (fd) {
+          bar.innerHTML = `
+            <div class="folder-bar-left">
+              <div class="brand-icon" style="width:36px;height:36px;border-radius:10px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div style="min-width:0;">
+                <div class="folder-bar-title">${escHtml(fd.name)}</div>
+                <div class="folder-bar-sub">
+                  <span class="thumb-badge ${fd.isPublic ? 'badge-public' : 'badge-private'}" style="position:static;">${fd.isPublic ? 'Public Link' : 'Private'}</span>
+                  <span>${inFolder.length} ${inFolder.length === 1 ? 'file' : 'files'} &bull; ${formatBytes(sizeSum)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="folder-bar-actions">
+              <button id="fbCopyBtn" type="button" class="btn btn-blue btn-sm">Copy Folder Link</button>
+              <a href="${escHtml(fd.shareUrl)}" target="_blank" class="btn btn-sm">Open</a>
+              <button id="fbManageBtn" type="button" class="btn btn-sm">Rename / Share</button>
+            </div>
+          `;
+          document.getElementById('fbCopyBtn').addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(fd.shareUrl);
+              showToast('Copied folder link: /f/' + fd.folderId);
+            } catch { showToast('Copy failed'); }
+          });
+          document.getElementById('fbManageBtn').addEventListener('click', () => openFolderManageModal(fd));
+        } else {
+          bar.innerHTML = `
+            <div class="folder-bar-left">
+              <div class="brand-icon" style="width:36px;height:36px;border-radius:10px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div>
+                <div class="folder-bar-title">${escHtml(name)}</div>
+                <div class="folder-bar-sub"><span>${inFolder.length} ${inFolder.length === 1 ? 'file' : 'files'} &bull; Enable shareable folder link to rename &amp; share</span></div>
+              </div>
+            </div>
+            <div class="folder-bar-actions">
+              <button id="fbEnableShareBtn" type="button" class="btn btn-blue btn-sm">Enable Share Link</button>
+            </div>
+          `;
+          document.getElementById('fbEnableShareBtn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'Enabling...';
+            try {
+              const r = await fetch('/api/upload?action=drive_folder_create', {
+                method: 'POST',
+                headers: authHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ name, isPublic: true }),
+              });
+              const d = await r.json();
+              if (!r.ok) throw new Error(d.error || 'Failed to enable link');
+              state.folders.push(d.folder);
+              renderFolders();
+              showToast('Folder share link ready: /f/' + d.folder.folderId);
+            } catch (err) {
+              showToast(err.message);
+              btn.disabled = false;
+              btn.textContent = 'Enable Share Link';
+            }
+          });
+        }
+        bar.classList.add('open');
+      }
+
       function renderFolders() {
+        state.customFolders = new Set(['Root']);
+        for (const fd of state.folders) {
+          if (fd?.name) state.customFolders.add(fd.name);
+        }
         const folderCounts = new Map();
         folderCounts.set('ALL', state.files.length);
         for (const fName of state.customFolders) {
           folderCounts.set(fName, 0);
         }
         for (const f of state.files) {
-          const fn = f.folder || 'Root';
-          state.customFolders.add(fn);
-          folderCounts.set(fn, (folderCounts.get(fn) || 0) + 1);
+          const rawFn = f.folder || 'Root';
+          const matched = Array.from(state.customFolders).find((x) => x.toLowerCase() === rawFn.toLowerCase()) || rawFn;
+          state.customFolders.add(matched);
+          folderCounts.set(matched, (folderCounts.get(matched) || 0) + 1);
+        }
+
+        // Keep datalist synced for quick file-move dropdown
+        const dl = document.getElementById('driveFoldersDatalist');
+        if (dl) {
+          dl.innerHTML = Array.from(state.customFolders)
+            .sort((a, b) => a === 'Root' ? -1 : b === 'Root' ? 1 : a.localeCompare(b))
+            .map((fn) => `<option value="${escHtml(fn)}"></option>`).join('');
         }
 
         const listEl = document.getElementById('folderList');
@@ -1534,14 +2041,18 @@
           const label = isAll ? 'All Files' : name;
           const cnt = folderCounts.get(name) || 0;
           const active = state.activeFolder === name ? ' active' : '';
+          const fd = !isAll && name !== 'Root' ? getFolderRecordByName(name) : null;
           return `
-            <button type="button" class="side-item${active}" data-folder="${escHtml(name)}">
-              <span class="side-item-left">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>${escHtml(label)}</span>
-              </span>
-              <span class="side-count">${cnt}</span>
-            </button>
+            <div class="side-item-row">
+              <button type="button" class="side-item${active}" data-folder="${escHtml(name)}">
+                <span class="side-item-left">
+                  ${fd ? `<span class="folder-dot ${fd.isPublic ? 'pub' : 'priv'}" title="${fd.isPublic ? 'Public share link' : 'Private folder'}"></span>` : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`}
+                  <span>${escHtml(label)}</span>
+                </span>
+                <span class="side-count">${cnt}</span>
+              </button>
+              ${fd ? `<button type="button" class="side-act-btn" data-folder-manage="${escHtml(fd.folderId)}" title="Share / Rename folder">&bull;&bull;&bull;</button>` : ''}
+            </div>
           `;
         }).join('');
 
@@ -1553,12 +2064,23 @@
             renderFiles();
           });
         });
+
+        listEl.querySelectorAll('[data-folder-manage]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const fid = btn.getAttribute('data-folder-manage');
+            const fd = state.folders.find((x) => x.folderId === fid);
+            if (fd) openFolderManageModal(fd);
+          });
+        });
+
+        renderActiveFolderBar();
       }
 
       function getFilteredFiles() {
         const q = state.search.trim().toLowerCase();
         return state.files.filter((f) => {
-          if (state.activeFolder !== 'ALL' && (f.folder || 'Root') !== state.activeFolder) return false;
+          if (state.activeFolder !== 'ALL' && String(f.folder || 'Root').toLowerCase() !== state.activeFolder.toLowerCase()) return false;
           if (state.activeCategory !== 'all' && detectCategory(f) !== state.activeCategory) return false;
           if (q && !String(f.name || '').toLowerCase().includes(q)) return false;
           return true;
@@ -1673,6 +2195,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load files');
         state.files = Array.isArray(data.files) ? data.files : [];
+        state.folders = Array.isArray(data.folders) ? data.folders : [];
         state.usedBytes = Number(data.usedBytes || 0);
         state.quotaBytes = Number(data.quotaBytes || QUOTA_BYTES);
         updateQuotaUI();
@@ -2022,23 +2545,170 @@
         }
       });
 
-      // New Folder Modal
+      // New Folder Modal (persisted server-side with shareable /f/:folderId link)
       const folderModal = document.getElementById('folderModal');
+      let newFolderIsPublic = true;
+      function syncNewFolderVis() {
+        document.getElementById('newFolderVisPublic').classList.toggle('active', newFolderIsPublic);
+        document.getElementById('newFolderVisPrivate').classList.toggle('active', !newFolderIsPublic);
+      }
+      document.getElementById('newFolderVisPublic').addEventListener('click', () => { newFolderIsPublic = true; syncNewFolderVis(); });
+      document.getElementById('newFolderVisPrivate').addEventListener('click', () => { newFolderIsPublic = false; syncNewFolderVis(); });
       document.getElementById('newFolderBtn').addEventListener('click', () => {
         document.getElementById('newFolderInput').value = '';
+        document.getElementById('newFolderErr').style.display = 'none';
+        newFolderIsPublic = true;
+        syncNewFolderVis();
         folderModal.classList.add('open');
         document.getElementById('newFolderInput').focus();
       });
       document.getElementById('folderCloseBtn').addEventListener('click', () => folderModal.classList.remove('open'));
-      document.getElementById('folderCreateSaveBtn').addEventListener('click', () => {
+      folderModal.addEventListener('click', (e) => { if (e.target === folderModal) folderModal.classList.remove('open'); });
+      document.getElementById('folderCreateSaveBtn').addEventListener('click', async () => {
         const name = document.getElementById('newFolderInput').value.trim().replace(/[<>:"\\|?*\x00-\x1f]/g, '');
-        if (!name) return;
-        state.customFolders.add(name);
-        state.activeFolder = name;
-        document.getElementById('dropTargetFolder').textContent = name;
-        folderModal.classList.remove('open');
-        renderFolders();
-        renderFiles();
+        const errBox = document.getElementById('newFolderErr');
+        const btn = document.getElementById('folderCreateSaveBtn');
+        if (!name) {
+          errBox.textContent = 'Enter a folder name.';
+          errBox.style.display = 'block';
+          return;
+        }
+        errBox.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Creating...';
+        try {
+          const res = await fetch('/api/upload?action=drive_folder_create', {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name, isPublic: newFolderIsPublic }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to create folder');
+          state.folders.push(data.folder);
+          state.activeFolder = data.folder.name;
+          document.getElementById('dropTargetFolder').textContent = data.folder.name;
+          folderModal.classList.remove('open');
+          renderFolders();
+          renderFiles();
+          showToast(`Folder created: /f/${data.folder.folderId}`);
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Create Folder';
+        }
+      });
+
+      // Folder Manage / Rename / Share Modal (Workspace mode)
+      const folderManageModal = document.getElementById('folderManageModal');
+      let fmManageIsPublic = true;
+      function syncFmManageVis() {
+        document.getElementById('fmVisPublic').classList.toggle('active', fmManageIsPublic);
+        document.getElementById('fmVisPrivate').classList.toggle('active', !fmManageIsPublic);
+      }
+      document.getElementById('fmVisPublic').addEventListener('click', () => { fmManageIsPublic = true; syncFmManageVis(); });
+      document.getElementById('fmVisPrivate').addEventListener('click', () => { fmManageIsPublic = false; syncFmManageVis(); });
+
+      function openFolderManageModal(fd) {
+        state.managingFolder = fd;
+        document.getElementById('fmModalTitle').textContent = fd.name;
+        document.getElementById('fmShareUrl').value = fd.shareUrl;
+        document.getElementById('fmNameInput').value = fd.name;
+        document.getElementById('fmOpenFolderLink').href = `/f/${encodeURIComponent(fd.folderId)}`;
+        document.getElementById('fmOpenFolderLink').style.display = 'inline-flex';
+        document.getElementById('fmErr').style.display = 'none';
+        fmManageIsPublic = fd.isPublic !== false;
+        syncFmManageVis();
+        folderManageModal.classList.add('open');
+      }
+      document.getElementById('fmCloseBtn').addEventListener('click', () => folderManageModal.classList.remove('open'));
+      folderManageModal.addEventListener('click', (e) => { if (e.target === folderManageModal) folderManageModal.classList.remove('open'); });
+      document.getElementById('fmCopyBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById('fmShareUrl').value);
+          showToast('Folder link copied');
+        } catch { showToast('Copy failed'); }
+      });
+      document.getElementById('fmSaveBtn').addEventListener('click', async () => {
+        const fd = state.managingFolder;
+        if (!fd) return;
+        const errBox = document.getElementById('fmErr');
+        const btn = document.getElementById('fmSaveBtn');
+        errBox.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        try {
+          const res = await fetch('/api/upload?action=drive_folder_update', {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              folderId: fd.folderId,
+              name: document.getElementById('fmNameInput').value.trim(),
+              isPublic: fmManageIsPublic,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to update folder');
+          const idx = state.folders.findIndex((x) => x.folderId === fd.folderId);
+          if (idx >= 0) state.folders[idx] = data.folder;
+          if (data.oldName && data.oldName !== data.folder.name) {
+            state.files.forEach((f) => {
+              if (String(f.folder || 'Root').toLowerCase() === data.oldName.toLowerCase()) {
+                f.folder = data.folder.name;
+              }
+            });
+            if (state.activeFolder.toLowerCase() === data.oldName.toLowerCase()) {
+              state.activeFolder = data.folder.name;
+              document.getElementById('dropTargetFolder').textContent = data.folder.name;
+            }
+          }
+          folderManageModal.classList.remove('open');
+          renderFolders();
+          renderFiles();
+          showToast('Folder saved');
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save Changes';
+        }
+      });
+      document.getElementById('fmDeleteBtn').addEventListener('click', async () => {
+        const fd = state.managingFolder;
+        if (!fd) return;
+        if (!confirm(`Delete folder "${fd.name}"? Files inside will move safely to Root.`)) return;
+        const btn = document.getElementById('fmDeleteBtn');
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+        try {
+          const res = await fetch(`/api/upload?action=drive_folder_delete&id=${encodeURIComponent(fd.folderId)}`, {
+            method: 'DELETE',
+            headers: authHeaders(),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Delete failed');
+          state.folders = state.folders.filter((x) => x.folderId !== fd.folderId);
+          state.files.forEach((f) => {
+            if (String(f.folder || 'Root').toLowerCase() === fd.name.toLowerCase()) {
+              f.folder = 'Root';
+            }
+          });
+          if (state.activeFolder.toLowerCase() === fd.name.toLowerCase()) {
+            state.activeFolder = 'ALL';
+            document.getElementById('dropTargetFolder').textContent = 'Root';
+          }
+          folderManageModal.classList.remove('open');
+          renderFolders();
+          renderFiles();
+          showToast(`Folder removed (${data.movedFilesCount || 0} moved to Root)`);
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Delete Folder';
+        }
       });
 
       initDriveWorkspace();

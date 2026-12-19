@@ -2234,7 +2234,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Image-to-Image AI Editor Handler (Nanobanana + Release Database)
+  // Image-to-Image AI Editor Handler (AS Cloud Media Engine)
   // ---------------------------------------------------------------------------
   async function handleEditImage(imageSource, prompt, userMessageText) {
     appendMessage("user", userMessageText || `/edit ${prompt}`);
@@ -4602,7 +4602,7 @@
     if (dropdownDisplayName) dropdownDisplayName.textContent = displayName;
     if (dropdownHandle) dropdownHandle.textContent = "@" + currentUser.username;
     
-    const isOwner = currentUser.role === "owner" || currentUser.username.toLowerCase() === "as" || currentUser.username.toLowerCase() === "ugv0";
+    const isOwner = currentUser.role === "owner" || currentUser.username.toLowerCase() === "as";
     if (dropdownBadge) {
       dropdownBadge.textContent = isOwner ? "Owner" : "Member";
       dropdownBadge.style.background = isOwner ? "rgba(245, 158, 11, 0.2)" : "rgba(59, 130, 246, 0.2)";

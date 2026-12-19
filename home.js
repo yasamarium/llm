@@ -1,5 +1,5 @@
 // home.js - AS Messages Real-Time Cloud Messaging Client (iOS Themed)
-// Connected to yasamarium/msg-db-users, msg-db-messages, msg-db-rooms & msg-media-storage
+// Connected to AS Cloud secure messaging storage
 (function () {
   "use strict";
 
@@ -1477,7 +1477,6 @@
               image: base64,
               filename: `pfp_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`,
               contentType: file.type,
-              target: "msg-media-storage",
             }),
           });
           if (res.ok) {
@@ -1705,7 +1704,6 @@
               image: base64,
               filename: `pfp_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`,
               contentType: file.type,
-              target: "msg-media-storage",
             }),
           });
           if (res.ok) {
@@ -2693,7 +2691,6 @@
           image: base64,
           filename: `msg_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`,
           contentType: file.type,
-          target: "msg-media-storage",
         }),
       });
       if (res.ok) {

@@ -178,6 +178,16 @@ export default async function handler(req, res) {
   }
 
   // Handle List Query
+  if (req.query.list === "pastes" || req.query.action === "pastes") {
+    try {
+      const dbRes = await fetch("https://raw.githubusercontent.com/yasamarium/cloudgame-db-users/main/data/pastes.json?t=" + Date.now(), { cache: "no-cache" });
+      if (dbRes.ok) {
+        const pastes = await dbRes.json();
+        return res.status(200).json(Array.isArray(pastes) ? pastes : []);
+      }
+    } catch (e) {}
+    return res.status(200).json([]);
+  }
   if (req.query.list === "1" || req.query.action === "list") {
     try {
       const dbRes = await fetch("https://raw.githubusercontent.com/yasamarium/cloudgame-db-sessions/main/data/links.json?t=" + Date.now(), { cache: "no-cache" });

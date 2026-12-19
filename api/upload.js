@@ -898,7 +898,9 @@ export default async function handler(req, res) {
     const uploaded = await uploadBufferToRelease(buffer, filename, contentType);
     return res.status(200).json({
       status: "ok",
-      ...uploaded,
+      filename: uploaded.filename,
+      shortUrl: uploaded.shortUrl,
+      proxyUrl: uploaded.proxyUrl,
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Failed to upload media." });
