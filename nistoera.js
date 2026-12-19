@@ -122,9 +122,16 @@ let screechGain = null, soundMuted = false;
 const smokePool = [];
 const activeSmoke = [];
 
-// Minimap static metadata
+// Minimap static metadata & Map switching
 const buildingRects = [];
 const rampRects = [];
+let activeStaticBodies = [];
+let sector01Objects = [];
+let sector01Bodies = [];
+let customMapGroup = null;
+let customMapBodies = [];
+let isCustomMapActive = false;
+let lastMapSpawn = new THREE.Vector3(0, 1.5, 12);
 
 // Helpers
 const $ = (id) => document.getElementById(id);
@@ -260,6 +267,7 @@ function addStaticBox(x, y, z, sx, sy, sz, rotY = 0, rotX = 0, friction = 1.0) {
     RAPIER.ColliderDesc.cuboid(sx / 2, sy / 2, sz / 2).setFriction(friction),
     body
   );
+  activeStaticBodies.push(body);
   return body;
 }
 
@@ -696,15 +704,185 @@ function buildVehiclePhysics() {
 
 function resetCar() {
   if (rapierReady && chassisBody) {
-    const t = chassisBody.translation();
-    chassisBody.setTranslation({ x: Math.max(-WORLD_HALF + 8, Math.min(WORLD_HALF - 12, t.x)), y: 1.5, z: Math.max(-WORLD_HALF + 8, Math.min(WORLD_HALF - 8, t.z)) }, true);
+    if (isCustomMapActive) {
+      chassisBody.setTranslation({ x: lastMapSpawn.x, y: lastMapSpawn.y + 1.5, z: lastMapSpawn.z }, true);
+    } else {
+      const t = chassisBody.translation();
+      chassisBody.setTranslation({ x: Math.max(-WORLD_HALF + 8, Math.min(WORLD_HALF - 12, t.x)), y: 1.5, z: Math.max(-WORLD_HALF + 8, Math.min(WORLD_HALF - 8, t.z)) }, true);
+    }
     chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
     chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
     chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
   } else {
-    fbState.y = 0.45; fbState.speed = 0; fbState.steer = 0;
+    fbState.x = lastMapSpawn.x; fbState.y = lastMapSpawn.y; fbState.z = lastMapSpawn.z;
+    fbState.speed = 0; fbState.steer = 0;
   }
   showToast('Car Reset');
+}
+
+// ---------------------------------------------------------------------------
+// Custom 3D Track / Map Loader (.GLB / .GLTF + Rapier3D WASM TriMesh Colliders)
+// ---------------------------------------------------------------------------
+function clearCustomMap() {
+  if (customMapGroup) {
+    scene.remove(customMapGroup);
+    customMapGroup.traverse((o) => {
+      if (o.isMesh && o.geometry) o.geometry.dispose();
+    });
+    customMapGroup = null;
+  }
+  if (world) {
+    for (const b of customMapBodies) {
+      try { world.removeRigidBody(b); } catch {}
+    }
+  }
+  customMapBodies = [];
+}
+
+function restoreSector01() {
+  clearCustomMap();
+  isCustomMapActive = false;
+  sector01Objects.forEach((o) => { o.visible = true; });
+  dynamicProps.forEach((dp) => { dp.mesh.visible = true; });
+  // Ensure Sector 01 ground collider is active
+  if (world && !sector01Bodies.length) {
+    activeStaticBodies = [];
+    addStaticBox(0, -1, 0, WORLD_HALF * 2 + 20, 2, WORLD_HALF * 2 + 20, 0, 0, 1.25);
+    sector01Bodies = activeStaticBodies.slice();
+  }
+  camera.far = 950;
+  camera.updateProjectionMatrix();
+  lastMapSpawn.set(0, 1.2, 12);
+  if (rapierReady && chassisBody) {
+    chassisBody.setTranslation({ x: 0, y: 1.2, z: 12 }, true);
+    chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+  document.querySelector('.minimap-tag').textContent = 'SECTOR 01 • BAY';
+  $('btnRestoreSector01').style.display = 'none';
+  showToast('Returned to Bay Sector 01');
+}
+
+async function loadCustomMapGlb(url, label = 'Custom Track') {
+  showToast(`Loading map: ${label}...`);
+  const gltf = await new Promise((resolve, reject) => gltfLoader.load(url, resolve, undefined, reject));
+  const mapScene = gltf.scene;
+
+  // Center track horizontally and seat bottom cleanly at y = 0
+  mapScene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(mapScene);
+  const sz = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(sz.x, sz.z, 1);
+  if (maxDim > 8000) {
+    mapScene.scale.setScalar(2500 / maxDim);
+    mapScene.updateMatrixWorld(true);
+    box.setFromObject(mapScene);
+  }
+  const center = box.getCenter(new THREE.Vector3());
+  mapScene.position.set(-center.x, -box.min.y, -center.z);
+  mapScene.updateMatrixWorld(true);
+
+  // Hide Sector 01 visuals & swap to custom map
+  clearCustomMap();
+  sector01Objects.forEach((o) => { o.visible = false; });
+  dynamicProps.forEach((dp) => { dp.mesh.visible = false; });
+  // Remove Sector 01 static box colliders safely while on custom map
+  if (world && sector01Bodies.length) {
+    for (const b of sector01Bodies) {
+      try { world.removeRigidBody(b); } catch {}
+    }
+    sector01Bodies = [];
+  }
+
+  customMapGroup = mapScene;
+  scene.add(customMapGroup);
+
+  // Build Rapier3D WASM TriMesh colliders for drivable geometry
+  let colliderCount = 0;
+  let totalTris = 0;
+  let roadCandidate = null;
+  const skipRegex = /tree|bush|foliage|leaf|leaves|crowd|spectator|flag|banner|sky|cloud|wire|cable|lamp|light_glow|glass/i;
+  const vTmp = new THREE.Vector3();
+
+  mapScene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    obj.receiveShadow = true;
+    const g = obj.geometry;
+    const posAttr = g.attributes?.position;
+    if (!posAttr || posAttr.count < 3) return;
+    const meshName = String(obj.name || obj.parent?.name || '').toLowerCase();
+    if (/road|asphalt|track|tarmac|circuit|surface|pit/i.test(meshName) && !roadCandidate) {
+      roadCandidate = obj;
+    }
+    if (!world || skipRegex.test(meshName)) return;
+
+    const indexAttr = g.index;
+    const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(posAttr.count / 3);
+    if (triCount <= 0 || triCount > 350000) return;
+
+    try {
+      const worldVerts = new Float32Array(posAttr.count * 3);
+      for (let i = 0; i < posAttr.count; i++) {
+        vTmp.fromBufferAttribute(posAttr, i).applyMatrix4(obj.matrixWorld);
+        worldVerts[i * 3] = vTmp.x;
+        worldVerts[i * 3 + 1] = vTmp.y;
+        worldVerts[i * 3 + 2] = vTmp.z;
+      }
+      let indices;
+      if (indexAttr) {
+        indices = new Uint32Array(indexAttr.count);
+        for (let i = 0; i < indexAttr.count; i++) indices[i] = indexAttr.getX(i);
+      } else {
+        indices = new Uint32Array(posAttr.count);
+        for (let i = 0; i < posAttr.count; i++) indices[i] = i;
+      }
+      const rb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      world.createCollider(RAPIER.ColliderDesc.trimesh(worldVerts, indices).setFriction(1.25), rb);
+      customMapBodies.push(rb);
+      colliderCount++;
+      totalTris += triCount;
+    } catch {}
+  });
+
+  // Safety floor far below track
+  if (world) {
+    const safeRb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -18, 0));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(5000, 1, 5000), safeRb);
+    customMapBodies.push(safeRb);
+  }
+
+  // Raycast down to seat car cleanly on road/track surface
+  const spawnOrigin = new THREE.Vector3(0, 600, 0);
+  if (roadCandidate) {
+    const rBox = new THREE.Box3().setFromObject(roadCandidate);
+    const rc = rBox.getCenter(new THREE.Vector3());
+    spawnOrigin.set(rc.x, rBox.max.y + 80, rc.z);
+  }
+  const ray = new THREE.Raycaster(spawnOrigin, new THREE.Vector3(0, -1, 0), 0, 1200);
+  const hits = ray.intersectObject(customMapGroup, true);
+  if (hits.length) {
+    lastMapSpawn.copy(hits[0].point).add(new THREE.Vector3(0, 1.4, 0));
+  } else {
+    lastMapSpawn.set(0, 6, 0);
+  }
+
+  if (rapierReady && chassisBody) {
+    chassisBody.setTranslation({ x: lastMapSpawn.x, y: lastMapSpawn.y, z: lastMapSpawn.z }, true);
+    chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  } else {
+    fbState.x = lastMapSpawn.x; fbState.y = lastMapSpawn.y; fbState.z = lastMapSpawn.z;
+  }
+
+  isCustomMapActive = true;
+  camera.far = 4200;
+  camera.updateProjectionMatrix();
+  if (scene.fog) scene.fog.density = 0.00055;
+  document.querySelector('.minimap-tag').textContent = label.toUpperCase().slice(0, 18);
+  $('btnRestoreSector01').style.display = 'inline-flex';
+  showToast(`${label} ready (${colliderCount} WASM colliders, ${(totalTris / 1000).toFixed(0)}k tris)`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1129,6 +1307,30 @@ function setupUI() {
     e.target.value = '';
   });
 
+  // Custom 3D Track / Map (.GLB) Loader (e.g. Circuit de Spa-Francorchamps 2009)
+  $('btnLoadMapUrl').addEventListener('click', async () => {
+    const u = $('customMapUrl').value.trim();
+    if (!u || !/^https?:\/\//i.test(u)) return showToast('Enter a valid https:// map .glb URL');
+    try {
+      await loadCustomMapGlb(u, 'Custom Track');
+    } catch (e) {
+      showToast('Map load failed (check CORS / .glb format)');
+    }
+  });
+  $('btnPickMapFile').addEventListener('click', () => $('customMapFile').click());
+  $('customMapFile').addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const objUrl = URL.createObjectURL(f);
+    try {
+      await loadCustomMapGlb(objUrl, f.name.replace(/\.(glb|gltf)$/i, ''));
+    } catch (err) {
+      showToast('Could not parse map .glb/.gltf file');
+    }
+    e.target.value = '';
+  });
+  $('btnRestoreSector01').addEventListener('click', restoreSector01);
+
   const openGarage = () => $('garageOverlay').classList.add('open');
   const closeGarage = () => $('garageOverlay').classList.remove('open');
   $('btnOpenGarageStart').addEventListener('click', openGarage);
@@ -1463,7 +1665,11 @@ async function boot() {
 
   setLoadProgress(48, 'Building NistoEra Sector 01...');
   buildSkyAndOcean();
+  const sectorStartIdx = scene.children.length;
+  activeStaticBodies = [];
   buildWorldSector01();
+  sector01Objects = scene.children.slice(sectorStartIdx);
+  sector01Bodies = activeStaticBodies.slice();
   initSmokePool();
   scene.add(carRoot);
   attachCarEffects();

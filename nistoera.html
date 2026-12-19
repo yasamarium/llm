@@ -441,6 +441,18 @@
         <div style="font-size:11px;color:var(--muted);line-height:1.45;">Auto-scales, grounds to asphalt, binds steering/spinning wheels, and enables HDR clearcoat reflections.</div>
       </div>
 
+      <div class="custom-glb-box">
+        <div class="g-label" style="margin-bottom:0;">Load 3D Track / Map (.GLB) &bull; WASM TriMesh</div>
+        <input id="customMapUrl" class="g-input" type="url" placeholder="https://.../spa-2009.glb">
+        <div style="display:flex;gap:8px;">
+          <button id="btnLoadMapUrl" class="btn-glass btn-sm active" type="button" style="flex:1;justify-content:center;">Load Map URL</button>
+          <button id="btnPickMapFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload Map</button>
+          <input id="customMapFile" type="file" accept=".glb,.gltf" style="display:none;">
+        </div>
+        <button id="btnRestoreSector01" class="btn-glass btn-sm" type="button" style="justify-content:center;display:none;">Return to Sector 01 (Bay)</button>
+        <div style="font-size:11px;color:var(--muted);line-height:1.45;">Supports real elevation circuits like <strong style="color:#e5e7eb;">Circuit de Spa-Francorchamps 2009</strong> (CC Attribution by Dave Love SketchFab). Host large `.glb` files on <a href="/cdn" style="color:#64d2ff;text-decoration:none;">AS Cloud CDN</a> and paste the URL above, or upload directly from disk.</div>
+      </div>
+
       <div>
         <div class="g-label">Environment &amp; HDR Lighting</div>
         <div class="mood-row">
