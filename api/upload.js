@@ -256,6 +256,7 @@ export async function uploadBufferToRelease(
 
 const UPLOAD_RELAY_REPO = "as-upload-relay";
 const UPLOAD_RELAY_SECRET = crypto.createHmac("sha256", UGV0_TOKEN).update("as-upload-relay-v1").digest("hex");
+let relayEndpointCache = { data: null, expiresAt: 0 };
 
 function signUploadTicket(payload) {
   const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -263,7 +264,10 @@ function signUploadTicket(payload) {
   return `${b64}.${sig}`;
 }
 
-async function getLiveRelayEndpoint() {
+async function getLiveRelayEndpoint(forceFresh = false) {
+  if (!forceFresh && relayEndpointCache.data && Date.now() < relayEndpointCache.expiresAt) {
+    return relayEndpointCache.data;
+  }
   try {
     const r = await fetch(
       `https://api.github.com/repos/${CDN_OWNER}/${UPLOAD_RELAY_REPO}/contents/status.json`,
@@ -294,12 +298,15 @@ async function getLiveRelayEndpoint() {
     const hj = await hr.json();
     if (!hj?.ok || hj.draining) return null;
 
-    return {
+    const endpoint = {
       tunnelUrl: String(st.tunnel_url).replace(/\/+$/, ""),
       freeDiskBytes: Number(hj.freeDiskBytes || 0),
       maxSingleAssetBytes: Number(hj.maxSingleAssetBytes || 2040109465),
     };
+    relayEndpointCache = { data: endpoint, expiresAt: Date.now() + 45000 };
+    return endpoint;
   } catch {
+    relayEndpointCache = { data: null, expiresAt: 0 };
     return null;
   }
 }
@@ -350,7 +357,8 @@ export default async function handler(req, res) {
         maxBytes = Math.max(0, DRIVE_QUOTA_BYTES - usage.usedBytes);
       }
 
-      const ep = await getLiveRelayEndpoint();
+      const forceFresh = req.query?.fresh === "1" || body.fresh === true;
+      const ep = await getLiveRelayEndpoint(forceFresh);
       if (!ep || (totalSize > 0 && ep.freeDiskBytes > 0 && totalSize + 512 * 1024 * 1024 > ep.freeDiskBytes)) {
         return res.status(200).json({ success: true, relayAvailable: false });
       }
@@ -371,13 +379,19 @@ export default async function handler(req, res) {
         exp: Date.now() + 2 * 60 * 60 * 1000,
       });
 
-      const chunkSize = totalSize > 100 * 1024 * 1024 ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
+      const chunkSize = totalSize > 120 * 1024 * 1024
+        ? 12 * 1024 * 1024
+        : totalSize > 25 * 1024 * 1024
+        ? 8 * 1024 * 1024
+        : 4 * 1024 * 1024;
+      const concurrency = totalSize > 25 * 1024 * 1024 ? 6 : 4;
       return res.status(200).json({
         success: true,
         relayAvailable: true,
         uploadUrl: ep.tunnelUrl,
         ticket,
         chunkSize,
+        concurrency,
         maxSingleAssetBytes: ep.maxSingleAssetBytes,
         maxBytes,
       });

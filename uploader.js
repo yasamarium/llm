@@ -62,9 +62,9 @@
     const ticketHeaders = { 'Content-Type': 'application/json' };
     if (authToken) ticketHeaders.Authorization = 'Bearer ' + authToken;
 
-    let tRes;
-    try {
-      tRes = await fetch('/api/upload?action=upload_ticket', {
+    async function requestTicket(forceFresh = false) {
+      const qs = forceFresh ? '&fresh=1' : '';
+      const r = await fetch('/api/upload?action=upload_ticket' + qs, {
         method: 'POST',
         headers: ticketHeaders,
         body: JSON.stringify({
@@ -75,26 +75,33 @@
           folder,
           isPublic,
           totalSize: file.size,
+          fresh: forceFresh,
         }),
       });
-    } catch {
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401 || r.status === 413) {
+        throw new Error(d.error || ('Upload rejected (HTTP ' + r.status + ')'));
+      }
+      return { ok: r.ok, data: d };
+    }
+
+    let tRes;
+    try {
+      tRes = await requestTicket(false);
+    } catch (err) {
+      if (/rejected|limit|Sign in/i.test(err.message)) throw err;
+      return null;
+    }
+    if (!tRes.ok || !tRes.data.relayAvailable || !tRes.data.uploadUrl || !tRes.data.ticket) {
       return null;
     }
 
-    const tData = await tRes.json().catch(() => ({}));
-    if (tRes.status === 401 || tRes.status === 413) {
-      throw new Error(tData.error || ('Upload rejected (HTTP ' + tRes.status + ')'));
-    }
-    if (!tRes.ok || !tData.relayAvailable || !tData.uploadUrl || !tData.ticket) {
-      return null; // Caller falls back cleanly to direct serverless uploader
-    }
+    let { uploadUrl, ticket } = tRes.data;
+    let tData = tRes.data;
 
-    const { uploadUrl, ticket } = tData;
-
-    // 2. Initialize resumable disk session directly on high-speed upload engine
-    let initRes;
-    try {
-      initRes = await fetch(uploadUrl + '/init', {
+    // 2. Initialize resumable disk session (retry once with fresh ticket if cached endpoint rotated)
+    async function tryInit() {
+      return fetch(uploadUrl + '/init', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + ticket,
@@ -109,9 +116,21 @@
           isPublic,
         }),
       });
-    } catch {
-      return null;
     }
+
+    let initRes = null;
+    try {
+      initRes = await tryInit();
+    } catch {
+      const fresh = await requestTicket(true).catch(() => null);
+      if (fresh && fresh.ok && fresh.data.relayAvailable && fresh.data.uploadUrl) {
+        uploadUrl = fresh.data.uploadUrl;
+        ticket = fresh.data.ticket;
+        tData = fresh.data;
+        initRes = await tryInit().catch(() => null);
+      }
+    }
+    if (!initRes) return null;
 
     if (!initRes.ok) {
       if (initRes.status === 413 || initRes.status === 401) {
@@ -124,6 +143,7 @@
     const initData = await initRes.json();
     const sessionId = initData.sessionId;
     const chunkSize = Number(initData.chunkSize || tData.chunkSize || 4 * 1024 * 1024);
+    const maxWorkers = Math.max(2, Math.min(8, Number(initData.concurrency || tData.concurrency || 4)));
 
     // 3. Upload chunks with 2 parallel XHR workers (smooth byte-level progress & idempotent resume)
     const chunks = [];
@@ -138,27 +158,35 @@
     let completedBytes = 0;
     let nextIdx = 0;
 
-    function emitUploadProgress() {
-      let flying = 0;
-      for (const v of inFlight.values()) flying += v;
-      const loaded = Math.min(totalSize, completedBytes + flying);
-      const elapsedSec = Math.max(0.25, (performance.now() - startedAt) / 1000);
-      const speedBps = loaded / elapsedSec;
-      const speedMbps = speedBps / (1024 * 1024);
-      const remSec = speedBps > 5000 ? Math.ceil((totalSize - loaded) / speedBps) : 0;
-      const pct = Math.min(86, Math.max(1, (loaded / totalSize) * 86));
-      const eta = remSec > 0 ? (remSec >= 60 ? `~${Math.floor(remSec / 60)}m ${remSec % 60}s left` : `~${remSec}s left`) : 'Calculating...';
-      onProgress({
-        phase: 'upload',
-        pct,
-        loaded,
-        total: totalSize,
-        speedMbps,
-        label: `${formatSize(loaded)} / ${formatSize(totalSize)} (${speedMbps.toFixed(1)} MB/s · ${eta})`,
-      });
+    let rafScheduled = false;
+    function emitUploadProgress(force = false) {
+      if (rafScheduled && !force) return;
+      rafScheduled = true;
+      const run = () => {
+        rafScheduled = false;
+        let flying = 0;
+        for (const v of inFlight.values()) flying += v;
+        const loaded = Math.min(totalSize, completedBytes + flying);
+        const elapsedSec = Math.max(0.2, (performance.now() - startedAt) / 1000);
+        const speedBps = loaded / elapsedSec;
+        const speedMbps = speedBps / (1024 * 1024);
+        const remSec = speedBps > 5000 ? Math.ceil((totalSize - loaded) / speedBps) : 0;
+        const pct = Math.min(86, Math.max(1, (loaded / totalSize) * 86));
+        const eta = remSec > 0 ? (remSec >= 60 ? `~${Math.floor(remSec / 60)}m ${remSec % 60}s left` : `~${remSec}s left`) : 'Calculating...';
+        onProgress({
+          phase: 'upload',
+          pct,
+          loaded,
+          total: totalSize,
+          speedMbps,
+          label: `${formatSize(loaded)} / ${formatSize(totalSize)} (${speedMbps.toFixed(1)} MB/s · ${eta})`,
+        });
+      };
+      if (force || typeof requestAnimationFrame !== 'function') run();
+      else requestAnimationFrame(run);
     }
 
-    const concurrency = Math.min(2, chunks.length);
+    const concurrency = Math.min(maxWorkers, chunks.length);
     const workers = Array.from({ length: concurrency }, async () => {
       while (true) {
         const idx = nextIdx++;
@@ -242,9 +270,9 @@
       return compData.result;
     }
 
-    // 5. Poll async commit progress until permanent asset is live
+    // 5. Poll async commit progress until permanent asset is live (fast initial polling)
     for (let poll = 0; poll < 600; poll++) {
-      await sleep(1200);
+      await sleep(poll < 6 ? 400 : 800);
       const stRes = await fetch(`${uploadUrl}/status/${encodeURIComponent(sessionId)}`, {
         headers: { Authorization: 'Bearer ' + ticket },
       });
