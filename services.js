@@ -192,6 +192,13 @@
   // 1. Primary Tab Navigation
   // =========================================================================
   function initTabNavigation() {
+    const PANEL_MAP = {
+      shortener: 'panelShortener',
+      qrstudio: 'panelQRStudio',
+      pastebin: 'panelPastebin',
+      devsuite: 'panelDevSuite',
+      cloudhub: 'panelCloudHub'
+    };
     const tabs = document.querySelectorAll('.service-tab-btn');
     tabs.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -201,7 +208,8 @@
         const tabKey = btn.dataset.tab;
         document.querySelectorAll('.service-panel').forEach(p => p.classList.remove('active'));
 
-        const targetPanel = document.getElementById('panel' + tabKey.charAt(0).toUpperCase() + tabKey.slice(1));
+        const panelId = PANEL_MAP[tabKey] || ('panel' + tabKey.charAt(0).toUpperCase() + tabKey.slice(1));
+        const targetPanel = document.getElementById(panelId);
         if (targetPanel) {
           targetPanel.classList.add('active');
         }
