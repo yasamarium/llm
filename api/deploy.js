@@ -24,7 +24,7 @@ const RESERVED_SLUGS = new Set([
   "api", "chat", "home", "deploy", "shorten", "music", "insta", "youtube",
   "yt", "download", "updates", "services", "webeditor", "game", "telegram",
   "api-services", "s", "i", "site", "sites", "iq", "githost", "cdn", "c", "sparkle",
-  "drive", "d"
+  "drive", "d", "nistoera"
 ]);
 
 // --- Android Sparkle Server-Side Runtime Plane ---

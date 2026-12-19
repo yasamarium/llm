@@ -42,6 +42,7 @@
     { "source": "/githost", "destination": "/githost.html" },
     { "source": "/cdn", "destination": "/cdn.html" },
     { "source": "/drive", "destination": "/drive.html" },
+    { "source": "/nistoera", "destination": "/nistoera.html" },
     { "source": "/d/:id*", "destination": "/api/upload?action=drive_view&id=:id*" },
     { "source": "/sparkle", "destination": "/sparkle.html" },
     { "source": "/c/:file*", "destination": "/api/upload?action=cdn_serve&file=:file*" },

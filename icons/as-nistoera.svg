@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="neBg" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1C1C22"/>
+      <stop offset="55%" stop-color="#0B0B0F"/>
+      <stop offset="100%" stop-color="#050507"/>
+    </linearGradient>
+    <linearGradient id="neRim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="neArc" x1="14" y1="42" x2="50" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3B30"/>
+      <stop offset="55%" stop-color="#FF9F0A"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#neBg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#neRim)" stroke-width="1.5"/>
+  <path d="M14 43c2.5-10 10.5-17 20.5-17 7.6 0 13.4 3.7 16 10.2" stroke="url(#neArc)" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M19 43h26" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="2" stroke-linecap="round"/>
+  <path d="M29 43l9.5-12" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="29" cy="43" r="3" fill="#FF3B30"/>
+</svg>
