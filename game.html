@@ -55,7 +55,16 @@
       <div class="hud-badge mode-badge" id="hudModeBadge">Creative</div>
       <div class="hud-badge mp-badge" id="hudMultiplayerBadge" style="display: none;">Online: Room 1</div>
       <div class="hud-badge time-badge" id="hudTimeBadge">Day</div>
-      <div class="hud-hint">Press [F3] Coordinates &bull; [E] / [I] Inventory &bull; [T] Chat &bull; [Esc] Pause</div>
+      <button type="button" class="hud-badge weather-badge" id="hudWeatherBadge" title="Cycle Weather [K]">Clear</button>
+      <div class="hud-badge fps-badge" id="hudFpsBadge">60 FPS</div>
+      <div class="hud-hint">[Q] Pick Block &bull; [K] Weather &bull; [N] Minimap &bull; [E] Inventory &bull; [Esc] Pause</div>
+    </div>
+
+    <!-- Live Tactical Minimap Radar -->
+    <div id="minimapWrap" class="minimap-wrap">
+      <div class="minimap-cardinal">N</div>
+      <canvas id="minimapCanvas" width="116" height="116"></canvas>
+      <div id="minimapCoords" class="minimap-coords">0, 0, 0</div>
     </div>
 
     <!-- Top-Right Actions -->
@@ -294,6 +303,29 @@
         <button id="btnPauseToggleMode" class="se-btn se-btn-secondary">
           <span>Switch to </span><span id="pauseNextModeText" style="color: #60a5fa; margin-left: 4px;">Survival</span>
         </button>
+
+        <div class="pause-world-panel">
+          <div class="pause-panel-label">Time of Day</div>
+          <div class="pause-chip-row">
+            <button type="button" class="pause-chip" data-time-btn="dawn">Dawn</button>
+            <button type="button" class="pause-chip" data-time-btn="noon">Noon</button>
+            <button type="button" class="pause-chip" data-time-btn="sunset">Sunset</button>
+            <button type="button" class="pause-chip" data-time-btn="night">Night</button>
+          </div>
+          <div class="pause-panel-label" style="margin-top:8px;">Weather</div>
+          <div class="pause-chip-row">
+            <button type="button" class="pause-chip active" data-weather-btn="clear">Clear</button>
+            <button type="button" class="pause-chip" data-weather-btn="rain">Rain</button>
+            <button type="button" class="pause-chip" data-weather-btn="storm">Storm</button>
+          </div>
+          <div class="pause-panel-label" style="margin-top:8px;">Waypoints</div>
+          <div class="pause-chip-row">
+            <button type="button" class="pause-chip" id="btnSetHome">Set Home</button>
+            <button type="button" class="pause-chip" id="btnGoHome">Home</button>
+            <button type="button" class="pause-chip" id="btnGoCity">City Plaza</button>
+          </div>
+        </div>
+
         <button id="btnPauseSettings" class="se-btn se-btn-secondary">Settings</button>
         <button id="btnQuitToMenu" class="se-btn se-btn-sub">Quit to Title</button>
       </div>

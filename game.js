@@ -630,8 +630,8 @@
     touchSensitivity: 0.0035,
     touchControls: 'auto', // 'auto', 'on', 'off'
     mobilePreset: 'balanced', // 'performance' (0.85x), 'balanced' (1.0x), 'sharp' (1.25x)
-    graphicsQuality: isMobileDevice ? 'high' : 'ultra', // 'balanced', 'high', 'ultra'
-    realShadows: true,
+    graphicsQuality: isMobileDevice ? 'balanced' : 'high', // 'balanced' (Max FPS), 'high', 'ultra'
+    realShadows: !isMobileDevice,
     fov: 75,
     soundVolume: 0.7,
     soundMuted: false,
@@ -779,6 +779,43 @@
     BLOCKS.REDSTONE_LAMP, BLOCKS.IGNITER, BLOCKS.AMETHYST, BLOCKS.CRYING_OBSIDIAN
   ]);
   let particles = [];
+  const particlePool = [];
+  const MAX_ACTIVE_PARTICLES = isMobileDevice ? 48 : 110;
+  let weatherMode = 'clear'; // 'clear', 'rain', 'storm'
+  let rainField = null;
+  let rainPositions = null;
+  let lightningFlash = 0;
+  let nextLightningIn = 8 + Math.random() * 14;
+  let minimapVisible = true;
+  let minimapTimer = 0;
+  let debugOverlayTimer = 0;
+  let shadowDirty = true;
+  let lastShadowFocusX = -99999;
+  let lastShadowFocusY = -99999;
+  let lastShadowFocusZ = -99999;
+  let lastShadowDayTime = -1;
+  let lastHudTimeLabel = '';
+  let lastUwActive = false;
+  let lastClearHex = -1;
+  let fpsSmoothAccum = 0;
+  let fpsSmoothFrames = 0;
+  function markShadowDirty() { shadowDirty = true; }
+  function updateChunkShadowFlags(centerCx, centerCz) {
+    const shadowRad = settings.graphicsQuality === 'ultra' ? 2 : 1;
+    const allowShadows = Boolean(settings.realShadows && settings.graphicsQuality !== 'balanced');
+    for (const chunk of chunks.values()) {
+      if (!chunk || !chunk.mesh) continue;
+      const inShadow = allowShadows && Math.abs(chunk.cx - centerCx) <= shadowRad && Math.abs(chunk.cz - centerCz) <= shadowRad;
+      const kids = chunk.mesh.children;
+      for (let i = 0; i < kids.length; i++) {
+        const m = kids[i];
+        if (m && m.userData && m.userData._canCastShadow) {
+          m.castShadow = inShadow;
+        }
+      }
+    }
+    shadowDirty = true;
+  }
   let isPointerLocked = false;
   let lastFrameTime = performance.now();
   let lastSpacePressTime = 0;
@@ -2372,11 +2409,15 @@
       });
     }
 
+    const materialDedupMap = new Map();
     function makeMat(texture, isTransp = false, opacity = 1.0, isWater = false) {
       const texKey = (texture && texture.userData && texture.userData.key) ? texture.userData.key : '';
       if (isWater && texKey === 'water') {
         return createWaterShaderMaterial(texture);
       }
+
+      const dedupKey = `${texKey}|${isTransp ? 1 : 0}|${opacity}|${isWater ? 1 : 0}`;
+      if (materialDedupMap.has(dedupKey)) return materialDedupMap.get(dedupKey);
 
       const isLava = texKey === 'lava';
       const isFoliage = FOLIAGE_KEYS.has(texKey);
@@ -2452,14 +2493,17 @@
       }
 
       pbrMaterialCache.push(mat);
+      materialDedupMap.set(dedupKey, mat);
       return mat;
     }
 
     // Multi-face Material Array: [+X, -X, +Y (Top), -Y (Bottom), +Z, -Z]
     function makeCubeMats(sideTex, topTex, bottomTex) {
       const s = makeMat(sideTex);
-      const t = makeMat(topTex || sideTex);
-      const b = makeMat(bottomTex || topTex || sideTex);
+      const tTex = topTex || sideTex;
+      const bTex = bottomTex || tTex;
+      const t = (tTex === sideTex) ? s : makeMat(tTex);
+      const b = (bTex === sideTex) ? s : (bTex === tTex ? t : makeMat(bTex));
       return [s, s, t, b, s, s];
     }
 
@@ -3512,8 +3556,9 @@
       multiplayerManager.broadcastBlockChange(gx, gy, gz, blockId);
     }
 
-    // Re-mesh current chunk safely
+    // Re-mesh current chunk safely & invalidate shadow map
     meshChunk(chunk);
+    markShadowDirty();
 
     // If on chunk border, re-mesh adjacent chunk
     if (lx === 0) meshChunkAt(cx - 1, cz);
@@ -3555,44 +3600,59 @@
       chunk.mesh = null;
     }
 
-    // Accumulate geometry per block type
-    const blockBatches = {};
+    // Cache 3x3 neighbor chunks once for zero-allocation O(1) Uint8Array block reads
+    const baseCx = chunk.cx;
+    const baseCz = chunk.cz;
+    const neighborBlocks = [
+      chunks.get(`${baseCx - 1},${baseCz - 1}`)?.blocks || null,
+      chunks.get(`${baseCx},${baseCz - 1}`)?.blocks || null,
+      chunks.get(`${baseCx + 1},${baseCz - 1}`)?.blocks || null,
+      chunks.get(`${baseCx - 1},${baseCz}`)?.blocks || null,
+      chunk.blocks,
+      chunks.get(`${baseCx + 1},${baseCz}`)?.blocks || null,
+      chunks.get(`${baseCx - 1},${baseCz + 1}`)?.blocks || null,
+      chunks.get(`${baseCx},${baseCz + 1}`)?.blocks || null,
+      chunks.get(`${baseCx + 1},${baseCz + 1}`)?.blocks || null
+    ];
+    const originX = baseCx * CHUNK_SIZE;
+    const originZ = baseCz * CHUNK_SIZE;
+    const fastBlock = (lx, ly, lz) => {
+      if (ly < 0 || ly >= CHUNK_HEIGHT) return 0;
+      let ox = 1, oz = 1, bx = lx, bz = lz;
+      if (bx < 0) { ox = 0; bx += 16; } else if (bx >= 16) { ox = 2; bx -= 16; }
+      if (bz < 0) { oz = 0; bz += 16; } else if (bz >= 16) { oz = 2; bz -= 16; }
+      const arr = neighborBlocks[oz * 3 + ox];
+      return arr ? arr[(ly << 8) | (bz << 4) | bx] : 0;
+    };
 
-    const originX = chunk.cx * CHUNK_SIZE;
-    const originZ = chunk.cz * CHUNK_SIZE;
+    const blockBatches = {};
+    const selfBlocks = chunk.blocks;
+    const useAO = settings.smoothLighting;
 
     for (let x = 0; x < CHUNK_SIZE; x++) {
       for (let y = 0; y < CHUNK_HEIGHT; y++) {
+        const yOff = y << 8;
         for (let z = 0; z < CHUNK_SIZE; z++) {
-          const block = chunk.getBlock(x, y, z);
-          if (block === BLOCKS.AIR) continue;
+          const block = selfBlocks[yOff | (z << 4) | x];
+          if (block === 0) continue;
 
           const gx = originX + x;
           const gz = originZ + z;
+          const isCurrentTransp = BLOCK_TRANSPARENT[block];
 
-          for (let f = 0; f < FACE_DIRS.length; f++) {
+          for (let f = 0; f < 6; f++) {
             const face = FACE_DIRS[f];
-            const nx = gx + face.dir[0];
-            const ny = y + face.dir[1];
-            const nz = gz + face.dir[2];
-
-            const neighbor = getGlobalBlock(nx, ny, nz);
+            const d = face.dir;
+            const neighbor = fastBlock(x + d[0], y + d[1], z + d[2]);
             const isNeighborTransp = BLOCK_TRANSPARENT[neighbor];
-            const isCurrentTransp = BLOCK_TRANSPARENT[block];
 
-            let shouldRenderFace = false;
-            if (neighbor === BLOCKS.AIR) {
-              shouldRenderFace = true;
-            } else if (isNeighborTransp && !isCurrentTransp) {
-              shouldRenderFace = true;
-            } else if (isCurrentTransp && isNeighborTransp && block !== neighbor) {
-              shouldRenderFace = true;
+            if (!(neighbor === 0 || (isNeighborTransp && !isCurrentTransp) || (isCurrentTransp && isNeighborTransp && block !== neighbor))) {
+              continue;
             }
 
-            if (!shouldRenderFace) continue;
-
-            if (!blockBatches[block]) {
-              blockBatches[block] = {
+            let batch = blockBatches[block];
+            if (!batch) {
+              batch = blockBatches[block] = {
                 positions: [],
                 normals: [],
                 uvs: [],
@@ -3602,74 +3662,65 @@
               };
             }
 
-            const batch = blockBatches[block];
             const vBase = batch.vertCount;
 
-            // Full 6-Face Ambient Occlusion for premium smooth lighting
+            // Fast zero-allocation 6-face AO + anisotropic diagonal quad flip
             let ao0 = 1.0, ao1 = 1.0, ao2 = 1.0, ao3 = 1.0;
-            if (settings.smoothLighting && !isCurrentTransp) {
-              const d = face.dir;
-              // Calculate AO neighbors based on face direction
+            if (useAO && !isCurrentTransp) {
               if (d[1] === 1) {
-                // +Y (Top)
-                const sN = isBlockSolid(getGlobalBlock(gx, y+1, gz-1));
-                const sS = isBlockSolid(getGlobalBlock(gx, y+1, gz+1));
-                const sE = isBlockSolid(getGlobalBlock(gx+1, y+1, gz));
-                const sW = isBlockSolid(getGlobalBlock(gx-1, y+1, gz));
-                ao0 = calculateVertexAO(sW, sS, isBlockSolid(getGlobalBlock(gx-1, y+1, gz+1)));
-                ao1 = calculateVertexAO(sE, sS, isBlockSolid(getGlobalBlock(gx+1, y+1, gz+1)));
-                ao2 = calculateVertexAO(sE, sN, isBlockSolid(getGlobalBlock(gx+1, y+1, gz-1)));
-                ao3 = calculateVertexAO(sW, sN, isBlockSolid(getGlobalBlock(gx-1, y+1, gz-1)));
+                const sN = isBlockSolid(fastBlock(x, y + 1, z - 1));
+                const sS = isBlockSolid(fastBlock(x, y + 1, z + 1));
+                const sE = isBlockSolid(fastBlock(x + 1, y + 1, z));
+                const sW = isBlockSolid(fastBlock(x - 1, y + 1, z));
+                ao0 = calculateVertexAO(sW, sS, isBlockSolid(fastBlock(x - 1, y + 1, z + 1)));
+                ao1 = calculateVertexAO(sE, sS, isBlockSolid(fastBlock(x + 1, y + 1, z + 1)));
+                ao2 = calculateVertexAO(sE, sN, isBlockSolid(fastBlock(x + 1, y + 1, z - 1)));
+                ao3 = calculateVertexAO(sW, sN, isBlockSolid(fastBlock(x - 1, y + 1, z - 1)));
               } else if (d[1] === -1) {
-                // -Y (Bottom)
-                const sN = isBlockSolid(getGlobalBlock(gx, y-1, gz-1));
-                const sS = isBlockSolid(getGlobalBlock(gx, y-1, gz+1));
-                const sE = isBlockSolid(getGlobalBlock(gx+1, y-1, gz));
-                const sW = isBlockSolid(getGlobalBlock(gx-1, y-1, gz));
-                ao0 = calculateVertexAO(sW, sN, isBlockSolid(getGlobalBlock(gx-1, y-1, gz-1)));
-                ao1 = calculateVertexAO(sE, sN, isBlockSolid(getGlobalBlock(gx+1, y-1, gz-1)));
-                ao2 = calculateVertexAO(sE, sS, isBlockSolid(getGlobalBlock(gx+1, y-1, gz+1)));
-                ao3 = calculateVertexAO(sW, sS, isBlockSolid(getGlobalBlock(gx-1, y-1, gz+1)));
+                const sN = isBlockSolid(fastBlock(x, y - 1, z - 1));
+                const sS = isBlockSolid(fastBlock(x, y - 1, z + 1));
+                const sE = isBlockSolid(fastBlock(x + 1, y - 1, z));
+                const sW = isBlockSolid(fastBlock(x - 1, y - 1, z));
+                ao0 = calculateVertexAO(sW, sN, isBlockSolid(fastBlock(x - 1, y - 1, z - 1)));
+                ao1 = calculateVertexAO(sE, sN, isBlockSolid(fastBlock(x + 1, y - 1, z - 1)));
+                ao2 = calculateVertexAO(sE, sS, isBlockSolid(fastBlock(x + 1, y - 1, z + 1)));
+                ao3 = calculateVertexAO(sW, sS, isBlockSolid(fastBlock(x - 1, y - 1, z + 1)));
               } else if (d[0] === 1) {
-                // +X (East)
-                const sUp = isBlockSolid(getGlobalBlock(gx+1, y+1, gz));
-                const sDn = isBlockSolid(getGlobalBlock(gx+1, y-1, gz));
-                const sN = isBlockSolid(getGlobalBlock(gx+1, y, gz-1));
-                const sS = isBlockSolid(getGlobalBlock(gx+1, y, gz+1));
-                ao0 = calculateVertexAO(sDn, sN, isBlockSolid(getGlobalBlock(gx+1, y-1, gz-1)));
-                ao1 = calculateVertexAO(sUp, sN, isBlockSolid(getGlobalBlock(gx+1, y+1, gz-1)));
-                ao2 = calculateVertexAO(sUp, sS, isBlockSolid(getGlobalBlock(gx+1, y+1, gz+1)));
-                ao3 = calculateVertexAO(sDn, sS, isBlockSolid(getGlobalBlock(gx+1, y-1, gz+1)));
+                const sUp = isBlockSolid(fastBlock(x + 1, y + 1, z));
+                const sDn = isBlockSolid(fastBlock(x + 1, y - 1, z));
+                const sN = isBlockSolid(fastBlock(x + 1, y, z - 1));
+                const sS = isBlockSolid(fastBlock(x + 1, y, z + 1));
+                ao0 = calculateVertexAO(sDn, sN, isBlockSolid(fastBlock(x + 1, y - 1, z - 1)));
+                ao1 = calculateVertexAO(sUp, sN, isBlockSolid(fastBlock(x + 1, y + 1, z - 1)));
+                ao2 = calculateVertexAO(sUp, sS, isBlockSolid(fastBlock(x + 1, y + 1, z + 1)));
+                ao3 = calculateVertexAO(sDn, sS, isBlockSolid(fastBlock(x + 1, y - 1, z + 1)));
               } else if (d[0] === -1) {
-                // -X (West)
-                const sUp = isBlockSolid(getGlobalBlock(gx-1, y+1, gz));
-                const sDn = isBlockSolid(getGlobalBlock(gx-1, y-1, gz));
-                const sN = isBlockSolid(getGlobalBlock(gx-1, y, gz-1));
-                const sS = isBlockSolid(getGlobalBlock(gx-1, y, gz+1));
-                ao0 = calculateVertexAO(sDn, sS, isBlockSolid(getGlobalBlock(gx-1, y-1, gz+1)));
-                ao1 = calculateVertexAO(sUp, sS, isBlockSolid(getGlobalBlock(gx-1, y+1, gz+1)));
-                ao2 = calculateVertexAO(sUp, sN, isBlockSolid(getGlobalBlock(gx-1, y+1, gz-1)));
-                ao3 = calculateVertexAO(sDn, sN, isBlockSolid(getGlobalBlock(gx-1, y-1, gz-1)));
+                const sUp = isBlockSolid(fastBlock(x - 1, y + 1, z));
+                const sDn = isBlockSolid(fastBlock(x - 1, y - 1, z));
+                const sN = isBlockSolid(fastBlock(x - 1, y, z - 1));
+                const sS = isBlockSolid(fastBlock(x - 1, y, z + 1));
+                ao0 = calculateVertexAO(sDn, sS, isBlockSolid(fastBlock(x - 1, y - 1, z + 1)));
+                ao1 = calculateVertexAO(sUp, sS, isBlockSolid(fastBlock(x - 1, y + 1, z + 1)));
+                ao2 = calculateVertexAO(sUp, sN, isBlockSolid(fastBlock(x - 1, y + 1, z - 1)));
+                ao3 = calculateVertexAO(sDn, sN, isBlockSolid(fastBlock(x - 1, y - 1, z - 1)));
               } else if (d[2] === 1) {
-                // +Z (South)
-                const sUp = isBlockSolid(getGlobalBlock(gx, y+1, gz+1));
-                const sDn = isBlockSolid(getGlobalBlock(gx, y-1, gz+1));
-                const sE = isBlockSolid(getGlobalBlock(gx+1, y, gz+1));
-                const sW = isBlockSolid(getGlobalBlock(gx-1, y, gz+1));
-                ao0 = calculateVertexAO(sDn, sE, isBlockSolid(getGlobalBlock(gx+1, y-1, gz+1)));
-                ao1 = calculateVertexAO(sUp, sE, isBlockSolid(getGlobalBlock(gx+1, y+1, gz+1)));
-                ao2 = calculateVertexAO(sUp, sW, isBlockSolid(getGlobalBlock(gx-1, y+1, gz+1)));
-                ao3 = calculateVertexAO(sDn, sW, isBlockSolid(getGlobalBlock(gx-1, y-1, gz+1)));
+                const sUp = isBlockSolid(fastBlock(x, y + 1, z + 1));
+                const sDn = isBlockSolid(fastBlock(x, y - 1, z + 1));
+                const sE = isBlockSolid(fastBlock(x + 1, y, z + 1));
+                const sW = isBlockSolid(fastBlock(x - 1, y, z + 1));
+                ao0 = calculateVertexAO(sDn, sE, isBlockSolid(fastBlock(x + 1, y - 1, z + 1)));
+                ao1 = calculateVertexAO(sUp, sE, isBlockSolid(fastBlock(x + 1, y + 1, z + 1)));
+                ao2 = calculateVertexAO(sUp, sW, isBlockSolid(fastBlock(x - 1, y + 1, z + 1)));
+                ao3 = calculateVertexAO(sDn, sW, isBlockSolid(fastBlock(x - 1, y - 1, z + 1)));
               } else if (d[2] === -1) {
-                // -Z (North)
-                const sUp = isBlockSolid(getGlobalBlock(gx, y+1, gz-1));
-                const sDn = isBlockSolid(getGlobalBlock(gx, y-1, gz-1));
-                const sE = isBlockSolid(getGlobalBlock(gx+1, y, gz-1));
-                const sW = isBlockSolid(getGlobalBlock(gx-1, y, gz-1));
-                ao0 = calculateVertexAO(sDn, sW, isBlockSolid(getGlobalBlock(gx-1, y-1, gz-1)));
-                ao1 = calculateVertexAO(sUp, sW, isBlockSolid(getGlobalBlock(gx-1, y+1, gz-1)));
-                ao2 = calculateVertexAO(sUp, sE, isBlockSolid(getGlobalBlock(gx+1, y+1, gz-1)));
-                ao3 = calculateVertexAO(sDn, sE, isBlockSolid(getGlobalBlock(gx+1, y-1, gz-1)));
+                const sUp = isBlockSolid(fastBlock(x, y + 1, z - 1));
+                const sDn = isBlockSolid(fastBlock(x, y - 1, z - 1));
+                const sE = isBlockSolid(fastBlock(x + 1, y, z - 1));
+                const sW = isBlockSolid(fastBlock(x - 1, y, z - 1));
+                ao0 = calculateVertexAO(sDn, sW, isBlockSolid(fastBlock(x - 1, y - 1, z - 1)));
+                ao1 = calculateVertexAO(sUp, sW, isBlockSolid(fastBlock(x - 1, y + 1, z - 1)));
+                ao2 = calculateVertexAO(sUp, sE, isBlockSolid(fastBlock(x + 1, y + 1, z - 1)));
+                ao3 = calculateVertexAO(sDn, sE, isBlockSolid(fastBlock(x + 1, y - 1, z - 1)));
               }
             }
 
@@ -3678,32 +3729,35 @@
               batch.positions.push(gx + quad[v][0], y + quad[v][1], gz + quad[v][2]);
               batch.normals.push(face.norm[0], face.norm[1], face.norm[2]);
             }
-
-            // Standard quad UVs
             batch.uvs.push(0, 0, 0, 1, 1, 1, 1, 0);
 
-            // Directional face shading + organic per-block micro-variation + smooth 4-stage AO
-            const dirShade = face.dir[1] === 1 ? 1.0 : (face.dir[1] === -1 ? 0.78 : (face.dir[0] !== 0 ? 0.90 : 0.95));
+            const dirShade = d[1] === 1 ? 1.0 : (d[1] === -1 ? 0.78 : (d[0] !== 0 ? 0.90 : 0.95));
             const isOrganic = (block === BLOCKS.GRASS || block === BLOCKS.DIRT || block === BLOCKS.STONE ||
                                block === BLOCKS.SAND || block === BLOCKS.SNOW || block === BLOCKS.LEAVES ||
                                block === BLOCKS.SPRUCE_LEAVES || block === BLOCKS.BIRCH_LEAVES || block === BLOCKS.JUNGLE_LEAVES);
             const micro = isOrganic ? (0.97 + (((gx * 73856093 ^ y * 19349663 ^ gz * 83492791) >>> 0) % 100) * 0.0006) : 1.0;
-            const c0 = ao0 * dirShade * micro;
-            const c1 = ao1 * dirShade * micro;
-            const c2 = ao2 * dirShade * micro;
-            const c3 = ao3 * dirShade * micro;
+            const dm = dirShade * micro;
+            const c0 = ao0 * dm, c1 = ao1 * dm, c2 = ao2 * dm, c3 = ao3 * dm;
             batch.colors.push(c0, c0, c0, c1, c1, c1, c2, c2, c2, c3, c3, c3);
 
-            // Bucket indices directly by material index to eliminate thousands of draw calls
-            batch.indicesByMat[face.matIdx].push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
+            // Quad diagonal flip eliminates dark voxel corner triangle streaks
+            if (ao0 + ao2 > ao1 + ao3) {
+              batch.indicesByMat[face.matIdx].push(vBase + 1, vBase + 2, vBase + 3, vBase + 1, vBase + 3, vBase);
+            } else {
+              batch.indicesByMat[face.matIdx].push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
+            }
             batch.vertCount += 4;
           }
         }
       }
     }
 
-    // Assemble chunk mesh group with optimal 1-to-3 draw call batching
     const chunkGroup = new THREE.Group();
+    const pCx = Math.floor(player.x / CHUNK_SIZE);
+    const pCz = Math.floor(player.z / CHUNK_SIZE);
+    const shadowRad = settings.graphicsQuality === 'ultra' ? 2 : 1;
+    const isNearShadow = settings.realShadows && settings.graphicsQuality !== 'balanced' &&
+      Math.abs(baseCx - pCx) <= shadowRad && Math.abs(baseCz - pCz) <= shadowRad;
 
     for (const blockIdStr in blockBatches) {
       const bId = parseInt(blockIdStr);
@@ -3757,7 +3811,8 @@
       }
 
       mesh.frustumCulled = true;
-      mesh.castShadow = isShadowCaster;
+      mesh.userData._canCastShadow = isShadowCaster;
+      mesh.castShadow = isShadowCaster && isNearShadow;
       mesh.receiveShadow = true;
       if (bId === BLOCKS.WATER) {
         mesh.renderOrder = 2;
@@ -3769,6 +3824,7 @@
 
     chunk.mesh = chunkGroup;
     scene.add(chunkGroup);
+    if (isNearShadow) markShadowDirty();
   }
 
   // =========================================================================
@@ -4248,6 +4304,14 @@
       this.isExploded = true;
       scene.remove(this.mesh);
       this.mesh.geometry.dispose();
+      if (Array.isArray(this.mats)) {
+        const seen = new Set();
+        for (let i = 0; i < this.mats.length; i++) {
+          if (this.mats[i] && !seen.has(this.mats[i])) { seen.add(this.mats[i]); this.mats[i].dispose(); }
+        }
+      }
+      if (this.whiteMat) this.whiteMat.dispose();
+      markShadowDirty();
       explodeAt(this.x, this.y, this.z, 5.2);
     }
   }
@@ -4655,19 +4719,28 @@
   }
 
   function createParticleExplosion(x, y, z, blockId, count = 10) {
-    // Dynamically scale particle count on mobile to preserve 60 FPS
-    const finalCount = isMobileDevice ? Math.min(8, Math.ceil(count * 0.4)) : count;
+    // Dynamically scale particle count & pool meshes (fixes shared geometry disposal crash!)
+    const finalCount = isMobileDevice ? Math.min(6, Math.ceil(count * 0.4)) : count;
     const color = getBlockColor(blockId);
     const mat = getParticleMaterial(color);
 
     for (let i = 0; i < finalCount; i++) {
-      const mesh = new THREE.Mesh(particleBoxGeom, mat);
+      if (particles.length >= MAX_ACTIVE_PARTICLES) break;
+      let mesh = particlePool.pop();
+      if (!mesh) {
+        mesh = new THREE.Mesh(particleBoxGeom, mat);
+        mesh.frustumCulled = false;
+      } else {
+        mesh.material = mat;
+        mesh.visible = true;
+      }
       mesh.position.set(
         x + (Math.random() - 0.5) * 0.6,
         y + (Math.random() - 0.5) * 0.6,
         z + (Math.random() - 0.5) * 0.6
       );
-      scene.add(mesh);
+      mesh.scale.set(1, 1, 1);
+      if (!mesh.parent) scene.add(mesh);
 
       particles.push({
         mesh,
@@ -4676,8 +4749,8 @@
           Math.random() * 3.2 + 1.2,
           (Math.random() - 0.5) * 4.2
         ),
-        life: 0.5 + Math.random() * 0.4,
-        maxLife: 0.9
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
       });
     }
   }
@@ -4723,8 +4796,13 @@
       const p = particles[i];
       p.life -= dt;
       if (p.life <= 0) {
-        scene.remove(p.mesh);
-        p.mesh.geometry.dispose();
+        // Pool mesh instead of disposing shared particleBoxGeom!
+        p.mesh.visible = false;
+        if (particlePool.length < MAX_ACTIVE_PARTICLES) {
+          particlePool.push(p.mesh);
+        } else {
+          scene.remove(p.mesh);
+        }
         particles.splice(i, 1);
         continue;
       }
@@ -4732,8 +4810,104 @@
       p.mesh.position.addScaledVector(p.vel, dt);
       p.mesh.rotation.x += 4 * dt;
       p.mesh.rotation.y += 4 * dt;
-      const scale = p.life / p.maxLife;
+      const scale = Math.max(0.05, p.life / p.maxLife);
       p.mesh.scale.set(scale, scale, scale);
+    }
+  }
+
+  // GPU Single-Draw-Call Weather Rain Field
+  function setupWeatherSystem() {
+    const streakCount = isMobileDevice ? 110 : 260;
+    rainPositions = new Float32Array(streakCount * 6);
+    for (let i = 0; i < streakCount; i++) {
+      const rx = (Math.random() - 0.5) * 44;
+      const ry = Math.random() * 28;
+      const rz = (Math.random() - 0.5) * 44;
+      const idx = i * 6;
+      rainPositions[idx] = rx;
+      rainPositions[idx + 1] = ry;
+      rainPositions[idx + 2] = rz;
+      rainPositions[idx + 3] = rx - 0.08;
+      rainPositions[idx + 4] = ry - 1.35;
+      rainPositions[idx + 5] = rz - 0.04;
+    }
+    const rGeom = new THREE.BufferGeometry();
+    rGeom.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+    const rMat = new THREE.LineBasicMaterial({
+      color: 0xb7d9ff,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    });
+    rainField = new THREE.LineSegments(rGeom, rMat);
+    rainField.visible = false;
+    rainField.frustumCulled = false;
+    scene.add(rainField);
+  }
+
+  function playThunderSound() {
+    if (!audioCtx || settings.soundMuted || settings.soundVolume <= 0) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(92, now);
+      osc.frequency.exponentialRampToValueAtTime(26, now + 1.4);
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(240, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(settings.soundVolume * 0.24, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 1.65);
+    } catch (_) {}
+  }
+
+  function setWeatherMode(mode) {
+    weatherMode = (mode === 'rain' || mode === 'storm') ? mode : 'clear';
+    if (rainField) {
+      rainField.visible = (weatherMode !== 'clear');
+      rainField.material.opacity = weatherMode === 'storm' ? 0.62 : 0.40;
+    }
+    const badge = document.getElementById('hudWeatherBadge');
+    if (badge) {
+      badge.textContent = weatherMode === 'storm' ? 'Storm' : (weatherMode === 'rain' ? 'Rain' : 'Clear');
+    }
+    document.querySelectorAll('[data-weather-btn]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.weatherBtn === weatherMode);
+    });
+    markShadowDirty();
+    showToast(`Weather: ${weatherMode === 'storm' ? 'Thunderstorm' : (weatherMode === 'rain' ? 'Rain' : 'Clear Sky')}`);
+  }
+
+  function updateWeather(dt) {
+    if (lightningFlash > 0.005) {
+      lightningFlash = Math.max(0, lightningFlash - dt * 2.8);
+    }
+    if (!rainField || weatherMode === 'clear') return;
+    rainField.position.set(player.x, player.y, player.z);
+    const speed = (weatherMode === 'storm' ? 32 : 24) * dt;
+    const len = rainPositions.length;
+    for (let i = 0; i < len; i += 6) {
+      let y = rainPositions[i + 1] - speed;
+      if (y < -2) y = 26 + Math.random() * 4;
+      rainPositions[i + 1] = y;
+      rainPositions[i + 4] = y - (weatherMode === 'storm' ? 1.85 : 1.3);
+    }
+    rainField.geometry.attributes.position.needsUpdate = true;
+
+    if (weatherMode === 'storm') {
+      nextLightningIn -= dt;
+      if (nextLightningIn <= 0) {
+        lightningFlash = 1.0;
+        nextLightningIn = 7 + Math.random() * 13;
+        playThunderSound();
+      }
     }
   }
 
@@ -4764,10 +4938,19 @@
   function updateAmbientDust(dt) {
     if (!ambientDust) return;
     ambientDust.position.set(player.x, player.y, player.z);
-    ambientDust.rotation.y += dt * 0.025;
+    const isNight = (dayTime > 0.58 && dayTime < 0.94);
+    ambientDust.rotation.y += dt * (isNight ? 0.045 : 0.025);
     ambientDust.rotation.x += dt * 0.012;
-    const isDay = (dayTime > 0.10 && dayTime < 0.45);
-    ambientDust.material.opacity = isDay ? 0.12 : 0.03;
+    if (isNight && weatherMode === 'clear') {
+      // Shift dust motes into warm firefly glow at night
+      ambientDust.material.color.setHex(0xbef264);
+      ambientDust.material.size = 0.095;
+      ambientDust.material.opacity = 0.36 + Math.sin(performance.now() * 0.004) * 0.14;
+    } else {
+      ambientDust.material.color.setHex(0xffdfaa);
+      ambientDust.material.size = 0.05;
+      ambientDust.material.opacity = weatherMode === 'clear' ? 0.12 : 0.04;
+    }
   }
 
   // =========================================================================
@@ -6713,11 +6896,25 @@
 
     const dayFactor = Math.max(0, Math.min(1, (_tmpSunDir.y + 0.18) * 1.45));
     const nightFactor = 1.0 - dayFactor;
-    moonLight.intensity = nightFactor * 0.26;
-    if (renderer) renderer.toneMappingExposure = exposure;
+    const weatherDim = weatherMode === 'storm' ? 0.42 : (weatherMode === 'rain' ? 0.68 : 1.0);
+    if (weatherMode !== 'clear') {
+      _tmpSkyTopColor.multiplyScalar(weatherDim);
+      _tmpSkyHorizonColor.multiplyScalar(weatherDim + 0.08);
+      _tmpFogColor.multiplyScalar(weatherDim + 0.06);
+      sunLight.intensity *= weatherDim;
+      ambientLight.intensity *= (weatherDim + 0.18);
+    }
+    if (lightningFlash > 0.01) {
+      const f = lightningFlash * 0.72;
+      _tmpSkyTopColor.setRGB(Math.min(1, _tmpSkyTopColor.r + f), Math.min(1, _tmpSkyTopColor.g + f), Math.min(1, _tmpSkyTopColor.b + f));
+      _tmpSkyHorizonColor.setRGB(Math.min(1, _tmpSkyHorizonColor.r + f), Math.min(1, _tmpSkyHorizonColor.g + f), Math.min(1, _tmpSkyHorizonColor.b + f));
+      ambientLight.intensity += lightningFlash * 1.2;
+    }
 
-    // Underwater immersion tinting & compressed aquatic fog
-    const uwOverlay = document.getElementById('underwaterOverlay');
+    moonLight.intensity = nightFactor * 0.26;
+    if (renderer) renderer.toneMappingExposure = exposure + lightningFlash * 0.28;
+
+    // Underwater immersion tinting & compressed aquatic fog (DOM updated only on state change)
     if (player.inWater) {
       _tmpFogColor.setRGB(0.04, 0.24, 0.36);
       if (scene.fog) {
@@ -6725,13 +6922,22 @@
         scene.fog.far = 26;
       }
       if (renderer) renderer.toneMappingExposure = 0.92;
-      if (uwOverlay && !uwOverlay.classList.contains('active')) uwOverlay.classList.add('active');
+      if (!lastUwActive) {
+        lastUwActive = true;
+        const uwOverlay = document.getElementById('underwaterOverlay');
+        if (uwOverlay) uwOverlay.classList.add('active');
+      }
     } else {
       if (scene.fog && settings.fogEnabled) {
-        scene.fog.near = Math.max(16, settings.renderDistance * CHUNK_SIZE * 0.62);
-        scene.fog.far = settings.renderDistance * CHUNK_SIZE;
+        const fogMult = weatherMode === 'storm' ? 0.72 : (weatherMode === 'rain' ? 0.84 : 1.0);
+        scene.fog.near = Math.max(14, settings.renderDistance * CHUNK_SIZE * 0.58 * fogMult);
+        scene.fog.far = Math.max(28, settings.renderDistance * CHUNK_SIZE * fogMult);
       }
-      if (uwOverlay && uwOverlay.classList.contains('active')) uwOverlay.classList.remove('active');
+      if (lastUwActive) {
+        lastUwActive = false;
+        const uwOverlay = document.getElementById('underwaterOverlay');
+        if (uwOverlay) uwOverlay.classList.remove('active');
+      }
     }
 
     sharedShaderUniforms.uSkyTop.value.copy(_tmpSkyTopColor);
@@ -6747,17 +6953,33 @@
       scene.fog.color.copy(_tmpFogColor);
     }
 
-    renderer.setClearColor(_tmpSkyHorizonColor);
+    const nextClearHex = _tmpSkyHorizonColor.getHex();
+    if (nextClearHex !== lastClearHex) {
+      lastClearHex = nextClearHex;
+      renderer.setClearColor(_tmpSkyHorizonColor);
+    }
     sunLight.visible = (sunLight.intensity > 0.03);
     moonLight.visible = (moonLight.intensity > 0.03);
 
-    const hudTime = document.getElementById('hudTimeBadge');
-    if (hudTime) {
-      if (dayTime < 0.06 || dayTime >= 0.94) hudTime.textContent = 'Dawn';
-      else if (dayTime < 0.40) hudTime.textContent = 'Day';
-      else if (dayTime < 0.56) hudTime.textContent = 'Sunset';
-      else if (dayTime < 0.65) hudTime.textContent = 'Dusk';
-      else hudTime.textContent = 'Night';
+    const nextTimeLabel = (dayTime < 0.06 || dayTime >= 0.94) ? 'Dawn'
+      : (dayTime < 0.40) ? 'Day'
+      : (dayTime < 0.56) ? 'Sunset'
+      : (dayTime < 0.65) ? 'Dusk'
+      : 'Night';
+    if (nextTimeLabel !== lastHudTimeLabel) {
+      lastHudTimeLabel = nextTimeLabel;
+      const hudTime = document.getElementById('hudTimeBadge');
+      if (hudTime) hudTime.textContent = nextTimeLabel;
+    }
+
+    // Mark shadow map dirty only when sun shifts meaningfully or focus block changes
+    if (focusX !== lastShadowFocusX || focusY !== lastShadowFocusY || focusZ !== lastShadowFocusZ ||
+        Math.abs(dayTime - lastShadowDayTime) > 0.0025) {
+      lastShadowFocusX = focusX;
+      lastShadowFocusY = focusY;
+      lastShadowFocusZ = focusZ;
+      lastShadowDayTime = dayTime;
+      shadowDirty = true;
     }
   }
 
@@ -8706,12 +8928,12 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       const shadowsOn = settings.realShadows && !isBalanced;
       renderer.shadowMap.enabled = shadowsOn;
-      renderer.shadowMap.autoUpdate = shadowsOn;
+      renderer.shadowMap.autoUpdate = false; // Manual dirty-flag shadow rendering slashes GPU shadow cost!
       if (sunLight) {
         sunLight.castShadow = shadowsOn;
         if (shadowsOn && sunLight.shadow) {
           const targetSize = isUltra ? 1536 : 1024;
-          const frustum = isUltra ? 34 : 26;
+          const frustum = isUltra ? 34 : 24;
           sunLight.shadow.camera.left = -frustum;
           sunLight.shadow.camera.right = frustum;
           sunLight.shadow.camera.top = frustum;
@@ -8726,7 +8948,8 @@
           }
         }
       }
-      renderer.shadowMap.needsUpdate = true;
+      updateChunkShadowFlags(Math.floor(player.x / CHUNK_SIZE), Math.floor(player.z / CHUNK_SIZE));
+      renderer.shadowMap.needsUpdate = shadowsOn;
     }
 
     // Toggle bump maps cleanly without rebuilding chunk geometry
@@ -8878,28 +9101,27 @@
     // 3. Setup Celestial 3D Skybox (Sun, Moon, Stars)
     setupCelestialSkybox();
     setupAmbientDust();
+    setupWeatherSystem();
     setupCloudLayer();
     spawnInitialNPCs();
     spawnInitialMobs();
     [...npcs, ...mobs].forEach(ent => {
       if (ent && ent.mesh) {
         ent.mesh.traverse(obj => {
-          if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+          if (obj.isMesh) { obj.castShadow = !isMobileDevice; obj.receiveShadow = true; }
         });
       }
     });
     SquareEraAuth.init();
 
-    // 4. Setup Target Box Outline
-    const wireGeom = new THREE.BoxGeometry(1.003, 1.003, 1.003);
-    const wireMat = new THREE.MeshBasicMaterial({
+    // 4. Setup Razor-Sharp Edge-Only Target Block Outline (no ugly diagonal wireframe X-lines)
+    const wireGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006, 1.006, 1.006));
+    const wireMat = new THREE.LineBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.42,
-      wireframe: true,
-      wireframeLinewidth: 1.5
+      opacity: 0.72
     });
-    wireframeTargetBox = new THREE.Mesh(wireGeom, wireMat);
+    wireframeTargetBox = new THREE.LineSegments(wireGeom, wireMat);
     wireframeTargetBox.visible = false;
     scene.add(wireframeTargetBox);
 
@@ -8940,6 +9162,7 @@
     renderSurvivalMeters();
     renderInventoryGrid();
     setupEventListeners();
+    setupQuickWorldControls();
     multiplayerManager = new MultiplayerManager();
 
     // Orientation event listeners
@@ -8979,12 +9202,22 @@
       const dt = Math.max(0.001, Math.min(rawDt, 0.1));
       lastFrameTime = now;
 
-      // FPS Counter
+      // FPS Counter + Live HUD FPS Pill
       frameCount++;
+      fpsSmoothAccum += dt;
+      fpsSmoothFrames++;
       if (now - fpsTimer >= 1000) {
+        const fpsVal = frameCount;
         const fpsEl = document.getElementById('debugFPS');
-        if (fpsEl) fpsEl.textContent = frameCount;
+        if (fpsEl) fpsEl.textContent = fpsVal;
+        const hudFps = document.getElementById('hudFpsBadge');
+        if (hudFps) {
+          hudFps.textContent = `${fpsVal} FPS`;
+          hudFps.style.color = fpsVal >= 48 ? '#30d158' : (fpsVal >= 28 ? '#ffd60a' : '#ff453a');
+        }
         frameCount = 0;
+        fpsSmoothAccum = 0;
+        fpsSmoothFrames = 0;
         fpsTimer = now;
       }
 
@@ -8996,7 +9229,7 @@
       cameraStepOffset *= Math.pow(0.0001, dt);
       if (Math.abs(cameraStepOffset) < 0.002) cameraStepOffset = 0;
 
-      // 2. Ultra-Smooth First-Person Camera Positioning (Sub-pixel lerping to eliminate mouse jitter)
+      // 2. Ultra-Smooth First-Person Camera Positioning (Sub-pixel lerping)
       const aimSmoothing = Math.min(1.0, dt * 40.0);
       player.yaw += (player.targetYaw - player.yaw) * aimSmoothing;
       player.pitch += (player.targetPitch - player.pitch) * aimSmoothing;
@@ -9004,16 +9237,23 @@
       camera.rotation.y = player.yaw;
       camera.rotation.x = player.pitch;
 
-      // Dynamic Sprint FOV transition
+      // Dynamic Sprint FOV transition (only rebuild projection matrix when FOV actually shifts!)
       const targetFOV = player.isSprinting ? settings.fov + 6 : settings.fov;
-      camera.fov += (targetFOV - camera.fov) * Math.min(dt * 8.0, 1.0);
-      camera.updateProjectionMatrix();
+      const fovDiff = targetFOV - camera.fov;
+      if (Math.abs(fovDiff) > 0.025) {
+        camera.fov += fovDiff * Math.min(dt * 8.0, 1.0);
+        camera.updateProjectionMatrix();
+      } else if (camera.fov !== targetFOV) {
+        camera.fov = targetFOV;
+        camera.updateProjectionMatrix();
+      }
 
       // 3. Update Viewmodel Animation (bobbing & swing)
       updateViewmodelAnimation(dt);
 
-      // 4. Update Day/Night Cycle, Shaders & Celestial bodies
+      // 4. Update Day/Night Cycle, Shaders, Weather & Celestial bodies
       sharedShaderUniforms.uTime.value = now * 0.001;
+      updateWeather(dt);
       updateDayNightCycle(dt);
 
       // Dynamic Player Torch / Luminous Held-Item & Explosion Flash Light
@@ -9074,35 +9314,230 @@
         cameraShake *= Math.pow(0.01, dt);
       }
 
-      // 6. Target Block Raycasting & Outline Box
+      // 6. Target Block Raycasting & Subtle Pulsing Outline Box
       frameTargetBlock = raycastBlock();
       if (frameTargetBlock) {
         wireframeTargetBox.visible = true;
         wireframeTargetBox.position.set(frameTargetBlock.x + 0.5, frameTargetBlock.y + 0.5, frameTargetBlock.z + 0.5);
+        wireframeTargetBox.material.opacity = 0.62 + Math.sin(now * 0.006) * 0.16;
       } else {
         wireframeTargetBox.visible = false;
       }
 
-      // 7. Dynamic Chunk Streaming (Only recalculates when entering a new chunk)
+      // 7. Dynamic Chunk Streaming & Shadow Frustum Distance Flags
       const currentChunkX = Math.floor(player.x / CHUNK_SIZE);
       const currentChunkZ = Math.floor(player.z / CHUNK_SIZE);
       if (currentChunkX !== lastPlayerChunkX || currentChunkZ !== lastPlayerChunkZ) {
         lastPlayerChunkX = currentChunkX;
         lastPlayerChunkZ = currentChunkZ;
         updateLoadedChunks();
+        updateChunkShadowFlags(currentChunkX, currentChunkZ);
       }
 
       // 8. Staggered Chunk Meshing (Guarantees silky 60+ FPS without boundary hiccups)
       processChunkMeshQueue();
 
-      // 8. Update Debug Info
-      updateDebugOverlay();
+      // 9. Throttled Debug Overlay (4 Hz) & Minimap Radar (8 Hz)
+      debugOverlayTimer += dt;
+      if (debugOverlayTimer >= 0.25) {
+        debugOverlayTimer = 0;
+        updateDebugOverlay();
+      }
+      minimapTimer += dt;
+      if (minimapTimer >= 0.125) {
+        minimapTimer = 0;
+        renderMinimap();
+      }
+    }
+
+    // Dirty-flag Shadow Rendering (only re-renders shadows when world/sun/focus shifts)
+    if (renderer.shadowMap.enabled && shadowDirty) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowDirty = false;
     }
 
     // Render 3D Scene
       renderer.render(scene, camera);
     } catch (loopErr) {
       console.error('GameLoop frame error caught:', loopErr);
+    }
+  }
+
+  function pickTargetedBlock() {
+    if (!frameTargetBlock || !frameTargetBlock.block) return;
+    const bId = frameTargetBlock.block;
+    if (bId === BLOCKS.AIR || bId === BLOCKS.WATER) return;
+    const existing = player.hotbar.indexOf(bId);
+    if (existing >= 0) {
+      selectHotbarSlot(existing);
+    } else {
+      player.hotbar[player.activeSlot] = bId;
+      renderHotbarUI();
+    }
+    playSynthesizedSound('place');
+    showToast(`Picked ${BLOCK_NAMES[bId] || 'Block'}`);
+  }
+
+  function getMinimapColor(b) {
+    switch (b) {
+      case BLOCKS.GRASS: return '#3f8f34';
+      case BLOCKS.DIRT: return '#7b583d';
+      case BLOCKS.STONE:
+      case BLOCKS.COBBLESTONE:
+      case BLOCKS.STONE_BRICKS: return '#7a8088';
+      case BLOCKS.SAND: return '#d4c185';
+      case BLOCKS.WATER: return '#2b7bd6';
+      case BLOCKS.LAVA: return '#ea580c';
+      case BLOCKS.SNOW: return '#e9eef4';
+      case BLOCKS.LEAVES:
+      case BLOCKS.SPRUCE_LEAVES:
+      case BLOCKS.BIRCH_LEAVES:
+      case BLOCKS.JUNGLE_LEAVES: return '#2f6d29';
+      case BLOCKS.WOOD:
+      case BLOCKS.PLANKS: return '#8f6940';
+      case BLOCKS.BRICKS: return '#a54332';
+      case BLOCKS.GLOWSTONE: return '#f5c542';
+      default: return '#6b7280';
+    }
+  }
+
+  function renderMinimap() {
+    if (!minimapVisible || isPaused || isDead) return;
+    const canvas = document.getElementById('minimapCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const half = size / 2;
+    const radius = 22; // blocks radius shown
+    const px = Math.floor(player.x);
+    const pz = Math.floor(player.z);
+    const cell = size / (radius * 2);
+
+    ctx.fillStyle = '#09090d';
+    ctx.fillRect(0, 0, size, size);
+
+    for (let dx = -radius; dx < radius; dx += 2) {
+      for (let dz = -radius; dz < radius; dz += 2) {
+        const wx = px + dx;
+        const wz = pz + dz;
+        let topB = BLOCKS.AIR;
+        const h = Math.min(CHUNK_HEIGHT - 1, Math.max(1, getTerrainHeight(wx, wz)));
+        const cx = Math.floor(wx / CHUNK_SIZE);
+        const cz = Math.floor(wz / CHUNK_SIZE);
+        const chunk = chunks.get(`${cx},${cz}`);
+        if (chunk) {
+          const lx = ((wx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+          const lz = ((wz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+          for (let y = Math.min(CHUNK_HEIGHT - 1, h + 12); y >= 1; y--) {
+            const b = chunk.blocks[(y << 8) | (lz << 4) | lx];
+            if (b !== 0) { topB = b; break; }
+          }
+        }
+        ctx.fillStyle = getMinimapColor(topB);
+        ctx.fillRect((dx + radius) * cell, (dz + radius) * cell, cell * 2.05, cell * 2.05);
+      }
+    }
+
+    // NPCs (cyan), Mobs (amber), AI Cores (violet)
+    for (let i = 0; i < npcs.length; i++) {
+      const mx = (npcs[i].x - px + radius) * cell;
+      const mz = (npcs[i].z - pz + radius) * cell;
+      if (mx >= 0 && mx <= size && mz >= 0 && mz <= size) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(mx, mz, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (typeof aiNodeCores !== 'undefined') {
+      for (let i = 0; i < aiNodeCores.length; i++) {
+        const c = aiNodeCores[i];
+        const mx = (c.x - px + radius) * cell;
+        const mz = (c.z - pz + radius) * cell;
+        if (mx >= 0 && mx <= size && mz >= 0 && mz <= size) {
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath(); ctx.arc(mx, mz, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    // Player direction arrow
+    ctx.save();
+    ctx.translate(half, half);
+    ctx.rotate(-player.yaw);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(4.2, 4.5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-4.2, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const coordsEl = document.getElementById('minimapCoords');
+    if (coordsEl) coordsEl.textContent = `${Math.floor(player.x)}, ${Math.floor(player.y)}, ${Math.floor(player.z)}`;
+  }
+
+  function setupQuickWorldControls() {
+    const weatherBadge = document.getElementById('hudWeatherBadge');
+    if (weatherBadge) {
+      weatherBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = weatherMode === 'clear' ? 'rain' : (weatherMode === 'rain' ? 'storm' : 'clear');
+        setWeatherMode(next);
+      });
+    }
+    document.querySelectorAll('[data-weather-btn]').forEach(btn => {
+      btn.addEventListener('click', () => setWeatherMode(btn.dataset.weatherBtn));
+    });
+    document.querySelectorAll('[data-time-btn]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const map = { dawn: 0.01, noon: 0.25, sunset: 0.50, night: 0.75 };
+        const val = map[btn.dataset.timeBtn];
+        if (typeof val === 'number') {
+          dayTime = val;
+          updateDayNightCycle(0);
+          markShadowDirty();
+          showToast(`Time set to ${btn.textContent}`);
+        }
+      });
+    });
+    const btnSetHome = document.getElementById('btnSetHome');
+    const btnGoHome = document.getElementById('btnGoHome');
+    const btnGoCity = document.getElementById('btnGoCity');
+    if (btnSetHome) {
+      btnSetHome.addEventListener('click', () => {
+        try {
+          localStorage.setItem('se_home_waypoint', JSON.stringify({ x: player.x, y: player.y, z: player.z }));
+          playSynthesizedSound('teleport');
+          showToast(`Home saved (${Math.floor(player.x)}, ${Math.floor(player.y)}, ${Math.floor(player.z)})`);
+        } catch (_) {}
+      });
+    }
+    if (btnGoHome) {
+      btnGoHome.addEventListener('click', () => {
+        try {
+          const raw = localStorage.getItem('se_home_waypoint');
+          if (!raw) { showToast('No Home saved yet — click Set Home first'); return; }
+          const wp = JSON.parse(raw);
+          player.x = Number(wp.x); player.y = Number(wp.y) + 0.5; player.z = Number(wp.z);
+          player.vx = 0; player.vy = 0; player.vz = 0;
+          updateLoadedChunks();
+          playSynthesizedSound('teleport');
+          showToast('Teleported to Home');
+          if (typeof resumeGame === 'function') resumeGame();
+        } catch (_) {}
+      });
+    }
+    if (btnGoCity) {
+      btnGoCity.addEventListener('click', () => {
+        const sy = Math.max(25, getTerrainHeight(8, 8)) + 2;
+        player.x = 8.5; player.y = sy; player.z = 8.5;
+        player.vx = 0; player.vy = 0; player.vz = 0;
+        updateLoadedChunks();
+        playSynthesizedSound('teleport');
+        showToast('Teleported to City Plaza');
+        if (typeof resumeGame === 'function') resumeGame();
+      });
     }
   }
 
@@ -9219,6 +9654,25 @@
         }
       }
 
+      // Block Eye-Dropper [Q]
+      if (e.code === 'KeyQ' && !isPaused && !isInventoryOpen && !isAiChatOpen) {
+        pickTargetedBlock();
+      }
+
+      // Weather Cycle Shortcut [K]
+      if (e.code === 'KeyK' && !isPaused && !isInventoryOpen && !isAiChatOpen) {
+        const next = weatherMode === 'clear' ? 'rain' : (weatherMode === 'rain' ? 'storm' : 'clear');
+        setWeatherMode(next);
+      }
+
+      // Minimap Toggle Shortcut [N]
+      if (e.code === 'KeyN' && !isPaused && !isInventoryOpen && !isAiChatOpen) {
+        minimapVisible = !minimapVisible;
+        const mm = document.getElementById('minimapWrap');
+        if (mm) mm.style.display = minimapVisible ? 'flex' : 'none';
+        showToast(minimapVisible ? 'Minimap Shown' : 'Minimap Hidden');
+      }
+
       // Debug Overlay Toggle [F3]
       if (e.code === 'F3') {
         e.preventDefault();
@@ -9327,6 +9781,10 @@
           // Left Click: Mine / Break Block
           breakTargetedBlock();
         }
+      } else if (e.button === 1) {
+        // Middle Click: Pick / Eye-Dropper Targeted Block
+        e.preventDefault();
+        pickTargetedBlock();
       } else if (e.button === 2) {
         // Right Click: Place Block
         e.preventDefault();
