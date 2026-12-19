@@ -476,6 +476,7 @@
     }
   </style>
   <script src="/gate.js"></script>
+  <script src="/uploader.js"></script>
   <link rel="stylesheet" href="/minimal-black.css">
 </head>
 <body>
@@ -1476,6 +1477,34 @@
           state.usedBytes = Number(data.usedBytes || state.usedBytes + file.size);
           state.files.unshift(data.file);
           return;
+        }
+
+        // Large files (> 2 MB): Use high-speed zero-Vercel-hop resumable upload engine
+        if (typeof window.asRelayUpload === 'function') {
+          statusEl.textContent = 'Connecting...';
+          fillEl.style.width = '2%';
+          const { token } = getStoredAuth();
+          const relayRes = await window.asRelayUpload({
+            target: 'drive',
+            file,
+            filename: file.name,
+            contentType: file.type || 'application/octet-stream',
+            folder,
+            isPublic,
+            authToken: token,
+            onProgress: (p) => {
+              fillEl.style.width = `${Math.min(100, Math.max(1, p.pct))}%`;
+              statusEl.textContent = p.label;
+            },
+          });
+          if (relayRes && relayRes.file) {
+            fillEl.style.width = '100%';
+            fillEl.style.background = '#30d158';
+            statusEl.textContent = 'Done';
+            state.usedBytes = Number(relayRes.usedBytes || state.usedBytes + file.size);
+            state.files.unshift(relayRes.file);
+            return;
+          }
         }
 
         const totalChunks = Math.ceil(file.size / CHUNK_SIZE);

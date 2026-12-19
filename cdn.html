@@ -293,6 +293,7 @@
     }
   </style>
   <script src="/gate.js"></script>
+  <script src="/uploader.js"></script>
   <link rel="stylesheet" href="/minimal-black.css">
 </head>
 <body>
@@ -441,9 +442,9 @@
     <div class="hero">
       <div>
         <h1>AS Cloud CDN</h1>
-        <p>Upload any file, media, bundle, or script directly to our dedicated global edge network and generate permanent, CORS-ready HTTPS CDN links up to 2 GB per file.</p>
+        <p>Upload any file, media, bundle, or script directly to our dedicated global edge network and generate permanent, CORS-ready HTTPS CDN links up to 10 GB per file.</p>
       </div>
-      <span class="badge green">Parallel Chunked Streaming &bull; Up to 2 GB</span>
+      <span class="badge green">Resumable Direct Streaming &bull; Up to 10 GB</span>
     </div>
 
     <!-- Upload Card -->
@@ -475,7 +476,7 @@
         <div id="dropzone" class="dropzone">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <div class="dropzone-title" id="dropzoneTitle">Drop files here or tap to browse</div>
-          <div class="dropzone-sub">Any format supported: JS, CSS, JSON, PNG/JPG/WEBP/SVG, MP4/WEBM, MP3/WAV, PDF, ZIP, WASM, Fonts — parallel chunked streaming up to 2 GB per file.</div>
+          <div class="dropzone-sub">Any format supported: JS, CSS, JSON, PNG/JPG/WEBP/SVG, MP4/WEBM, MP3/WAV, PDF, ZIP, WASM, Fonts — resumable direct streaming up to 10 GB per file.</div>
           <input id="fileInput" type="file" multiple style="display:none;">
         </div>
 
@@ -582,10 +583,10 @@
       'use strict';
 
       const HISTORY_KEY = 'ascloud_cdn_history_v2';
-      const CHUNK_SIZE = 2621440; // 2.5 MB raw binary per segment (fast & resilient on all uplinks)
-      const SINGLE_LIMIT = 2621440;
-      const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024; // 2 GB via parallel chunked streaming
-      const CONCURRENCY = 3;
+      const CHUNK_SIZE = 2097152; // 2 MB fallback segment size
+      const SINGLE_LIMIT = 2097152;
+      const MAX_FILE_SIZE = 10 * 1024 * 1024 * 1024; // 10 GB via resumable direct streaming
+      const CONCURRENCY = 2;
 
       let selectedMode = 'file';
       let pickedFiles = [];
@@ -736,7 +737,26 @@
           return data;
         }
 
-        // Large file (> 3.8 MB): Parallel 3.8 MB Raw Binary Chunked Streaming (with auto-retry)
+        // Large file (> 2 MB): Try high-speed zero-Vercel-hop resumable upload engine first
+        if (typeof window.asRelayUpload === 'function') {
+          setProgress(true, `Preparing resumable stream for ${file.name}...`, 1);
+          const relayRes = await window.asRelayUpload({
+            target: 'cdn',
+            file,
+            filename: file.name,
+            customName,
+            contentType: file.type || 'application/octet-stream',
+            onProgress: (p) => {
+              setProgress(true, `${file.name} · ${p.label}`, p.pct);
+            },
+          });
+          if (relayRes && relayRes.cdnUrl) {
+            setProgress(true, `Completed ${file.name}`, 100);
+            return relayRes;
+          }
+        }
+
+        // Fallback if relay is briefly restarting: Parallel chunked serverless streaming
         const totalParts = Math.ceil(file.size / CHUNK_SIZE);
         const uploadId = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         const uploadedParts = new Array(totalParts);

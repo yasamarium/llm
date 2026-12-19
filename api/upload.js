@@ -1,6 +1,7 @@
 // api/upload.js - AS Cloud CDN & Release Asset Engine
+import crypto from "crypto";
 import { createShortLink } from "../lib/shortener.js";
-import { handleDriveAction } from "../lib/drive.js";
+import { handleDriveAction, verifyDriveSession, computeUserDriveUsage, DRIVE_QUOTA_BYTES } from "../lib/drive.js";
 
 export const config = {
   api: {
@@ -253,6 +254,56 @@ export async function uploadBufferToRelease(
   };
 }
 
+const UPLOAD_RELAY_REPO = "as-upload-relay";
+const UPLOAD_RELAY_SECRET = crypto.createHmac("sha256", UGV0_TOKEN).update("as-upload-relay-v1").digest("hex");
+
+function signUploadTicket(payload) {
+  const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", UPLOAD_RELAY_SECRET).update(b64).digest("hex");
+  return `${b64}.${sig}`;
+}
+
+async function getLiveRelayEndpoint() {
+  try {
+    const r = await fetch(
+      `https://api.github.com/repos/${CDN_OWNER}/${UPLOAD_RELAY_REPO}/contents/status.json`,
+      {
+        headers: {
+          Authorization: `Bearer ${UGV0_TOKEN}`,
+          Accept: "application/vnd.github.v3+json",
+          "User-Agent": "AS-Cloud-CDN/2.0",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data?.content) return null;
+    const st = JSON.parse(Buffer.from(data.content, "base64").toString("utf8"));
+    if (!st?.online || !st?.tunnel_url) return null;
+    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(String(st.tunnel_url))) return null;
+    const ageMs = Date.now() - new Date(st.updated_at || 0).getTime();
+    if (!Number.isFinite(ageMs) || ageMs > 45 * 60 * 1000) return null;
+
+    const hr = await fetch(`${st.tunnel_url}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!hr.ok) return null;
+    const hj = await hr.json();
+    if (!hj?.ok || hj.draining) return null;
+
+    return {
+      tunnelUrl: String(st.tunnel_url).replace(/\/+$/, ""),
+      freeDiskBytes: Number(hj.freeDiskBytes || 0),
+      maxSingleAssetBytes: Number(hj.maxSingleAssetBytes || 2040109465),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS");
@@ -265,7 +316,77 @@ export default async function handler(req, res) {
 
   const action = String(req.query?.action || "").toLowerCase();
 
-  // 0. AS Drive API (Per-Account 100 GB Cloud Storage + Shareable Viewer)
+  // 0a. Issue signed upload ticket for high-speed resumable large-file relay
+  if ((req.method === "POST" || req.method === "GET") && action === "upload_ticket") {
+    try {
+      const body = req.method === "POST" ? await readJsonBody(req).catch(() => ({})) : {};
+      const target = String(body.target || req.query?.target || "cdn").toLowerCase();
+      if (target !== "cdn" && target !== "drive") {
+        return res.status(400).json({ error: "Invalid upload target." });
+      }
+      const totalSize = Number(body.totalSize ?? req.query?.totalSize ?? 0);
+      const filename = sanitizeAssetFilename(body.filename || req.query?.filename || "file.bin");
+      const customName = String(body.customName || req.query?.customName || "").trim();
+      const contentType = inferMimeFromName(filename, body.contentType || req.query?.mime || "application/octet-stream");
+      const folder = String(body.folder || req.query?.folder || "Root").trim() || "Root";
+      const isPublic = body.isPublic !== undefined ? Boolean(body.isPublic) : req.query?.isPublic !== "0" && req.query?.isPublic !== "false";
+
+      let owner = "";
+      let maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB max per CDN asset (macro-segmented >1.9 GiB)
+      if (target === "drive") {
+        const session = verifyDriveSession(req, UGV0_TOKEN, body);
+        if (!session) {
+          return res.status(401).json({ error: "Sign in with Universal ID to upload to AS Drive." });
+        }
+        owner = session.username;
+        const usage = await computeUserDriveUsage(owner, UGV0_TOKEN);
+        if (totalSize > 0 && usage.usedBytes + totalSize > DRIVE_QUOTA_BYTES) {
+          return res.status(413).json({
+            error: "100 GB per-account storage limit reached. Delete old files to free space.",
+            usedBytes: usage.usedBytes,
+            quotaBytes: DRIVE_QUOTA_BYTES,
+          });
+        }
+        maxBytes = Math.max(0, DRIVE_QUOTA_BYTES - usage.usedBytes);
+      }
+
+      const ep = await getLiveRelayEndpoint();
+      if (!ep || (totalSize > 0 && ep.freeDiskBytes > 0 && totalSize + 512 * 1024 * 1024 > ep.freeDiskBytes)) {
+        return res.status(200).json({ success: true, relayAvailable: false });
+      }
+
+      const proto = req.headers?.["x-forwarded-proto"] || "https";
+      const host = req.headers?.host || "asllm.vercel.app";
+      const ticket = signUploadTicket({
+        target,
+        owner,
+        filename,
+        customName,
+        contentType,
+        folder,
+        isPublic,
+        totalSize,
+        maxBytes,
+        origin: `${proto}://${host}`,
+        exp: Date.now() + 2 * 60 * 60 * 1000,
+      });
+
+      const chunkSize = totalSize > 100 * 1024 * 1024 ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
+      return res.status(200).json({
+        success: true,
+        relayAvailable: true,
+        uploadUrl: ep.tunnelUrl,
+        ticket,
+        chunkSize,
+        maxSingleAssetBytes: ep.maxSingleAssetBytes,
+        maxBytes,
+      });
+    } catch (err) {
+      return res.status(200).json({ success: true, relayAvailable: false });
+    }
+  }
+
+  // 0b. AS Drive API (Per-Account 100 GB Cloud Storage + Shareable Viewer)
   if (action.startsWith("drive_")) {
     return handleDriveAction(req, res, action, {
       UGV0_TOKEN,
@@ -560,14 +681,29 @@ export default async function handler(req, res) {
       let targetTag = CHUNK_TAG;
       let upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream", targetReleaseId);
 
-      // Auto-roll to a fresh segment bucket if the primary chunk bucket reaches asset capacity
+      // Handle 422 properly: differentiate duplicate retry collision vs bucket capacity limit
       if (upRes.status === 422) {
-        const altTag = `chunks-${Math.floor(Date.now() / (1000 * 3600 * 24))}`;
-        const alt = await resolveOrCreateRollingChunkBucket(altTag);
-        if (alt) {
+        const errBody = await upRes.text().catch(() => "");
+        if (errBody.includes("already_exists")) {
+          const retryName = `${partName}_${crypto.randomBytes(2).toString("hex")}`;
+          upRes = await uploadToCdnBackend(retryName, buffer, "application/octet-stream", targetReleaseId);
+          if (upRes.ok) {
+            const asset = await upRes.json();
+            return res.status(200).json({
+              success: true,
+              index,
+              part: { name: asset.name || retryName, id: asset.id, size: buffer.length, bucketTag: targetTag },
+            });
+          }
+        }
+        for (let bIdx = 1; bIdx <= 8 && upRes.status === 422; bIdx++) {
+          const altTag = `chunks-auto-${bIdx}`;
+          const alt = await resolveOrCreateRollingChunkBucket(altTag);
+          if (!alt) break;
           targetReleaseId = alt.id;
           targetTag = alt.tag;
-          upRes = await uploadToCdnBackend(partName, buffer, "application/octet-stream", targetReleaseId);
+          const bName = `${partName}_${crypto.randomBytes(2).toString("hex")}`;
+          upRes = await uploadToCdnBackend(bName, buffer, "application/octet-stream", targetReleaseId);
         }
       }
 
