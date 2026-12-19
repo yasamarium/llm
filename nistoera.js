@@ -517,7 +517,7 @@ function buildWorldSector01() {
 
   // Instanced Trees (Palm-like tall boulevard trees — 2 draw calls total!)
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f6a31, roughness: 0.72 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x265c2b, roughness: 0.78 });
   const treeCoords = [];
   for (let z = -140; z <= 140; z += 22) {
     if (Math.abs(z) < 18) continue;
@@ -535,24 +535,30 @@ function buildWorldSector01() {
   for (let i = 0; i < 18; i++) {
     treeCoords.push([95 + Math.random() * 44, 78 + Math.random() * 54]);
   }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.34, 6.2, 7), trunkMat, treeCoords.length);
-  const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(2.3, 0), leafMat, treeCoords.length);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.30, 6.0, 8), trunkMat, treeCoords.length);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2, 1), leafMat, treeCoords.length);
+  const crownsTop = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.45, 1), leafMat, treeCoords.length);
   trunks.castShadow = true; crowns.castShadow = true;
   const dummy = new THREE.Object3D();
   treeCoords.forEach(([tx, tz], idx) => {
     const s = 0.85 + Math.random() * 0.45;
-    dummy.position.set(tx, 3.1 * s, tz);
+    dummy.position.set(tx, 3.0 * s, tz);
     dummy.scale.set(1, s, 1);
     dummy.rotation.set(0, Math.random() * Math.PI, 0);
     dummy.updateMatrix();
     trunks.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(tx, 6.6 * s, tz);
-    dummy.scale.set(1.15 * s, 0.8 * s, 1.15 * s);
+    dummy.position.set(tx, 6.3 * s, tz);
+    dummy.scale.set(1.12 * s, 0.82 * s, 1.12 * s);
     dummy.updateMatrix();
     crowns.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(tx + 0.35, 7.6 * s, tz - 0.25);
+    dummy.scale.set(0.9 * s, 0.72 * s, 0.9 * s);
+    dummy.updateMatrix();
+    crownsTop.setMatrixAt(idx, dummy.matrix);
   });
-  scene.add(trunks, crowns);
+  scene.add(trunks, crowns, crownsTop);
 
   // Street Lamps lining main boulevard
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.4, metalness: 0.8 });
@@ -715,12 +721,14 @@ function attachCarEffects() {
   headlightSpotL.target = tgtL; headlightSpotR.target = tgtR;
   carRoot.add(headlightSpotL, headlightSpotR, tgtL, tgtR);
 
-  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 });
-  const glowGeom = new THREE.SphereGeometry(0.16, 10, 10);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.0 });
+  const glowGeom = new THREE.SphereGeometry(0.06, 8, 8);
   headlightGlowMeshL = new THREE.Mesh(glowGeom, glowMat);
   headlightGlowMeshR = new THREE.Mesh(glowGeom, glowMat);
-  headlightGlowMeshL.position.set(-0.72, 0.68, -2.02);
-  headlightGlowMeshR.position.set( 0.72, 0.68, -2.02);
+  headlightGlowMeshL.position.set(-0.68, 0.24, -1.78);
+  headlightGlowMeshR.position.set( 0.68, 0.24, -1.78);
+  headlightGlowMeshL.visible = false;
+  headlightGlowMeshR.visible = false;
   carRoot.add(headlightGlowMeshL, headlightGlowMeshR);
 
   // Twin Nitro Exhaust Cones
@@ -736,10 +744,16 @@ function attachCarEffects() {
 
 function setHeadlights(on) {
   headlightsOn = Boolean(on);
-  const intensity = headlightsOn ? 38 : 0;
+  const intensity = headlightsOn ? 65 : 0;
   if (headlightSpotL) headlightSpotL.intensity = intensity;
   if (headlightSpotR) headlightSpotR.intensity = intensity;
-  if (headlightGlowMeshL) headlightGlowMeshL.material.opacity = headlightsOn ? 0.92 : 0.0;
+  if (currentCarModel) {
+    const fl = currentCarModel.getObjectByName('lights');
+    if (fl && fl.material && 'emissive' in fl.material) {
+      fl.material.emissive.setHex(headlightsOn ? 0xddeeff : 0x000000);
+      fl.material.emissiveIntensity = headlightsOn ? 2.4 : 0;
+    }
+  }
   $('btnHudLights')?.classList.toggle('active', headlightsOn);
 }
 
@@ -827,11 +841,11 @@ async function loadCarModel(carDef, customLabel = null) {
     if (carDef.aoUrl) {
       const aoTex = new THREE.TextureLoader().load(carDef.aoUrl);
       const aoMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
-        new THREE.MeshBasicMaterial({ map: aoTex, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false })
+        new THREE.PlaneGeometry(0.62 * 4, 1.24 * 4),
+        new THREE.MeshBasicMaterial({ map: aoTex, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, opacity: 0.72, depthWrite: false })
       );
       aoMesh.rotation.x = -Math.PI / 2;
-      aoMesh.position.y = 0.03;
+      aoMesh.position.y = 0.025;
       model.add(aoMesh);
     }
     model.position.y = -0.34;
@@ -1224,7 +1238,9 @@ function animate(now) {
   let carYaw = 0;
 
   if (rapierReady && world && chassisBody && vehicleController) {
-    const speedMs = vehicleController.currentVehicleSpeed();
+    // Negate because Rapier forward axis +Z opposes Ferrari -Z nose direction
+    const rawSpeedMs = vehicleController.currentVehicleSpeed();
+    const speedMs = -rawSpeedMs;
     const speedKmh = Math.abs(speedMs) * 3.6;
     currentSpeedKmh = speedKmh;
 
@@ -1238,8 +1254,8 @@ function animate(now) {
     const boostMult = wantsNitro ? 1.85 : 1.0;
 
     let engineForce = 0;
-    if (gas && speedKmh < (wantsNitro ? maxSpd + 65 : maxSpd)) engineForce = baseForce * boostMult;
-    else if (brake && speedMs < 2.0) engineForce = -baseForce * 0.55;
+    if (gas && speedKmh < (wantsNitro ? maxSpd + 65 : maxSpd)) engineForce = -baseForce * boostMult;
+    else if (brake && speedMs < 2.0) engineForce = baseForce * 0.55;
 
     const brakeForce = (brake && speedMs > 2.0) ? 420 : (handbrake ? 520 : 0);
     // AWD power distribution (biased rear)
