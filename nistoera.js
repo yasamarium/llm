@@ -1539,11 +1539,12 @@ function buildVehiclePhysics() {
     .setCanSleep(false);
   chassisBody = world.createRigidBody(bodyDesc);
 
-  const colDesc = RAPIER.ColliderDesc.cuboid(0.95, 0.46, 2.15)
-    .setTranslation(0, 0.34, 0)
+  // Lower center-of-mass slashes pitch-up wheelie torque so car stays glued to asphalt on GAS!
+  const colDesc = RAPIER.ColliderDesc.cuboid(0.95, 0.42, 2.15)
+    .setTranslation(0, 0.14, 0)
     .setMass(1420)
     .setFriction(0.22)
-    .setRestitution(0.06);
+    .setRestitution(0.04);
   world.createCollider(colDesc, chassisBody);
 
   vehicleController = world.createVehicleController(chassisBody);
@@ -1551,24 +1552,24 @@ function buildVehiclePhysics() {
   vehicleController.setIndexForwardAxis = 2; // Verified Rapier 0.14 setter
 
   const wheelPts = [
-    { x: -0.88, y: 0.04, z: -1.36 }, // FL
-    { x:  0.88, y: 0.04, z: -1.36 }, // FR
-    { x: -0.88, y: 0.04, z:  1.32 }, // RL
-    { x:  0.88, y: 0.04, z:  1.32 }, // RR
+    { x: -0.88, y: 0.10, z: -1.36 }, // FL
+    { x:  0.88, y: 0.10, z: -1.36 }, // FR
+    { x: -0.88, y: 0.10, z:  1.32 }, // RL
+    { x:  0.88, y: 0.10, z:  1.32 }, // RR
   ];
   const dirCs = { x: 0, y: -1, z: 0 };
   const axleCs = { x: -1, y: 0, z: 0 };
 
   wheelPts.forEach((pt, idx) => {
     vehicleController.addWheel(pt, dirCs, axleCs, 0.42, 0.36);
-    vehicleController.setWheelSuspensionStiffness(idx, 46);
-    vehicleController.setWheelSuspensionCompression(idx, 5.8);
-    vehicleController.setWheelSuspensionRelaxation(idx, 6.8);
-    vehicleController.setWheelMaxSuspensionTravel(idx, 0.34);
-    vehicleController.setWheelMaxSuspensionForce(idx, 38000);
-    // Higher front lateral grip eliminates understeer when accelerating + turning together
-    vehicleController.setWheelFrictionSlip(idx, idx < 2 ? 3.2 : 2.65);
-    vehicleController.setWheelSideFrictionStiffness(idx, idx < 2 ? 1.85 : 1.5);
+    vehicleController.setWheelSuspensionStiffness(idx, 52);
+    vehicleController.setWheelSuspensionCompression(idx, 6.5);
+    vehicleController.setWheelSuspensionRelaxation(idx, 7.5);
+    vehicleController.setWheelMaxSuspensionTravel(idx, 0.30);
+    vehicleController.setWheelMaxSuspensionForce(idx, 32000);
+    // Higher front lateral grip keeps steering crisp while accelerating
+    vehicleController.setWheelFrictionSlip(idx, idx < 2 ? 3.25 : 2.75);
+    vehicleController.setWheelSideFrictionStiffness(idx, idx < 2 ? 1.9 : 1.55);
   });
 }
 
@@ -2274,15 +2275,22 @@ function animate(now) {
     physicsAccum += dt;
     let steps = 0;
     const maxSpd = currentCarDef.topSpeed || 310;
-    const baseForce = (currentCarDef.accel || 76) * 280;
-    const boostMult = wantsNitro ? 1.85 : 1.0;
+    const baseForce = (currentCarDef.accel || 76) * 235;
+    const boostMult = wantsNitro ? 1.8 : 1.0;
 
     while (physicsAccum >= FIXED_DT && steps < 3) {
       const rawSpeedMs = vehicleController.currentVehicleSpeed();
       const speedMs = -rawSpeedMs;
       const speedKmh = Math.abs(speedMs) * 3.6;
 
-      // Smooth speed-sensitive steering angle (keeps crisp turn-in even at 250 km/h!)
+      // Check real wheel contact in Rapier3D (zero upward boost when airborne!)
+      let wheelsOnGround = 0;
+      for (let wi = 0; wi < 4; wi++) {
+        if (vehicleController.wheelIsInContact(wi)) wheelsOnGround++;
+      }
+      const isGrounded = wheelsOnGround > 0;
+
+      // Smooth speed-sensitive steering angle (sharp turn-in even at 250 km/h!)
       const maxSteer = Math.max(0.24, 0.58 - speedKmh * 0.0012);
       const steerAngle = steerInput * maxSteer;
       vehicleController.setWheelSteering(0, steerAngle);
@@ -2293,30 +2301,40 @@ function animate(now) {
       else if (brake && speedMs < 2.2) engineForce = baseForce * 0.65;
 
       const brakeForce = (brake && speedMs > 2.2) ? 460 : (handbrake ? 540 : 0);
-      // 25/75 rear-biased AWD lets front wheels steer sharply even under full throttle!
-      vehicleController.setWheelEngineForce(0, engineForce * 0.25);
-      vehicleController.setWheelEngineForce(1, engineForce * 0.25);
-      vehicleController.setWheelEngineForce(2, engineForce * 0.75);
-      vehicleController.setWheelEngineForce(3, engineForce * 0.75);
+      // Balanced 45/55 AWD prevents nose-lifting wheelie while preserving crisp turn-in!
+      vehicleController.setWheelEngineForce(0, engineForce * 0.45);
+      vehicleController.setWheelEngineForce(1, engineForce * 0.45);
+      vehicleController.setWheelEngineForce(2, engineForce * 0.55);
+      vehicleController.setWheelEngineForce(3, engineForce * 0.55);
       vehicleController.setWheelBrake(0, handbrake ? 0 : brakeForce * 0.6);
       vehicleController.setWheelBrake(1, handbrake ? 0 : brakeForce * 0.6);
       vehicleController.setWheelBrake(2, brakeForce);
       vehicleController.setWheelBrake(3, brakeForce);
-      vehicleController.setWheelFrictionSlip(2, handbrake ? 1.15 : 2.65);
-      vehicleController.setWheelFrictionSlip(3, handbrake ? 1.15 : 2.65);
+      vehicleController.setWheelFrictionSlip(2, handbrake ? 1.15 : 2.75);
+      vehicleController.setWheelFrictionSlip(3, handbrake ? 1.15 : 2.75);
 
-      // Direct hill-climb & launch traction impulse along forward axis so GAS climbs steep slopes effortlessly!
-      if (gas && speedKmh < (wantsNitro ? maxSpd + 50 : maxSpd)) {
-        const rQ = chassisBody.rotation();
-        carRoot.quaternion.set(rQ.x, rQ.y, rQ.z, rQ.w);
-        _v4.set(0, 0, -1).applyQuaternion(carRoot.quaternion).normalize();
-        const lv = chassisBody.linvel();
-        if (Math.abs(lv.y) < 14) {
-          const climbN = (wantsNitro ? 19500 : 12800) * FIXED_DT;
-          const upY = Math.max(-0.35, Math.min(0.4, _v4.y));
-          chassisBody.applyImpulse({ x: _v4.x * climbN, y: upY * climbN, z: _v4.z * climbN }, true);
+      // Pure downward aerodynamic downforce glues all 4 tires firmly to the tarmac!
+      if (isGrounded) {
+        const downN = (2800 + speedMs * speedMs * 6.0) * FIXED_DT;
+        chassisBody.applyImpulse({ x: 0, y: -downN, z: 0 }, true);
+
+        // Strictly horizontal forward traction assist (y: 0 — NEVER lifts the car!)
+        if (gas && speedKmh < (wantsNitro ? maxSpd + 45 : maxSpd)) {
+          const rQ = chassisBody.rotation();
+          carRoot.quaternion.set(rQ.x, rQ.y, rQ.z, rQ.w);
+          _v4.set(0, 0, -1).applyQuaternion(carRoot.quaternion);
+          _v4.y = 0; // Zero vertical thrust strictly!
+          if (_v4.lengthSq() > 1e-4) {
+            _v4.normalize();
+            const pushN = (wantsNitro ? 9200 : 5200) * FIXED_DT;
+            chassisBody.applyImpulse({ x: _v4.x * pushN, y: 0, z: _v4.z * pushN }, true);
+          }
         }
       }
+
+      // Anti-wheelie & anti-roll stabilization: damp pitch/roll wobble, keep yaw free!
+      const av = chassisBody.angvel();
+      chassisBody.setAngvel({ x: av.x * 0.84, y: av.y, z: av.z * 0.84 }, true);
 
       // Gentle arcade-sim yaw assist while accelerating + steering for razor-sharp cornering
       if (Math.abs(steerInput) > 0.1 && speedKmh > 6 && !handbrake) {
