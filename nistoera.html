@@ -252,31 +252,53 @@
     .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .quality-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
-    /* Mobile Touch Controls */
+    /* Mobile Touch Controls — True Multi-Touch Steering Pad */
     .touch-controls {
       position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none;
+      touch-action: none;
     }
     .touch-controls.active { display: block; }
     .touch-pad-left {
-      position: absolute; bottom: 22px; left: 16px;
-      display: flex; gap: 10px; pointer-events: auto;
+      position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); left: max(16px, env(safe-area-inset-left, 16px));
+      display: flex; gap: 12px; pointer-events: auto; touch-action: none;
+      padding: 6px; border-radius: 22px; background: rgba(10,10,14,0.28);
     }
     .touch-pad-right {
-      position: absolute; bottom: 22px; right: 16px;
-      display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: auto;
+      position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); right: max(16px, env(safe-area-inset-right, 16px));
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: auto; touch-action: none;
     }
-    .touch-row { display: flex; gap: 8px; }
+    .touch-row { display: flex; gap: 10px; touch-action: none; }
     .t-btn {
-      width: 58px; height: 58px; border-radius: 16px;
-      background: rgba(10,10,14,0.68); border: 1px solid rgba(255,255,255,0.22);
-      backdrop-filter: blur(12px); color: #fff; font-size: 16px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; touch-action: none;
+      width: 68px; height: 68px; border-radius: 20px;
+      background: rgba(14,14,20,0.72); border: 1.5px solid rgba(255,255,255,0.24);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: #fff; font-size: 20px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+      transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
     }
-    .t-btn.wide { width: 72px; font-size: 11px; font-family: var(--mono); height: 48px; }
-    .t-btn.pressed { background: rgba(255,255,255,0.28); border-color: #fff; }
-    .t-btn.gas { background: rgba(48,209,88,0.22); border-color: rgba(48,209,88,0.5); }
-    .t-btn.brake { background: rgba(255,59,48,0.22); border-color: rgba(255,59,48,0.5); }
-    .t-btn.nitro { background: rgba(10,132,255,0.24); border-color: rgba(10,132,255,0.55); }
+    .t-btn.wide { width: 78px; font-size: 11px; letter-spacing: 0.04em; font-family: var(--mono); height: 48px; border-radius: 15px; }
+    .t-btn.pressed { background: rgba(255,255,255,0.34); border-color: #fff; transform: scale(0.94); }
+    .t-btn.gas { width: 76px; height: 76px; background: rgba(48,209,88,0.26); border-color: rgba(48,209,88,0.65); }
+    .t-btn.gas.pressed { background: rgba(48,209,88,0.58); border-color: #fff; }
+    .t-btn.brake { height: 76px; background: rgba(255,59,48,0.26); border-color: rgba(255,59,48,0.62); }
+    .t-btn.brake.pressed { background: rgba(255,59,48,0.58); border-color: #fff; }
+    .t-btn.nitro { background: rgba(10,132,255,0.28); border-color: rgba(10,132,255,0.62); }
+    .t-btn.nitro.pressed { background: rgba(10,132,255,0.62); border-color: #fff; }
+    .lap-pill { display: none; }
+    .lap-pill.show { display: inline-flex; }
+    .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .map-card {
+      padding: 10px 11px; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 2px;
+      cursor: pointer; text-align: left; color: var(--text); font-family: var(--font);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .map-card:hover { background: rgba(255,255,255,0.09); border-color: var(--border-strong); }
+    .map-card.active { background: rgba(10,132,255,0.18); border-color: rgba(10,132,255,0.65); }
+    .map-card strong { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+    .map-card small { font-size: 10px; color: var(--muted); font-family: var(--mono); }
 
     .toast {
       position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
@@ -292,11 +314,14 @@
       .start-brand h1 { font-size: 22px; }
       .start-hints { display: none; }
       .minimap-box canvas { width: 88px; height: 88px; }
-      .speedo { bottom: 132px; right: 14px; min-width: 142px; padding: 10px 12px; }
-      .speedo-num { font-size: 30px; }
+      .speedo { bottom: auto; top: 148px; right: 12px; min-width: 122px; padding: 8px 11px; border-radius: 15px; }
+      .speedo-num { font-size: 26px; }
       .hud-bottom-left { display: none; }
-      .hud-top-left { top: 10px; left: 10px; }
+      .hud-top-left { top: 10px; left: 10px; max-width: 58vw; }
       .hud-top-right { top: 10px; right: 10px; }
+      .hud-actions-row { max-width: 44vw; }
+      .btn-sm { padding: 5px 8px; font-size: 10.5px; }
+      .pill { padding: 4px 8px; font-size: 10px; }
     }
   </style>
   <script src="/gate.js"></script>
@@ -311,7 +336,7 @@
     <img src="/icons/as-nistoera.svg" alt="NistoEra" class="load-logo">
     <div>
       <div class="load-title">NISTOERA</div>
-      <div class="load-sub">Open-World WASM Physics &bull; Sector 01</div>
+      <div class="load-sub">Real Circuits &bull; 3D Assets &bull; WASM Physics</div>
     </div>
     <div class="load-bar"><div id="loadFill" class="load-fill"></div></div>
     <div id="loadStatus" class="load-status">Initializing WebAssembly Engine...</div>
@@ -324,7 +349,7 @@
         <img src="/icons/as-nistoera.svg" alt="NistoEra">
         <div>
           <h1>NISTOERA</h1>
-          <span>Bay Sector 01 &bull; Expandable Open World</span>
+          <span id="startMapLabel">Spa-Francorchamps &bull; Real 3D Circuit</span>
         </div>
       </div>
       <a href="/" class="btn-glass">Back to Portal</a>
@@ -334,7 +359,8 @@
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="start-cta-group">
           <button id="btnStartDrive" class="btn-drive" type="button">Drive Now</button>
-          <button id="btnOpenGarageStart" class="btn-glass" type="button">Garage &amp; 3D Models</button>
+          <button id="btnOpenMapsStart" class="btn-glass" type="button">Tracks &amp; Maps</button>
+          <button id="btnOpenGarageStart" class="btn-glass" type="button">Cars &amp; 3D Models</button>
           <button id="btnMoodCycleStart" class="btn-glass" type="button">Mood: Sunset</button>
         </div>
         <div class="start-hints">
@@ -356,6 +382,7 @@
       <div class="pill"><span class="pill-dot" id="wasmDot"></span><span id="wasmBadge">WASM Physics</span></div>
       <div class="pill" id="fpsBadge">60 FPS</div>
       <button type="button" class="pill pill-btn" id="moodBadge">Sunset</button>
+      <div class="pill lap-pill" id="lapBadge">LAP 1 &bull; 00:00.0</div>
     </div>
 
     <div class="hud-top-right">
@@ -363,13 +390,14 @@
         <button type="button" class="btn-glass btn-sm" id="btnHudGarage">Garage [G]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudCam">Cam [C]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudLights">Lights [H]</button>
+        <button type="button" class="btn-glass btn-sm" id="btnHudTouch">Touch</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudSound">Audio</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudReset">Reset [R]</button>
         <a href="/" class="btn-glass btn-sm">Exit</a>
       </div>
       <div class="minimap-box">
         <canvas id="minimapCanvas" width="136" height="136"></canvas>
-        <div class="minimap-tag">SECTOR 01 &bull; BAY</div>
+        <div class="minimap-tag" id="minimapTag">SPA-FRANCORCHAMPS</div>
       </div>
     </div>
 
@@ -394,20 +422,20 @@
     </div>
   </div>
 
-  <!-- Mobile Touch Controls -->
+  <!-- Mobile Touch Controls (Pointer-ID multi-touch + slide steering) -->
   <div id="touchControls" class="touch-controls">
-    <div class="touch-pad-left">
-      <button type="button" class="t-btn" data-t="left">&larr;</button>
-      <button type="button" class="t-btn" data-t="right">&rarr;</button>
+    <div id="touchSteerPad" class="touch-pad-left">
+      <button type="button" class="t-btn" data-t="left" aria-label="Steer Left">&larr;</button>
+      <button type="button" class="t-btn" data-t="right" aria-label="Steer Right">&rarr;</button>
     </div>
     <div class="touch-pad-right">
       <div class="touch-row">
-        <button type="button" class="t-btn wide nitro" data-t="nitro">NITRO</button>
-        <button type="button" class="t-btn wide" data-t="handbrake">DRIFT</button>
+        <button type="button" class="t-btn wide nitro" data-t="nitro" aria-label="Nitro">NITRO</button>
+        <button type="button" class="t-btn wide" data-t="handbrake" aria-label="Drift">DRIFT</button>
       </div>
       <div class="touch-row">
-        <button type="button" class="t-btn brake" data-t="brake">BRK</button>
-        <button type="button" class="t-btn gas" data-t="gas">GAS</button>
+        <button type="button" class="t-btn brake" data-t="brake" aria-label="Brake or Reverse">BRK</button>
+        <button type="button" class="t-btn gas" data-t="gas" aria-label="Accelerate">GAS</button>
       </div>
     </div>
   </div>
@@ -418,6 +446,11 @@
       <div class="garage-head">
         <h2>Garage &amp; 3D Models</h2>
         <button id="btnCloseGarage" class="btn-glass btn-sm" type="button">Close</button>
+      </div>
+
+      <div>
+        <div class="g-label">Select Realistic Track / Map</div>
+        <div id="mapList" class="map-grid"></div>
       </div>
 
       <div>
@@ -449,8 +482,8 @@
           <button id="btnPickMapFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload Map</button>
           <input id="customMapFile" type="file" accept=".glb,.gltf" style="display:none;">
         </div>
-        <button id="btnRestoreSector01" class="btn-glass btn-sm" type="button" style="justify-content:center;display:none;">Return to Sector 01 (Bay)</button>
-        <div style="font-size:11px;color:var(--muted);line-height:1.45;">Supports real elevation circuits like <strong style="color:#e5e7eb;">Circuit de Spa-Francorchamps 2009</strong> (CC Attribution by Dave Love SketchFab). Host large `.glb` files on <a href="/cdn" style="color:#64d2ff;text-decoration:none;">AS Cloud CDN</a> and paste the URL above, or upload directly from disk.</div>
+        <button id="btnRestoreSector01" class="btn-glass btn-sm" type="button" style="justify-content:center;display:none;">Return to Spa-Francorchamps</button>
+        <div style="font-size:11px;color:var(--muted);line-height:1.45;">Built-in circuits use real GPS elevation, OSM grandstands, Poly Haven CC0 PBR asphalt/terrain, and CC0 trackside `.glb` props. You can also load any custom `.glb` map from <a href="/cdn" style="color:#64d2ff;text-decoration:none;">AS Cloud CDN</a> or disk.</div>
       </div>
 
       <div>
