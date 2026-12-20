@@ -161,15 +161,16 @@ let headlightsOn = false;
 // Fallback kinematic driving state
 const fbState = { x: 0, y: 0.45, z: 0, yaw: 0, speed: 0, steer: 0 };
 
-// Input state (multi-touch Pointer ID map + keyboard)
+// Input state (native Touch ID map + non-touch Pointer ID map + keyboard)
 const keys = {};
 const touch = { left: false, right: false, gas: false, brake: false, handbrake: false, nitro: false };
-const activePointers = new Map(); // pointerId -> action string
+const activeTouches = new Map();  // touch.identifier -> action string
+const activePointers = new Map(); // non-touch pointerId -> action string
 let orbitPointerId = null;
 
 // HUD & Camera
 let gameStarted = false;
-let currentMood = 'sunset';
+let currentMood = 'day';
 let currentQuality = isTouchDevice ? 'high' : 'ultra';
 let camModeIdx = 0;
 let orbitAngle = 0.72, orbitPitch = 0.23, orbitDist = 7.2, lastDragX = 0, lastDragY = 0;
@@ -381,36 +382,78 @@ async function ensurePbrTextures() {
   return pbrCache;
 }
 
-// Overlay white track edge markings onto real Poly Haven asphalt texture for authentic F1 feel
+// Clean, crisp high-contrast tarmac texture (no dark muddy overlay or UV smear)
 function makeCircuitRoadTexture(baseImg = null) {
   const sz = 512;
   const c = document.createElement('canvas'); c.width = sz; c.height = sz;
   const ctx = c.getContext('2d');
   if (baseImg) {
     ctx.drawImage(baseImg, 0, 0, sz, sz);
-    ctx.fillStyle = 'rgba(18,20,24,0.28)';
+    ctx.fillStyle = 'rgba(72,78,88,0.22)';
     ctx.fillRect(0, 0, sz, sz);
   } else {
-    ctx.fillStyle = '#25272d'; ctx.fillRect(0, 0, sz, sz);
+    ctx.fillStyle = '#484d57'; ctx.fillRect(0, 0, sz, sz);
     for (let i = 0; i < 14000; i++) {
-      const v = 28 + Math.floor(Math.random() * 24);
-      ctx.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
+      const v = 64 + Math.floor(Math.random() * 24);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
       ctx.fillRect(Math.random() * sz, Math.random() * sz, 2, 2);
     }
   }
-  // Subtle rubbered racing grooves
-  ctx.fillStyle = 'rgba(8,8,10,0.22)';
+  // Subtle rubbered racing lines (keeps asphalt realistic & bright)
+  ctx.fillStyle = 'rgba(26,28,34,0.16)';
   ctx.fillRect(sz * 0.25, 0, sz * 0.14, sz);
   ctx.fillRect(sz * 0.61, 0, sz * 0.14, sz);
-  // Crisp FIA track boundary white lines
-  ctx.fillStyle = 'rgba(246,248,252,0.92)';
+  // Crisp white FIA boundary lines
+  ctx.fillStyle = 'rgba(250,251,253,0.94)';
   ctx.fillRect(10, 0, 14, sz);
   ctx.fillRect(sz - 24, 0, 14, sz);
+  // Light dashed center guide for clear speed & steering feel
+  ctx.fillStyle = 'rgba(255,255,255,0.26)';
+  for (let y = 0; y < sz; y += 96) ctx.fillRect(sz / 2 - 3, y + 18, 6, 34);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = isTouchDevice ? 4 : 8;
   return tex;
+}
+
+// Crisp architectural grandstand / pit building facade texture (light stone + horizontal glass bands)
+function makeGrandstandTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d4d8df'; ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 64) {
+    ctx.fillStyle = '#b9c0cb'; ctx.fillRect(0, y, 256, 10);
+    ctx.fillStyle = '#536275'; ctx.fillRect(12, y + 18, 232, 26);
+    for (let x = 12; x < 244; x += 28) {
+      ctx.fillStyle = '#d4d8df'; ctx.fillRect(x, y + 18, 5, 26);
+    }
+    ctx.fillStyle = '#e6eaef'; ctx.fillRect(0, y + 52, 256, 12);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// Apply clean box-projected UVs (meters -> UV) so extruded buildings never smear into solid black!
+function applyWorldBoxUVs(geom, scale = 0.08) {
+  if (!geom.attributes.normal) geom.computeVertexNormals();
+  const pos = geom.attributes.position;
+  const nrm = geom.attributes.normal;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+    if (ay >= ax && ay >= az) {
+      uv[i * 2] = x * scale; uv[i * 2 + 1] = z * scale;
+    } else if (ax >= az) {
+      uv[i * 2] = z * scale; uv[i * 2 + 1] = y * scale;
+    } else {
+      uv[i * 2] = x * scale; uv[i * 2 + 1] = y * scale;
+    }
+  }
+  geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
 // Async CC0 .GLB Trackside Prop Loader (cached, non-blocking)
@@ -712,10 +755,11 @@ async function buildRealF1Circuit(mapDef, token) {
   const pbr = pbrCache.ready ? pbrCache : await Promise.race([ensurePbrTextures(), new Promise((r) => setTimeout(() => r(pbrCache), 1800))]);
   if (token !== mapLoadToken) return false;
 
-  // 1. Track Asphalt Surface Ribbon + Wide Drivable Runoff Shoulders
+  // 1. Strict Zero-Overlap Track Surface Ribbon + Runoff Aprons + Raised FIA Curbs + Side Skirts
   const roadTex = makeCircuitRoadTexture(pbr.asphaltDiff?.image || null);
   const roadPos = [], roadUv = [], roadIdx = [];
   const runPos = [], runUv = [], runCol = [], runIdx = [];
+  const skirtPos = [], skirtIdx = [];
   const curbPos = [], curbCol = [], curbIdx = [];
   const railPos = [], railIdx = [], railCol = [];
   const physVerts = [];
@@ -729,60 +773,65 @@ async function buildRealF1Circuit(mapDef, token) {
     if (i > 0) distAccum += p.distanceTo(pts[(i - 1) % N]);
     const vCoord = distAccum / 14;
 
-    // Road vertices (left, right)
+    // Road vertices (left, right) at exact p.y
     const lx = p.x - r.x * halfW, lz = p.z - r.z * halfW;
     const rx = p.x + r.x * halfW, rz = p.z + r.z * halfW;
     roadPos.push(lx, p.y, lz, rx, p.y, rz);
     roadUv.push(0, vCoord, 1, vCoord);
 
-    // Runoff shoulder (left outer, left inner, right inner, right outer)
+    // Runoff shoulder STRICTLY OUTSIDE ±halfW (zero overlap beneath asphalt!)
     const rlx = p.x - r.x * runoffW, rlz = p.z - r.z * runoffW;
     const rrx = p.x + r.x * runoffW, rrz = p.z + r.z * runoffW;
-    runPos.push(rlx, p.y - 0.04, rlz, lx, p.y - 0.02, lz, rx, p.y - 0.02, rz, rrx, p.y - 0.04, rrz);
+    runPos.push(rlx, p.y - 0.01, rlz, lx, p.y, lz, rx, p.y, rz, rrx, p.y - 0.01, rrz);
     runUv.push(0, vCoord, 1, vCoord, 0, vCoord, 1, vCoord);
-    const gravel = mapDef.water ? [0.42, 0.43, 0.46] : [0.48, 0.45, 0.39];
+    const gravel = mapDef.water ? [0.68, 0.70, 0.74] : [0.76, 0.71, 0.62];
     for (let k = 0; k < 4; k++) runCol.push(...gravel);
 
-    // Unified smooth physics drivable deck (covers road + shoulders cleanly, zero seam bumps!)
-    physVerts.push(rlx, p.y - 0.02, rlz, rrx, p.y - 0.02, rrz);
+    // Vertical embankment skirts dropping down into terrain (eliminates any floating gaps or black seams!)
+    skirtPos.push(rlx, p.y - 4.0, rlz, rlx, p.y - 0.01, rlz, rrx, p.y - 0.01, rrz, rrx, p.y - 4.0, rrz);
 
-    // Red/white FIA apex rumble curbs raised +0.025m
-    const cw = 1.25;
+    // Unified smooth physics drivable deck (covers road + shoulders cleanly, zero seam bumps!)
+    physVerts.push(rlx, p.y, rlz, rrx, p.y, rrz);
+
+    // Red/white FIA apex rumble curbs clearly raised +0.06m (zero z-fighting at any distance!)
+    const cw = 1.35;
     const isRed = (i % 2 === 0);
-    const cc = isRed ? [0.85, 0.14, 0.14] : [0.95, 0.95, 0.96];
+    const cc = isRed ? [0.88, 0.16, 0.16] : [0.96, 0.96, 0.97];
     const clOutX = p.x - r.x * (halfW + cw), clOutZ = p.z - r.z * (halfW + cw);
     const crOutX = p.x + r.x * (halfW + cw), crOutZ = p.z + r.z * (halfW + cw);
-    curbPos.push(clOutX, p.y + 0.025, clOutZ, lx, p.y + 0.015, lz, rx, p.y + 0.015, rz, crOutX, p.y + 0.025, crOutZ);
+    curbPos.push(clOutX, p.y + 0.06, clOutZ, lx, p.y + 0.045, lz, rx, p.y + 0.045, rz, crOutX, p.y + 0.06, crOutZ);
     for (let k = 0; k < 4; k++) curbCol.push(...cc);
 
-    // Guardrail walls left & right (visual + smooth containment physics)
+    // Clean galvanized steel ARMCO guardrail barriers
     const wallH = 1.25;
     const gLx = p.x - r.x * railOff, gLz = p.z - r.z * railOff;
     const gRx = p.x + r.x * railOff, gRz = p.z + r.z * railOff;
-    const rcBand = (i % 4 < 2) ? [0.78, 0.80, 0.84] : [0.64, 0.67, 0.72];
-    // Left wall bottom/top, Right wall bottom/top
-    railPos.push(gLx, p.y - 0.2, gLz, gLx, p.y + wallH, gLz, gRx, p.y - 0.2, gRz, gRx, p.y + wallH, gRz);
+    const rcBand = (i % 4 < 2) ? [0.82, 0.85, 0.89] : [0.68, 0.72, 0.78];
+    railPos.push(gLx, p.y - 0.25, gLz, gLx, p.y + wallH, gLz, gRx, p.y - 0.25, gRz, gRx, p.y + wallH, gRz);
     for (let k = 0; k < 4; k++) railCol.push(...rcBand);
 
     if (i < N) {
       const a = i * 2, b = i * 2 + 1, c = a + 2, d = b + 2;
-      // Exact +Y upward-facing winding order: (right x tangent) = +Y
+      // Strict +Y upward-facing winding order: (right x tangent) = +Y
       roadIdx.push(a, b, c, b, d, c);
       physIndices.push(a, b, c, b, d, c);
 
-      // Left & right runoff strips (+Y normals)
       const rBase = i * 4, rNext = (i + 1) * 4;
       runIdx.push(rBase, rBase + 1, rNext, rBase + 1, rNext + 1, rNext);
       runIdx.push(rBase + 2, rBase + 3, rNext + 2, rBase + 3, rNext + 3, rNext + 2);
 
+      // Embankment skirts
+      skirtIdx.push(rBase, rNext, rBase + 1, rBase + 1, rNext, rNext + 1);
+      skirtIdx.push(rBase + 2, rNext + 2, rBase + 3, rBase + 3, rNext + 2, rNext + 3);
+
       // Curbs on corners (or all along Monaco street kerbs)
-      const isCorner = mapDef.id === 'mc-1929' || Math.abs(curvatures[idx]) > 0.035;
+      const isCorner = mapDef.id === 'mc-1929' || Math.abs(curvatures[idx]) > 0.032;
       if (isCorner) {
         curbIdx.push(rBase, rBase + 1, rNext, rBase + 1, rNext + 1, rNext);
         curbIdx.push(rBase + 2, rBase + 3, rNext + 2, rBase + 3, rNext + 3, rNext + 2);
       }
 
-      // Guardrail vertical ribbons (double-sided visual + physics walls)
+      // Guardrail vertical ribbons (visual + smooth containment physics walls)
       railIdx.push(rBase, rNext, rBase + 1, rBase + 1, rNext, rNext + 1);
       railIdx.push(rBase + 2, rBase + 3, rNext + 2, rBase + 3, rNext + 3, rNext + 2);
     }
@@ -793,16 +842,12 @@ async function buildRealF1Circuit(mapDef, token) {
   roadGeom.setAttribute('uv', new THREE.Float32BufferAttribute(roadUv, 2));
   roadGeom.setIndex(roadIdx);
   roadGeom.computeVertexNormals();
+  // Clean un-distorted asphalt PBR material (eliminates dark stretched normal/roughness artifacts!)
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadTex,
-    normalMap: pbr.asphaltNor || null,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    roughnessMap: pbr.asphaltRough || null,
-    roughness: 0.72,
-    metalness: 0.06,
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
+    roughness: 0.78,
+    metalness: 0.04,
+    side: THREE.FrontSide,
   });
   const roadMesh = new THREE.Mesh(roadGeom, roadMat);
   roadMesh.receiveShadow = true;
@@ -818,14 +863,23 @@ async function buildRealF1Circuit(mapDef, token) {
     runGeom,
     new THREE.MeshStandardMaterial({
       vertexColors: true,
-      map: pbr.concreteDiff || null,
-      roughness: 0.9,
-      metalness: 0.04,
-      side: THREE.DoubleSide,
+      roughness: 0.92,
+      metalness: 0.02,
+      side: THREE.FrontSide,
     })
   );
   runMesh.receiveShadow = true;
   activeMapGroup.add(runMesh);
+
+  const skirtGeom = new THREE.BufferGeometry();
+  skirtGeom.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
+  skirtGeom.setIndex(skirtIdx);
+  skirtGeom.computeVertexNormals();
+  const skirtMesh = new THREE.Mesh(
+    skirtGeom,
+    new THREE.MeshStandardMaterial({ color: 0x5c5b4c, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide })
+  );
+  activeMapGroup.add(skirtMesh);
 
   if (curbIdx.length) {
     const curbGeom = new THREE.BufferGeometry();
@@ -835,7 +889,7 @@ async function buildRealF1Circuit(mapDef, token) {
     curbGeom.computeVertexNormals();
     const curbMesh = new THREE.Mesh(
       curbGeom,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.05, side: THREE.DoubleSide })
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.04, side: THREE.FrontSide })
     );
     curbMesh.receiveShadow = true;
     activeMapGroup.add(curbMesh);
@@ -848,9 +902,9 @@ async function buildRealF1Circuit(mapDef, token) {
   railGeom.computeVertexNormals();
   const railMesh = new THREE.Mesh(
     railGeom,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.65, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0.35, side: THREE.DoubleSide })
   );
-  railMesh.castShadow = !isTouchDevice;
+  railMesh.castShadow = false; // avoids dark shadow-acne stripes along barriers
   railMesh.receiveShadow = true;
   activeMapGroup.add(railMesh);
 
@@ -910,13 +964,13 @@ async function buildRealF1Circuit(mapDef, token) {
     return { dist: Math.sqrt(bestD2), y: bestY };
   }
 
-  // 2. Sculpted Real Terrain Mesh (from terrain.json or procedural surrounding valley)
+  // 2. Sculpted Real Terrain Mesh (well below track ribbon so zero triangles ever poke through!)
   const pad = 340;
   const tW = (maxX - minX) + pad * 2;
   const tH = (maxZ - minZ) + pad * 2;
   const tCX = (minX + maxX) / 2;
   const tCZ = (minZ + maxZ) / 2;
-  const seg = isTouchDevice ? 52 : 68;
+  const seg = isTouchDevice ? 72 : 96;
   const tGeom = new THREE.PlaneGeometry(tW, tH, seg, seg);
   tGeom.rotateX(-Math.PI / 2);
   tGeom.translate(tCX, 0, tCZ);
@@ -926,32 +980,32 @@ async function buildRealF1Circuit(mapDef, token) {
   const gs = hasRealTerr ? terrRes.gridSize : 0;
   const tMinE = hasRealTerr ? terrRes.minElevation : minElev;
 
-  const grassBase = new THREE.Color(mapDef.treeColor).lerp(new THREE.Color(0x55753d), 0.45);
-  const rockCol = new THREE.Color(0x5c5b55);
+  const grassBase = new THREE.Color(0x4b773c);
+  const rockCol = new THREE.Color(0x888477);
   for (let i = 0; i < tPos.count; i++) {
     const vx = tPos.getX(i), vz = tPos.getZ(i);
     const { dist, y: trackY } = nearestTrack(vx, vz);
-    let h = trackY - 1.1;
+    let h = trackY - 2.6;
     if (hasRealTerr) {
       const u = THREE.MathUtils.clamp((vx - tCX) / (terrRes.widthMeters || tW) + 0.5, 0, 1);
       const v = THREE.MathUtils.clamp((vz - tCZ) / (terrRes.heightMeters || tH) + 0.5, 0, 1);
       const gx = Math.min(gs - 1, Math.floor(u * (gs - 1)));
       const gz = Math.min(gs - 1, Math.floor(v * (gs - 1)));
-      h = (terrRes.heights[gz * gs + gx] - tMinE) * 0.65 - 12;
+      h = (terrRes.heights[gz * gs + gx] - tMinE) * 0.58 - 10;
     } else {
-      h = Math.sin(vx * 0.008) * Math.cos(vz * 0.007) * 18 + Math.sin((vx + vz) * 0.015) * 6 - 3;
+      h = Math.sin(vx * 0.008) * Math.cos(vz * 0.007) * 16 + Math.sin((vx + vz) * 0.015) * 5 - 4;
     }
-    // Smoothly depress terrain strictly below track + runoff so hills NEVER clip through asphalt!
-    if (dist < runoffW + 26) {
-      const blend = THREE.MathUtils.smoothstep(dist, runoffW + 2, runoffW + 26);
-      h = THREE.MathUtils.lerp(trackY - 0.85, Math.min(h, trackY + 26), blend);
+    // Deep clearance buffer guarantees coarse terrain triangles NEVER slice through asphalt/curbs!
+    if (dist < runoffW + 52) {
+      const blend = THREE.MathUtils.smoothstep(dist, runoffW + 22, runoffW + 52);
+      h = THREE.MathUtils.lerp(trackY - 2.6, Math.min(h, trackY + 24), blend);
     }
     if (mapDef.water && h < -0.5) h = -2.4;
     tPos.setY(i, h);
 
     const elevFactor = THREE.MathUtils.clamp((h - 2) / 55, 0, 1);
-    const c = _v3.set(grassBase.r, grassBase.g, grassBase.b).lerp(new THREE.Vector3(rockCol.r, rockCol.g, rockCol.b), elevFactor * 0.55);
-    const tint = 0.86 + (Math.sin(vx * 0.04) * Math.cos(vz * 0.04) + 1) * 0.14;
+    const c = _v3.set(grassBase.r, grassBase.g, grassBase.b).lerp(new THREE.Vector3(rockCol.r, rockCol.g, rockCol.b), elevFactor * 0.45);
+    const tint = 0.90 + (Math.sin(vx * 0.035) * Math.cos(vz * 0.035) + 1) * 0.12;
     tCols[i * 3] = c.x * tint; tCols[i * 3 + 1] = c.y * tint; tCols[i * 3 + 2] = c.z * tint;
   }
   tGeom.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
@@ -959,14 +1013,14 @@ async function buildRealF1Circuit(mapDef, token) {
   const gTex = pbr.grassDiff ? pbr.grassDiff.clone() : makeGrassCanvasTex();
   gTex.needsUpdate = true;
   gTex.wrapS = THREE.RepeatWrapping; gTex.wrapT = THREE.RepeatWrapping;
-  gTex.repeat.set(36, 36);
+  gTex.repeat.set(40, 40);
   const tMesh = new THREE.Mesh(
     tGeom,
     new THREE.MeshStandardMaterial({
       map: gTex,
       vertexColors: true,
       roughness: 0.94,
-      metalness: 0.02,
+      metalness: 0.0,
     })
   );
   tMesh.receiveShadow = true;
@@ -977,10 +1031,10 @@ async function buildRealF1Circuit(mapDef, token) {
     oceanMesh.visible = true;
   }
 
-  // 3. Real OSM Grandstands, Pit Garages & Trackside Buildings (merged into 1 draw call!)
+  // 3. Real OSM Grandstands, Pit Garages & Trackside Buildings (clean box-projected UVs — zero black walls!)
   if (bldRes && Array.isArray(bldRes.buildings) && bldRes.buildings.length) {
     const bGeoms = [];
-    const maxB = isTouchDevice ? 110 : 220;
+    const maxB = isTouchDevice ? 100 : 190;
     let added = 0;
     for (const b of bldRes.buildings) {
       if (added >= maxB) break;
@@ -995,28 +1049,28 @@ async function buildRealF1Circuit(mapDef, token) {
       }
       cx /= fp.length; cz /= fp.length;
       const near = nearestTrack(cx, cz);
-      if (near.dist < runoffW + 10 || near.dist > 300) continue;
-      const bh = Math.max(5, Math.min(mapDef.id === 'mc-1929' ? 38 : 20, Number(b.height) || 9));
+      if (near.dist < runoffW + 14 || near.dist > 300) continue;
+      const bh = Math.max(5, Math.min(mapDef.id === 'mc-1929' ? 36 : 16, Number(b.height) || 9));
       try {
         const shape = new THREE.Shape(shapePts);
         const eg = new THREE.ExtrudeGeometry(shape, { depth: bh, bevelEnabled: false });
         eg.rotateX(-Math.PI / 2);
-        eg.translate(0, near.y - 0.6, 0);
+        eg.translate(0, near.y - 2.0, 0);
+        applyWorldBoxUVs(eg, 0.07);
         bGeoms.push(eg);
         added++;
       } catch {}
     }
     const mergedB = mergeGeomsSimple(bGeoms);
     if (mergedB) {
-      const bPal = makeBuildingWindowTexture('#2a2e38', '#ffe4b5', 0.25);
+      const facadeTex = makeGrandstandTexture();
       const bMat = new THREE.MeshStandardMaterial({
-        color: mapDef.id === 'mc-1929' ? 0xdad5cb : 0xc6ccd6,
-        map: bPal.map,
-        emissiveMap: bPal.emissiveMap,
-        emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: mapDef.id === 'mc-1929' ? 0.16 : 0.08,
-        roughness: 0.56,
-        metalness: 0.25,
+        color: mapDef.id === 'mc-1929' ? 0xf0ebe1 : 0xe4e8ee,
+        map: facadeTex,
+        emissive: new THREE.Color(0xfff1d6),
+        emissiveIntensity: mapDef.id === 'mc-1929' ? 0.06 : 0.02,
+        roughness: 0.72,
+        metalness: 0.12,
       });
       buildingMatsNight.push(bMat);
       const bMesh = new THREE.Mesh(mergedB, bMat);
@@ -1072,7 +1126,8 @@ async function buildRealF1Circuit(mapDef, token) {
 
   // Spawn car straight along pit straight heading into Turn 1
   placeCarAt(pts[0], startYaw);
-  camera.far = 2800;
+  // Tighter depth range eliminates distant z-fighting stripes completely
+  camera.far = 1400;
   camera.updateProjectionMatrix();
   $('minimapTag').textContent = mapDef.name.toUpperCase().slice(0, 18);
   $('startMapLabel').textContent = `${mapDef.name} • Real 3D Circuit`;
@@ -1401,7 +1456,7 @@ async function loadCustomMapGlb(url, label = 'Custom Track', mapId = 'custom-glb
   const sp = hits.length ? hits[0].point.clone().add(new THREE.Vector3(0, 0.8, 0)) : new THREE.Vector3(0, 2, 0);
   fallbackGroundY = sp.y - 0.5;
   placeCarAt(sp, 0);
-  camera.far = 3600; camera.updateProjectionMatrix();
+  camera.far = 1400; camera.updateProjectionMatrix();
   $('minimapTag').textContent = label.toUpperCase().slice(0, 18);
   $('startMapLabel').textContent = `${label} • 3D Mesh Track`;
   $('btnRestoreSector01').style.display = 'inline-flex';
@@ -1672,7 +1727,7 @@ async function setMood(mood) {
     skyU.uSunDir.value.set(0.35, 0.72, -0.5).normalize(); skyU.uSunCol.value.setHex(0xfff5db);
     sunLight.color.setHex(0xfff4dc); sunLight.intensity = 2.65;
     hemiLight.color.setHex(0xb8dcff); hemiLight.groundColor.setHex(0x4b4439); hemiLight.intensity = 0.85;
-    scene.fog.color.setHex(0xa8d2ff); scene.fog.density = 0.00085;
+    scene.fog.color.setHex(0xb6dcff); scene.fog.density = 0.00058;
     renderer.toneMappingExposure = 0.96;
     buildingMatsNight.forEach((m) => m.emissiveIntensity = 0.05);
     lampGlowMats.forEach((m) => m.color.setHex(0x9ca3af));
@@ -1893,7 +1948,7 @@ function renderMinimap(px, pz, yaw) {
 }
 
 // ---------------------------------------------------------------------------
-// Multi-Touch Input Engine (Simultaneous Gas + Steering + Nitro + Drift!)
+// Multi-Touch Input Engine (Native Touch ID + Non-Touch Pointer ID — 100% Simultaneous!)
 // ---------------------------------------------------------------------------
 function syncTouchState() {
   touch.left = false;
@@ -1902,6 +1957,9 @@ function syncTouchState() {
   touch.brake = false;
   touch.handbrake = false;
   touch.nitro = false;
+  for (const action of activeTouches.values()) {
+    if (action in touch) touch[action] = true;
+  }
   for (const action of activePointers.values()) {
     if (action in touch) touch[action] = true;
   }
@@ -1912,6 +1970,7 @@ function syncTouchState() {
 
 function clearAllInputs() {
   for (const k of Object.keys(keys)) keys[k] = false;
+  activeTouches.clear();
   activePointers.clear();
   orbitPointerId = null;
   syncTouchState();
@@ -1921,74 +1980,99 @@ function bindTouchControls() {
   const controls = $('touchControls');
   if (!controls) return;
   const steerPad = $('touchSteerPad');
+  const rightBtns = Array.from(document.querySelectorAll('.touch-pad-right .t-btn[data-t]'));
 
-  // Resolve which steer button lies under a pointer coordinate (supports smooth thumb-sliding!)
-  const resolveSteerAction = (clientX, clientY) => {
-    const el = document.elementFromPoint(clientX, clientY);
-    const btn = el?.closest?.('[data-t="left"], [data-t="right"]');
-    if (btn) return btn.dataset.t;
-    const rect = steerPad.getBoundingClientRect();
-    if (clientY >= rect.top - 48 && clientY <= rect.bottom + 48 && clientX >= rect.left - 32 && clientX <= rect.right + 32) {
-      return clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+  // Fast bounding-rect hit-testing (zero elementFromPoint hijack during multi-touch!)
+  const hitSteerAction = (cx, cy) => {
+    const r = steerPad.getBoundingClientRect();
+    if (cy >= r.top - 52 && cy <= r.bottom + 52 && cx >= r.left - 36 && cx <= r.right + 36) {
+      return cx < r.left + r.width / 2 ? 'left' : 'right';
+    }
+    return null;
+  };
+  const hitRightAction = (cx, cy) => {
+    for (const btn of rightBtns) {
+      const r = btn.getBoundingClientRect();
+      if (cx >= r.left - 12 && cx <= r.right + 12 && cy >= r.top - 12 && cy <= r.bottom + 12) {
+        return btn.dataset.t;
+      }
     }
     return null;
   };
 
-  // Left steering pad (supports independent finger + sliding between Left & Right while GAS stays held!)
-  steerPad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const action = resolveSteerAction(e.clientX, e.clientY);
-    if (!action) return;
-    activePointers.set(e.pointerId, action);
-    try { steerPad.setPointerCapture(e.pointerId); } catch {}
-    syncTouchState();
-    ensureAudio();
-  });
-  steerPad.addEventListener('pointermove', (e) => {
-    if (!activePointers.has(e.pointerId)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const action = resolveSteerAction(e.clientX, e.clientY);
-    if (action) {
-      if (activePointers.get(e.pointerId) !== action) {
-        activePointers.set(e.pointerId, action);
-        syncTouchState();
+  // Global touch listener on #touchControls tracks EVERY thumb independently by touch.identifier!
+  const handleTouchUpdate = (e) => {
+    const isStart = e.type === 'touchstart';
+    let changed = false;
+    if (e.type === 'touchend' || e.type === 'touchcancel') {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (activeTouches.delete(e.changedTouches[i].identifier)) changed = true;
+      }
+      if (changed) { e.preventDefault(); e.stopPropagation(); syncTouchState(); }
+      return;
+    }
+
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      const id = t.identifier;
+      const steerAct = hitSteerAction(t.clientX, t.clientY);
+      const rightAct = steerAct ? null : hitRightAction(t.clientX, t.clientY);
+      const act = steerAct || rightAct;
+
+      if (isStart && act) {
+        activeTouches.set(id, act);
+        changed = true;
+        ensureAudio();
+      } else if (e.type === 'touchmove' && activeTouches.has(id)) {
+        const cur = activeTouches.get(id);
+        // Allow smooth thumb-slide between left<->right OR gas<->nitro/brake!
+        if (act && act !== cur) {
+          activeTouches.set(id, act);
+          changed = true;
+        }
+        e.preventDefault();
+        e.stopPropagation();
       }
     }
-  });
-  const endSteer = (e) => {
-    if (!activePointers.has(e.pointerId)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    activePointers.delete(e.pointerId);
-    syncTouchState();
+    if (changed) {
+      e.preventDefault();
+      e.stopPropagation();
+      syncTouchState();
+    }
   };
-  steerPad.addEventListener('pointerup', endSteer);
-  steerPad.addEventListener('pointercancel', endSteer);
-  steerPad.addEventListener('lostpointercapture', endSteer);
 
-  // Right pedals (GAS, BRK, DRIFT, NITRO — each tracks its own pointerId independently!)
-  document.querySelectorAll('.touch-pad-right .t-btn[data-t]').forEach((btn) => {
+  controls.addEventListener('touchstart', handleTouchUpdate, { passive: false });
+  controls.addEventListener('touchmove', handleTouchUpdate, { passive: false });
+  controls.addEventListener('touchend', handleTouchUpdate, { passive: false });
+  controls.addEventListener('touchcancel', handleTouchUpdate, { passive: false });
+
+  // Also bind individual button touch events directly so browsers targeting child buttons always trigger
+  steerPad.addEventListener('touchstart', handleTouchUpdate, { passive: false });
+  steerPad.addEventListener('touchmove', handleTouchUpdate, { passive: false });
+  steerPad.addEventListener('touchend', handleTouchUpdate, { passive: false });
+  steerPad.addEventListener('touchcancel', handleTouchUpdate, { passive: false });
+
+  // Mouse/pen fallback strictly for non-touch pointers (prevents double-firing on mobile!)
+  document.querySelectorAll('.t-btn[data-t]').forEach((btn) => {
     const action = btn.dataset.t;
     btn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
       e.preventDefault();
       e.stopPropagation();
       activePointers.set(e.pointerId, action);
-      try { btn.setPointerCapture(e.pointerId); } catch {}
       syncTouchState();
       ensureAudio();
     });
-    const endBtn = (e) => {
-      if (!activePointers.has(e.pointerId)) return;
+    const endP = (e) => {
+      if (e.pointerType === 'touch' || !activePointers.has(e.pointerId)) return;
       e.preventDefault();
       e.stopPropagation();
       activePointers.delete(e.pointerId);
       syncTouchState();
     };
-    btn.addEventListener('pointerup', endBtn);
-    btn.addEventListener('pointercancel', endBtn);
-    btn.addEventListener('lostpointercapture', endBtn);
+    btn.addEventListener('pointerup', endP);
+    btn.addEventListener('pointercancel', endP);
+    btn.addEventListener('pointerleave', endP);
   });
 }
 
@@ -2087,7 +2171,9 @@ function setupUI() {
   });
 
   $('btnStartDrive').addEventListener('click', () => {
+    clearAllInputs();
     gameStarted = true;
+    document.body.classList.add('driving');
     camModeIdx = 0;
     lapStartTime = performance.now();
     $('startOverlay').classList.remove('open');
@@ -2184,7 +2270,7 @@ function animate(now) {
     physicsAccum += dt;
     let steps = 0;
     const maxSpd = currentCarDef.topSpeed || 310;
-    const baseForce = (currentCarDef.accel || 76) * 205;
+    const baseForce = (currentCarDef.accel || 76) * 280;
     const boostMult = wantsNitro ? 1.85 : 1.0;
 
     while (physicsAccum >= FIXED_DT && steps < 3) {
@@ -2200,7 +2286,7 @@ function animate(now) {
 
       let engineForce = 0;
       if (gas && speedKmh < (wantsNitro ? maxSpd + 65 : maxSpd)) engineForce = -baseForce * boostMult;
-      else if (brake && speedMs < 2.2) engineForce = baseForce * 0.55;
+      else if (brake && speedMs < 2.2) engineForce = baseForce * 0.65;
 
       const brakeForce = (brake && speedMs > 2.2) ? 460 : (handbrake ? 540 : 0);
       // 25/75 rear-biased AWD lets front wheels steer sharply even under full throttle!
@@ -2215,10 +2301,23 @@ function animate(now) {
       vehicleController.setWheelFrictionSlip(2, handbrake ? 1.15 : 2.65);
       vehicleController.setWheelFrictionSlip(3, handbrake ? 1.15 : 2.65);
 
+      // Direct hill-climb & launch traction impulse along forward axis so GAS climbs steep slopes effortlessly!
+      if (gas && speedKmh < (wantsNitro ? maxSpd + 50 : maxSpd)) {
+        const rQ = chassisBody.rotation();
+        carRoot.quaternion.set(rQ.x, rQ.y, rQ.z, rQ.w);
+        _v4.set(0, 0, -1).applyQuaternion(carRoot.quaternion).normalize();
+        const lv = chassisBody.linvel();
+        if (Math.abs(lv.y) < 14) {
+          const climbN = (wantsNitro ? 19500 : 12800) * FIXED_DT;
+          const upY = Math.max(-0.35, Math.min(0.4, _v4.y));
+          chassisBody.applyImpulse({ x: _v4.x * climbN, y: upY * climbN, z: _v4.z * climbN }, true);
+        }
+      }
+
       // Gentle arcade-sim yaw assist while accelerating + steering for razor-sharp cornering
-      if (Math.abs(steerInput) > 0.1 && speedKmh > 8 && !handbrake) {
+      if (Math.abs(steerInput) > 0.1 && speedKmh > 6 && !handbrake) {
         const dirSign = speedMs >= 0 ? 1 : -1;
-        chassisBody.applyTorqueImpulse({ x: 0, y: steerInput * dirSign * 42 * FIXED_DT, z: 0 }, true);
+        chassisBody.applyTorqueImpulse({ x: 0, y: steerInput * dirSign * 46 * FIXED_DT, z: 0 }, true);
       }
 
       // Auto-upright safety if car ever rolls over
@@ -2403,19 +2502,20 @@ async function boot() {
   $('canvasWrap').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xc9886b, 0.00105);
-  camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 2800);
+  scene.fog = new THREE.FogExp2(0xa8d2ff, 0.00072);
+  // Tighter near/far ratio (0.6 -> 1400) prevents distant depth-buffer z-fighting!
+  camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.6, 1400);
   pmremGen = new THREE.PMREMGenerator(renderer);
   pmremGen.compileEquirectangularShader();
 
-  sunLight = new THREE.DirectionalLight(0xffbe88, 2.25);
+  sunLight = new THREE.DirectionalLight(0xfff4dc, 2.6);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
   sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 220;
   sunLight.shadow.camera.left = -40; sunLight.shadow.camera.right = 40;
   sunLight.shadow.camera.top = 40; sunLight.shadow.camera.bottom = -40;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.03;
+  sunLight.shadow.bias = -0.0008;
+  sunLight.shadow.normalBias = 0.05;
   scene.add(sunLight, sunLight.target);
 
   hemiLight = new THREE.HemisphereLight(0xffb485, 0x2a2433, 0.72);
@@ -2460,7 +2560,7 @@ async function boot() {
 
   setLoadProgress(72, 'Loading HDR Reflections & Ferrari 458 (.GLB)...');
   await Promise.allSettled([
-    setMood('sunset'),
+    setMood('day'),
     loadCarModel(CAR_CATALOG[0]),
   ]);
 
