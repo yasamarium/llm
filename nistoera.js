@@ -1010,15 +1010,15 @@ async function buildRealF1Circuit(mapDef, token) {
     if (mergedB) {
       const bPal = makeBuildingWindowTexture('#2a2e38', '#ffe4b5', 0.25);
       const bMat = new THREE.MeshStandardMaterial({
-        color: mapDef.id === 'mc-1929' ? 0xd4cfc5 : 0xb8bec7,
-        map: mapDef.id === 'mc-1929' ? bPal.map : (pbr.concreteDiff || null),
-        emissiveMap: mapDef.id === 'mc-1929' ? bPal.emissiveMap : null,
-        emissive: new THREE.Color(mapDef.id === 'mc-1929' ? 0xffffff : 0x000000),
-        emissiveIntensity: 0.14,
-        roughness: 0.58,
-        metalness: 0.22,
+        color: mapDef.id === 'mc-1929' ? 0xdad5cb : 0xc6ccd6,
+        map: bPal.map,
+        emissiveMap: bPal.emissiveMap,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: mapDef.id === 'mc-1929' ? 0.16 : 0.08,
+        roughness: 0.56,
+        metalness: 0.25,
       });
-      if (mapDef.id === 'mc-1929') buildingMatsNight.push(bMat);
+      buildingMatsNight.push(bMat);
       const bMesh = new THREE.Mesh(mergedB, bMat);
       bMesh.receiveShadow = true;
       activeMapGroup.add(bMesh);
@@ -2075,7 +2075,9 @@ function setupUI() {
   document.querySelectorAll('[data-qual]').forEach((b) => b.addEventListener('click', () => setQuality(b.dataset.qual)));
 
   const syncTouchToggle = () => {
-    $('touchControls').classList.toggle('active', gameStarted && touchControlsEnabled);
+    const active = gameStarted && touchControlsEnabled;
+    $('touchControls').classList.toggle('active', active);
+    $('driveHUD').classList.toggle('touch-on', active);
     $('btnHudTouch').classList.toggle('active', touchControlsEnabled);
   };
   $('btnHudTouch').addEventListener('click', () => {
@@ -2331,8 +2333,8 @@ function animate(now) {
     _v2.set(0, 0.95, -24).applyMatrix4(carRoot.matrixWorld);
     camera.position.copy(_v1); camera.lookAt(_v2);
   } else {
-    const backDist = camModeIdx === 1 ? 10.6 : 6.9 + (currentSpeedKmh / 310) * 1.4;
-    const height = camModeIdx === 1 ? 4.2 : 2.7;
+    const backDist = camModeIdx === 1 ? 10.6 : 7.2 + (currentSpeedKmh / 310) * 1.4;
+    const height = camModeIdx === 1 ? 4.4 : 3.05;
     _v1.set(0, height, backDist).applyMatrix4(carRoot.matrixWorld);
     if (_v1.y < carPos.y + 1.05) _v1.y = carPos.y + 1.05;
     _v2.set(0, 1.05, -4.8).applyMatrix4(carRoot.matrixWorld);
