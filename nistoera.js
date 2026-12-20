@@ -483,7 +483,8 @@ function loadPropTemplate(name) {
 // Sky Dome & Coastal Ocean Shader
 // ---------------------------------------------------------------------------
 function buildSkyAndOcean() {
-  const skyGeom = new THREE.SphereGeometry(2600, 32, 18);
+  // Radius 1050 sits safely inside camera.far (1400) so the sky dome NEVER clips to black!
+  const skyGeom = new THREE.SphereGeometry(1050, 32, 18);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -784,7 +785,7 @@ async function buildRealF1Circuit(mapDef, token) {
     const rrx = p.x + r.x * runoffW, rrz = p.z + r.z * runoffW;
     runPos.push(rlx, p.y - 0.01, rlz, lx, p.y, lz, rx, p.y, rz, rrx, p.y - 0.01, rrz);
     runUv.push(0, vCoord, 1, vCoord, 0, vCoord, 1, vCoord);
-    const gravel = mapDef.water ? [0.68, 0.70, 0.74] : [0.76, 0.71, 0.62];
+    const gravel = mapDef.water ? [0.50, 0.52, 0.56] : [0.56, 0.51, 0.42];
     for (let k = 0; k < 4; k++) runCol.push(...gravel);
 
     // Vertical embankment skirts dropping down into terrain (eliminates any floating gaps or black seams!)
@@ -1728,6 +1729,7 @@ async function setMood(mood) {
     sunLight.color.setHex(0xfff4dc); sunLight.intensity = 2.65;
     hemiLight.color.setHex(0xb8dcff); hemiLight.groundColor.setHex(0x4b4439); hemiLight.intensity = 0.85;
     scene.fog.color.setHex(0xb6dcff); scene.fog.density = 0.00058;
+    scene.background = new THREE.Color(0x6fb3f2);
     renderer.toneMappingExposure = 0.96;
     buildingMatsNight.forEach((m) => m.emissiveIntensity = 0.05);
     lampGlowMats.forEach((m) => m.color.setHex(0x9ca3af));
@@ -1738,6 +1740,7 @@ async function setMood(mood) {
     sunLight.color.setHex(0x7ca2ff); sunLight.intensity = 0.55;
     hemiLight.color.setHex(0x2d3f75); hemiLight.groundColor.setHex(0x11121a); hemiLight.intensity = 0.6;
     scene.fog.color.setHex(0x101324); scene.fog.density = 0.0014;
+    scene.background = new THREE.Color(0x0a0d1c);
     renderer.toneMappingExposure = 1.18;
     buildingMatsNight.forEach((m) => m.emissiveIntensity = 0.95);
     lampGlowMats.forEach((m) => m.color.setHex(0xffe7aa));
@@ -1748,6 +1751,7 @@ async function setMood(mood) {
     sunLight.color.setHex(0xffbe88); sunLight.intensity = 2.25;
     hemiLight.color.setHex(0xffb485); hemiLight.groundColor.setHex(0x2a2433); hemiLight.intensity = 0.72;
     scene.fog.color.setHex(0xc9886b); scene.fog.density = 0.00105;
+    scene.background = new THREE.Color(0x825552);
     renderer.toneMappingExposure = 1.04;
     buildingMatsNight.forEach((m) => m.emissiveIntensity = 0.32);
     lampGlowMats.forEach((m) => m.color.setHex(0xffdfa0));
@@ -2502,7 +2506,8 @@ async function boot() {
   $('canvasWrap').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xa8d2ff, 0.00072);
+  scene.background = new THREE.Color(0x6fb3f2);
+  scene.fog = new THREE.FogExp2(0xb6dcff, 0.00058);
   // Tighter near/far ratio (0.6 -> 1400) prevents distant depth-buffer z-fighting!
   camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.6, 1400);
   pmremGen = new THREE.PMREMGenerator(renderer);
