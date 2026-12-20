@@ -36,12 +36,12 @@ const PBR_TEX_URLS = {
 };
 
 const MAP_CATALOG = [
-  { id: 'be-1925', name: 'Spa-Francorchamps', meta: '7.0 km • Real Elevation • F1', type: 'f1', defaultWidth: 15, treeColor: 0x1f4d28, water: false, samples: 400 },
-  { id: 'mc-1929', name: 'Monaco GP', meta: '3.3 km • Harbor Street • F1', type: 'f1', defaultWidth: 12.5, treeColor: 0x2d6634, water: true, samples: 340 },
-  { id: 'it-1922', name: 'Monza GP', meta: '5.8 km • High-Speed • F1', type: 'f1', defaultWidth: 15, treeColor: 0x295929, water: false, samples: 360 },
-  { id: 'jp-1962', name: 'Suzuka Circuit', meta: '5.8 km • Technical • F1', type: 'f1', defaultWidth: 14, treeColor: 0x24522f, water: false, samples: 380 },
-  { id: 'gb-1948', name: 'Silverstone GP', meta: '5.9 km • Fast Sweeps • F1', type: 'f1', defaultWidth: 16, treeColor: 0x355e2e, water: false, samples: 360 },
-  { id: 'alpine-glb', name: 'Alpine Track (.GLB)', meta: '606 KB • Sculpted 3D Mesh', type: 'glb', url: PMNDRS_TRACK_URL },
+  { id: 'be-1925', name: 'Spa-Francorchamps', meta: '7.0 km • Real Elevation • F1', type: 'f1', defaultWidth: 15, treeColor: 0x1f4d28, water: false, samples: 400, hasWidths: true },
+  { id: 'mc-1929', name: 'Monaco GP', meta: '3.3 km • Harbor Street • F1', type: 'f1', defaultWidth: 12.5, treeColor: 0x2d6634, water: true, samples: 340, hasWidths: false },
+  { id: 'it-1922', name: 'Monza GP', meta: '5.8 km • High-Speed • F1', type: 'f1', defaultWidth: 15, treeColor: 0x295929, water: false, samples: 360, hasWidths: true },
+  { id: 'jp-1962', name: 'Suzuka Circuit', meta: '5.8 km • Technical • F1', type: 'f1', defaultWidth: 14, treeColor: 0x24522f, water: false, samples: 380, hasWidths: true },
+  { id: 'gb-1948', name: 'Silverstone GP', meta: '5.9 km • Fast Sweeps • F1', type: 'f1', defaultWidth: 16, treeColor: 0x355e2e, water: false, samples: 360, hasWidths: true },
+  { id: 'alpine-glb', name: 'Canyon Bridge', meta: '606 KB • 3D .GLB Track', type: 'glb', url: PMNDRS_TRACK_URL },
   { id: 'sector-01', name: 'Bay City Sector 01', meta: 'Open World • Ramps & City', type: 'city' },
 ];
 
@@ -617,7 +617,7 @@ async function buildRealF1Circuit(mapDef, token) {
   const [geoRes, elevRes, twRes, terrRes, bldRes] = await Promise.all([
     fetch(`${F1_CDN}/circuits/${mapDef.id}.geojson`).then((r) => r.json()),
     fetch(`${F1_CDN}/elevations/${mapDef.id}.json`).then((r) => r.json()).catch(() => null),
-    fetch(`${F1_CDN}/track-widths/${mapDef.id}.json`).then((r) => r.json()).catch(() => null),
+    mapDef.hasWidths === false ? Promise.resolve(null) : fetch(`${F1_CDN}/track-widths/${mapDef.id}.json`).then((r) => r.ok ? r.json() : null).catch(() => null),
     fetch(`${F1_CDN}/environments/${mapDef.id}/terrain.json`).then((r) => r.json()).catch(() => null),
     fetch(`${F1_CDN}/environments/${mapDef.id}/buildings.json`).then((r) => r.json()).catch(() => null),
   ]);
@@ -1604,15 +1604,22 @@ async function loadCarModel(carDef, customLabel = null) {
       const w = model.getObjectByName(n);
       if (w) carWheelNodes.push({ obj: w, isFront: n.endsWith('fl') || n.endsWith('fr'), isFerrari: true });
     });
-    if (carDef.aoUrl) {
-      const aoTex = texLoader.load(carDef.aoUrl);
-      const aoMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.48, 4.96),
-        new THREE.MeshBasicMaterial({ map: aoTex, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, opacity: 0.72, depthWrite: false })
-      );
-      aoMesh.rotation.x = -Math.PI / 2; aoMesh.position.y = 0.025;
-      model.add(aoMesh);
-    }
+    // Soft feathered elliptical ground contact shadow (no hard rectangular box artifacts)
+    const shC = document.createElement('canvas'); shC.width = 128; shC.height = 256;
+    const shCtx = shC.getContext('2d');
+    shCtx.save(); shCtx.translate(64, 128); shCtx.scale(0.88, 1.0);
+    const rg = shCtx.createRadialGradient(0, 0, 12, 0, 0, 108);
+    rg.addColorStop(0, 'rgba(0,0,0,0.68)');
+    rg.addColorStop(0.62, 'rgba(0,0,0,0.34)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    shCtx.fillStyle = rg; shCtx.fillRect(-128, -128, 256, 256); shCtx.restore();
+    const shTex = new THREE.CanvasTexture(shC);
+    const aoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.55, 5.25),
+      new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })
+    );
+    aoMesh.rotation.x = -Math.PI / 2; aoMesh.position.y = 0.03;
+    model.add(aoMesh);
     model.position.y = -0.34;
   } else {
     const box = new THREE.Box3().setFromObject(model);
@@ -1829,6 +1836,29 @@ function renderMinimap(px, pz, yaw) {
     ctx.fillStyle = '#ff3b30';
     ctx.beginPath();
     ctx.moveTo(0, -6.5); ctx.lineTo(4.2, 4.8); ctx.lineTo(0, 2.2); ctx.lineTo(-4.2, 4.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  // Custom / GLB Track clean radar compass (avoids drawing Bay City grid)
+  if (currentMapId !== 'sector-01') {
+    const cx = sz / 2, cy = sz / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    [22, 42, 60].forEach((rad) => { ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(cx, 8); ctx.lineTo(cx, sz - 8); ctx.moveTo(8, cy); ctx.lineTo(sz - 8, cy); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', cx, 16);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-yaw);
+    ctx.fillStyle = '#ff3b30';
+    ctx.beginPath();
+    ctx.moveTo(0, -8); ctx.lineTo(5, 6); ctx.lineTo(0, 3); ctx.lineTo(-5, 6);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
