@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <title>NistoEra • Open-World WASM Driving</title>
+  <title>NistoEra 2.0 • Open-World WASM Driving</title>
   <link rel="icon" type="image/svg+xml" href="/icons/as-nistoera.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <meta name="description" content="NistoEra is a WebAssembly-powered open-world 3D driving sandbox with HDR reflections, real online GLB supercars, custom model loading, and modular expandable sectors.">
+  <meta name="description" content="NistoEra 2.0: 720m coastal open-world city, AI traffic, real GPS F1 circuits, 4-car AI racing, weather storms, radio, tuning shop, and WASM vehicle physics.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -27,8 +27,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
     :root {
       --bg: #000000;
-      --glass: rgba(10, 10, 14, 0.72);
-      --glass-strong: rgba(10, 10, 14, 0.90);
+      --glass: rgba(10, 10, 14, 0.74);
       --border: rgba(255, 255, 255, 0.13);
       --border-strong: rgba(255, 255, 255, 0.28);
       --text: #f5f5f7;
@@ -42,13 +41,8 @@
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #000; color: var(--text); font-family: var(--font);
-      -webkit-font-smoothing: antialiased;
-    }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
     body.driving, body.driving #canvasWrap { touch-action: none; overscroll-behavior: none; }
-
     #canvasWrap { position: fixed; inset: 0; z-index: 1; }
     #canvasWrap canvas { width: 100%; height: 100%; display: block; outline: none; }
 
@@ -57,17 +51,13 @@
       position: fixed; inset: 0; z-index: 120;
       background: radial-gradient(circle at 50% 42%, #13131b 0%, #050507 62%, #000 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-      padding: 24px; text-align: center;
-      transition: opacity 0.45s var(--ease), visibility 0.45s var(--ease);
+      padding: 24px; text-align: center; transition: opacity 0.45s var(--ease), visibility 0.45s var(--ease);
     }
     .loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .load-logo {
-      width: 68px; height: 68px; border-radius: 20px;
-      box-shadow: 0 20px 55px rgba(255, 59, 48, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.14);
-    }
+    .load-logo { width: 68px; height: 68px; border-radius: 20px; box-shadow: 0 20px 55px rgba(255, 59, 48, 0.2), 0 0 0 1px rgba(255,255,255,0.14); }
     .load-title { font-size: 36px; font-weight: 900; letter-spacing: -0.04em; background: linear-gradient(180deg, #fff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .load-sub { font-size: 13px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
-    .load-bar { width: 260px; max-width: 80vw; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+    .load-sub { font-size: 12.5px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+    .load-bar { width: 260px; max-width: 80vw; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden; }
     .load-fill { height: 100%; width: 8%; background: linear-gradient(90deg, #ff3b30, #ff9f0a, #fff); border-radius: 999px; transition: width 0.25s var(--ease); }
     .load-status { font-size: 12px; color: var(--muted); font-family: var(--mono); min-height: 18px; }
 
@@ -76,7 +66,7 @@
       position: fixed; inset: 0; z-index: 90;
       display: none; flex-direction: column; justify-content: space-between;
       padding: 28px 32px 34px; pointer-events: none;
-      background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.0) 35%, rgba(0,0,0,0.72) 100%);
+      background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.74) 100%);
     }
     .start-overlay.open { display: flex; }
     .start-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: auto; }
@@ -86,230 +76,213 @@
     .start-brand span { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
     .start-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; pointer-events: auto; }
     .start-cta-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
     .btn-drive {
-      padding: 14px 30px; border-radius: 14px; border: none;
-      background: #fff; color: #000; font-family: var(--font); font-size: 15px; font-weight: 800;
-      letter-spacing: -0.01em; cursor: pointer;
-      box-shadow: 0 12px 34px rgba(0,0,0,0.55);
-      transition: transform 0.16s var(--ease), background 0.16s ease;
+      padding: 14px 30px; border-radius: 14px; border: none; background: #fff; color: #000;
+      font-family: var(--font); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.55); transition: transform 0.16s var(--ease), background 0.16s ease;
     }
     .btn-drive:hover { background: #e5e5ea; transform: translateY(-1px); }
     .btn-drive:active { transform: scale(0.97); }
     .btn-glass {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 10px 15px; border-radius: 12px;
-      background: rgba(10, 10, 14, 0.84); border: 1px solid rgba(255, 255, 255, 0.18);
+      display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 12px;
+      background: rgba(10, 10, 14, 0.84); border: 1px solid rgba(255,255,255,0.18);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      color: var(--text); font-family: var(--font); font-size: 13px; font-weight: 600;
+      color: var(--text); font-family: var(--font); font-size: 12.5px; font-weight: 600;
       cursor: pointer; text-decoration: none; white-space: nowrap;
       transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease);
     }
     .btn-glass:hover { background: rgba(255,255,255,0.14); border-color: var(--border-strong); }
-    .btn-glass:active { transform: scale(0.97); }
     .btn-glass.active { background: #fff; color: #000; border-color: #fff; }
-    .btn-sm { padding: 7px 11px; font-size: 11.5px; border-radius: 10px; }
+    .btn-glass:disabled { opacity: 0.5; cursor: default; }
+    .btn-sm { padding: 7px 10px; font-size: 11px; border-radius: 10px; }
 
-    .start-hints {
-      display: flex; gap: 8px; flex-wrap: wrap; max-width: 560px;
-      font-size: 11px; color: rgba(255,255,255,0.78); font-family: var(--mono);
-    }
-    .key-hint {
-      padding: 5px 9px; border-radius: 8px; background: rgba(0,0,0,0.55);
-      border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px);
-    }
+    .start-hints { display: flex; gap: 7px; flex-wrap: wrap; max-width: 680px; font-size: 11px; color: rgba(255,255,255,0.78); font-family: var(--mono); }
+    .key-hint { padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px); }
 
     /* Active Driving HUD */
     .hud { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; }
     .hud.active { display: block; }
+    .hud.photo-hide { opacity: 0; pointer-events: none; }
+
+    .photo-exit {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 95;
+      display: none;
+    }
+    .photo-exit.show { display: inline-flex; }
 
     .hud-top-left {
-      position: absolute; top: 16px; left: 16px;
-      display: flex; align-items: center; gap: 7px; flex-wrap: wrap; max-width: calc(100vw - 180px);
+      position: absolute; top: 14px; left: 14px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 260px);
       pointer-events: auto;
     }
     .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 11px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
       background: var(--glass); border: 1px solid var(--border);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      font-size: 11.5px; font-weight: 700; font-family: var(--mono); color: var(--text);
+      font-size: 11px; font-weight: 700; font-family: var(--mono); color: var(--text);
     }
+    .pill-cash { color: #30d158; border-color: rgba(48,209,88,0.4); }
+    .pill-pos { display: none; color: #ffd60a; border-color: rgba(255,214,10,0.45); }
+    .pill-pos.show { display: inline-flex; }
+    .pill-lap { display: none; }
+    .pill-lap.show { display: inline-flex; }
     .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-    .pill-btn { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-    .pill-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--border-strong); }
+    .pill-btn { cursor: pointer; }
 
-    .hud-top-right {
-      position: absolute; top: 16px; right: 16px;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-      pointer-events: auto;
+    /* Center Action Banner (Drift Combo / Near Miss / Big Air / Speed Trap) */
+    .action-banner {
+      position: absolute; top: 72px; left: 50%; transform: translateX(-50%) translateY(-8px) scale(0.95);
+      text-align: center; pointer-events: none; opacity: 0;
+      padding: 8px 18px; border-radius: 14px;
+      background: rgba(10,10,14,0.82); border: 1px solid rgba(50,173,230,0.5);
+      backdrop-filter: blur(16px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
     }
-    .hud-actions-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .action-banner.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .action-banner strong { display: block; font-family: var(--mono); font-size: 17px; font-weight: 900; color: #fff; letter-spacing: -0.02em; }
+    .action-banner small { display: block; font-family: var(--mono); font-size: 10px; font-weight: 700; color: #32ade6; margin-top: 1px; }
+
+    .hud-top-right { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; pointer-events: auto; }
+    .hud-actions-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
 
     .minimap-box {
-      padding: 5px; border-radius: 16px;
-      background: var(--glass); border: 1px solid var(--border);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
-      position: relative;
+      padding: 5px; border-radius: 16px; background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); box-shadow: 0 12px 30px rgba(0,0,0,0.45); position: relative;
     }
-    .minimap-box canvas { width: 128px; height: 128px; border-radius: 12px; display: block; }
+    .minimap-box canvas { width: 132px; height: 132px; border-radius: 12px; display: block; }
     .minimap-tag {
-      position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%);
-      font-family: var(--mono); font-size: 9px; font-weight: 700;
-      padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.72); color: rgba(255,255,255,0.85);
-      white-space: nowrap;
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      font-family: var(--mono); font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: rgba(0,0,0,0.75); color: rgba(255,255,255,0.88); white-space: nowrap;
     }
 
-    /* Speedometer Cluster (Bottom Right) */
+    /* Speedometer */
     .speedo {
-      position: absolute; bottom: 20px; right: 20px;
-      min-width: 196px; padding: 14px 18px 13px; border-radius: 20px;
-      background: var(--glass); border: 1px solid var(--border);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.52);
-      display: flex; flex-direction: column; gap: 8px;
+      position: absolute; bottom: 18px; right: 18px; min-width: 196px; padding: 13px 16px 12px; border-radius: 20px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(20px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.52); display: flex; flex-direction: column; gap: 7px;
     }
     .speedo-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .speedo-num { font-family: var(--mono); font-size: 42px; font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; }
-    .speedo-unit { font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .speedo-num { font-family: var(--mono); font-size: 40px; font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; }
+    .speedo-unit { font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-weight: 700; }
     .speedo-gear {
       width: 34px; height: 34px; border-radius: 10px;
-      background: rgba(255, 59, 48, 0.18); border: 1px solid rgba(255, 59, 48, 0.45);
+      background: rgba(255,59,48,0.18); border: 1px solid rgba(255,59,48,0.45);
       color: #ff6961; font-family: var(--mono); font-size: 17px; font-weight: 800;
       display: flex; align-items: center; justify-content: center;
     }
     .bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
     .rpm-fill { height: 100%; width: 10%; border-radius: 999px; background: linear-gradient(90deg, #30d158, #ffd60a, #ff3b30); transition: width 0.06s linear; }
-    .nitro-row { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-family: var(--mono); color: var(--muted); }
+    .nitro-row { display: flex; justify-content: space-between; font-size: 10px; font-family: var(--mono); color: var(--muted); }
     .nitro-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #0a84ff, #64d2ff); transition: width 0.08s linear; }
 
-    /* Bottom-Left Car Info & Quick Keys */
-    .hud-bottom-left {
-      position: absolute; bottom: 20px; left: 20px;
-      display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
-    }
+    .hud-bottom-left { position: absolute; bottom: 18px; left: 18px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
     .car-badge {
-      padding: 8px 13px; border-radius: 12px;
-      background: var(--glass); border: 1px solid var(--border);
-      backdrop-filter: blur(16px); font-size: 12px; font-weight: 700;
-      display: flex; align-items: center; gap: 8px;
+      padding: 8px 13px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px;
     }
     .car-badge span { color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
 
-    /* Garage / Car Selector Drawer */
+    /* Tabbed Garage Drawer */
     .garage-overlay {
-      position: fixed; inset: 0; z-index: 100;
-      background: rgba(0, 0, 0, 0.52); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      display: flex; justify-content: flex-end;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease);
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.55); backdrop-filter: blur(14px);
+      display: flex; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease);
     }
     .garage-overlay.open { opacity: 1; pointer-events: auto; }
     .garage-panel {
-      width: 400px; max-width: 94vw; height: 100%;
-      background: linear-gradient(180deg, rgba(14,14,18,0.97) 0%, rgba(8,8,11,0.98) 100%);
-      border-left: 1px solid var(--border-strong);
-      padding: 22px 20px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 18px;
-      transform: translateX(30px); transition: transform 0.3s var(--ease);
+      width: 420px; max-width: 95vw; height: 100%;
+      background: linear-gradient(180deg, rgba(14,14,18,0.97) 0%, rgba(8,8,11,0.99) 100%);
+      border-left: 1px solid var(--border-strong); padding: 20px 18px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 16px;
+      transform: translateX(30px); transition: transform 0.28s var(--ease);
     }
     .garage-overlay.open .garage-panel { transform: translateX(0); }
-    .garage-head { display: flex; justify-content: space-between; align-items: center; }
-    .garage-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
-    .g-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+    .garage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .garage-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+    .g-cash { font-family: var(--mono); font-size: 12px; font-weight: 800; color: #30d158; padding: 4px 9px; border-radius: 999px; background: rgba(48,209,88,0.12); border: 1px solid rgba(48,209,88,0.35); }
 
-    .car-list { display: flex; flex-direction: column; gap: 8px; }
-    .car-card {
-      padding: 12px 14px; border-radius: 14px;
-      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      cursor: pointer; text-align: left; color: var(--text); font-family: var(--font);
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease);
-    }
-    .car-card:hover { background: rgba(255,255,255,0.09); border-color: var(--border-strong); }
-    .car-card.active { background: rgba(255,59,48,0.14); border-color: rgba(255,59,48,0.55); }
-    .car-card strong { display: block; font-size: 14px; font-weight: 700; }
-    .car-card small { display: block; font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
-    .car-tag { font-size: 10px; font-family: var(--mono); font-weight: 700; padding: 3px 7px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #e5e7eb; flex-shrink: 0; }
+    .g-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: rgba(255,255,255,0.04); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
+    .g-tab { padding: 7px 4px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-family: var(--font); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .g-tab.active { background: #fff; color: #000; }
+    .g-pane { display: none; flex-direction: column; gap: 14px; }
+    .g-pane.active { display: flex; }
+    .g-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 7px; }
 
-    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
-    .swatch {
-      width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22);
-      cursor: pointer; transition: transform 0.14s var(--ease), border-color 0.14s ease;
-    }
-    .swatch:hover { transform: scale(1.1); }
-    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
-
-    .custom-glb-box {
-      padding: 13px; border-radius: 14px; background: rgba(255,255,255,0.035);
-      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px;
-    }
-    .g-input {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      color: #fff; font-family: var(--mono); font-size: 12px; outline: none; user-select: text;
-    }
-    .g-input:focus { border-color: var(--border-strong); }
-
-    .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .quality-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-
-    /* Mobile Touch Controls — True Multi-Touch Steering Pad */
-    .touch-controls {
-      position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none;
-      touch-action: none;
-    }
-    .touch-controls.active { display: block; }
-    .touch-pad-left {
-      position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); left: max(16px, env(safe-area-inset-left, 16px));
-      display: flex; gap: 12px; pointer-events: auto; touch-action: none;
-      padding: 6px; border-radius: 22px; background: rgba(10,10,14,0.28);
-    }
-    .touch-pad-right {
-      position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); right: max(16px, env(safe-area-inset-right, 16px));
-      display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: auto; touch-action: none;
-    }
-    .touch-row { display: flex; gap: 10px; touch-action: none; }
-    .t-btn {
-      width: 68px; height: 68px; border-radius: 20px;
-      background: rgba(14,14,20,0.72); border: 1.5px solid rgba(255,255,255,0.24);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      color: #fff; font-size: 20px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
-      touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
-      transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
-    }
-    .t-btn.wide { width: 78px; font-size: 11px; letter-spacing: 0.04em; font-family: var(--mono); height: 48px; border-radius: 15px; }
-    .t-btn.pressed { background: rgba(255,255,255,0.34); border-color: #fff; transform: scale(0.94); }
-    .t-btn.gas { width: 76px; height: 76px; background: rgba(48,209,88,0.26); border-color: rgba(48,209,88,0.65); }
-    .t-btn.gas.pressed { background: rgba(48,209,88,0.58); border-color: #fff; }
-    .t-btn.brake { height: 76px; background: rgba(255,59,48,0.26); border-color: rgba(255,59,48,0.62); }
-    .t-btn.brake.pressed { background: rgba(255,59,48,0.58); border-color: #fff; }
-    .t-btn.nitro { background: rgba(10,132,255,0.28); border-color: rgba(10,132,255,0.62); }
-    .t-btn.nitro.pressed { background: rgba(10,132,255,0.62); border-color: #fff; }
-    .lap-pill { display: none; }
-    .lap-pill.show { display: inline-flex; }
-    .hud.touch-on .speedo { bottom: auto; top: 204px; right: 16px; min-width: 158px; padding: 10px 13px; }
-    .hud.touch-on .speedo-num { font-size: 32px; }
-    .hud.touch-on .hud-bottom-left { display: none; }
     .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
     .map-card {
-      padding: 10px 11px; border-radius: 12px;
-      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 2px;
-      cursor: pointer; text-align: left; color: var(--text); font-family: var(--font);
-      transition: background 0.16s ease, border-color 0.16s ease;
+      padding: 10px 11px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 3px; cursor: pointer; text-align: left; color: var(--text); font-family: var(--font);
     }
     .map-card:hover { background: rgba(255,255,255,0.09); border-color: var(--border-strong); }
     .map-card.active { background: rgba(10,132,255,0.18); border-color: rgba(10,132,255,0.65); }
-    .map-card strong { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
-    .map-card small { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+    .map-card strong { font-size: 12.5px; font-weight: 700; }
+    .map-card small { font-size: 9.5px; color: var(--muted); font-family: var(--mono); }
+    .map-badge { align-self: flex-start; font-size: 8.5px; font-family: var(--mono); font-weight: 800; padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,0.1); color: #e5e7eb; margin-top: 2px; }
+
+    .mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .car-list { display: flex; flex-direction: column; gap: 7px; }
+    .car-card {
+      padding: 11px 13px; border-radius: 13px; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      cursor: pointer; text-align: left; color: var(--text); font-family: var(--font);
+    }
+    .car-card:hover { background: rgba(255,255,255,0.09); }
+    .car-card.active { background: rgba(255,59,48,0.14); border-color: rgba(255,59,48,0.55); }
+    .car-card strong { display: block; font-size: 13px; font-weight: 700; }
+    .car-card small { display: block; font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+    .car-tag { font-size: 9.5px; font-family: var(--mono); font-weight: 700; padding: 3px 7px; border-radius: 999px; background: rgba(255,255,255,0.09); color: #fff; flex-shrink: 0; }
+    .car-tag.locked { background: rgba(255,214,10,0.16); color: #ffd60a; border: 1px solid rgba(255,214,10,0.4); }
+
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch { width: 29px; height: 29px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    .tune-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    }
+    .tune-row strong { display: block; font-size: 12.5px; }
+    .tune-row small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .tune-bars { display: flex; gap: 4px; margin-top: 6px; }
+    .tune-bars i { width: 24px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); display: block; }
+    .tune-bars i.on { background: #30d158; }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .stat-pill { padding: 10px; border-radius: 11px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+    .stat-pill span { display: block; font-size: 10px; color: var(--muted); font-family: var(--mono); }
+    .stat-pill strong { display: block; font-size: 15px; margin-top: 2px; font-family: var(--mono); }
+
+    .custom-glb-box { padding: 12px; border-radius: 13px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .g-input { width: 100%; padding: 9px 11px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #fff; font-family: var(--mono); font-size: 11.5px; outline: none; user-select: text; }
+
+    /* Mobile Multi-Touch Pad */
+    .touch-controls { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; touch-action: none; }
+    .touch-controls.active { display: block; }
+    .touch-pad-left { position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); left: max(16px, env(safe-area-inset-left, 16px)); display: flex; gap: 12px; pointer-events: auto; touch-action: none; padding: 6px; border-radius: 22px; background: rgba(10,10,14,0.28); }
+    .touch-pad-right { position: absolute; bottom: max(22px, env(safe-area-inset-bottom, 22px)); right: max(16px, env(safe-area-inset-right, 16px)); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: auto; touch-action: none; }
+    .touch-row { display: flex; gap: 10px; touch-action: none; }
+    .t-btn {
+      width: 68px; height: 68px; border-radius: 20px; background: rgba(14,14,20,0.72); border: 1.5px solid rgba(255,255,255,0.24);
+      backdrop-filter: blur(14px); color: #fff; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      touch-action: none; user-select: none;
+    }
+    .t-btn.wide { width: 78px; font-size: 11px; font-family: var(--mono); height: 48px; border-radius: 15px; }
+    .t-btn.pressed { background: rgba(255,255,255,0.34); border-color: #fff; transform: scale(0.94); }
+    .t-btn.gas { width: 76px; height: 76px; background: rgba(48,209,88,0.26); border-color: rgba(48,209,88,0.65); }
+    .t-btn.brake { height: 76px; background: rgba(255,59,48,0.26); border-color: rgba(255,59,48,0.62); }
+    .t-btn.nitro { background: rgba(10,132,255,0.28); border-color: rgba(10,132,255,0.62); }
+
+    .hud.touch-on .speedo { bottom: auto; top: 210px; right: 14px; min-width: 156px; padding: 10px 13px; }
+    .hud.touch-on .speedo-num { font-size: 32px; }
+    .hud.touch-on .hud-bottom-left { display: none; }
 
     .toast {
       position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
       background: rgba(12,12,16,0.92); border: 1px solid var(--border-strong); color: #fff;
-      padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-      opacity: 0; pointer-events: none; z-index: 150;
-      transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; z-index: 150; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -318,42 +291,41 @@
       .start-brand h1 { font-size: 22px; }
       .start-hints { display: none; }
       .minimap-box canvas { width: 88px; height: 88px; }
-      .speedo { bottom: auto; top: 148px; right: 12px; min-width: 122px; padding: 8px 11px; border-radius: 15px; }
+      .speedo { bottom: auto; top: 150px; right: 10px; min-width: 122px; padding: 8px 11px; border-radius: 15px; }
       .speedo-num { font-size: 26px; }
       .hud-bottom-left { display: none; }
-      .hud-top-left { top: 10px; left: 10px; max-width: 58vw; }
+      .hud-top-left { top: 10px; left: 10px; max-width: 55vw; }
       .hud-top-right { top: 10px; right: 10px; }
-      .hud-actions-row { max-width: 44vw; }
-      .btn-sm { padding: 5px 8px; font-size: 10.5px; }
-      .pill { padding: 4px 8px; font-size: 10px; }
+      .hud-actions-row { max-width: 46vw; }
+      .btn-sm { padding: 5px 8px; font-size: 10px; }
+      .pill { padding: 4px 8px; font-size: 9.5px; }
     }
   </style>
   <script src="/gate.js"></script>
   <link rel="stylesheet" href="/minimal-black.css">
 </head>
 <body>
-
   <div id="canvasWrap"></div>
 
-  <!-- Loading Screen -->
+  <!-- Loading Overlay -->
   <div id="loadingScreen" class="loading-screen">
     <img src="/icons/as-nistoera.svg" alt="NistoEra" class="load-logo">
     <div>
-      <div class="load-title">NISTOERA</div>
-      <div class="load-sub">Real Circuits &bull; 3D Assets &bull; WASM Physics</div>
+      <div class="load-title">NISTOERA 2.0</div>
+      <div class="load-sub">Los Bay City &bull; AI Traffic &bull; F1 Circuits &bull; WASM</div>
     </div>
     <div class="load-bar"><div id="loadFill" class="load-fill"></div></div>
     <div id="loadStatus" class="load-status">Initializing WebAssembly Engine...</div>
   </div>
 
-  <!-- Start / Showroom Overlay -->
+  <!-- Start Overlay -->
   <div id="startOverlay" class="start-overlay">
     <div class="start-top">
       <div class="start-brand">
         <img src="/icons/as-nistoera.svg" alt="NistoEra">
         <div>
-          <h1>NISTOERA</h1>
-          <span id="startMapLabel">Spa-Francorchamps &bull; Real 3D Circuit</span>
+          <h1>NISTOERA 2.0</h1>
+          <span id="startMapLabel">Los Bay City &bull; Open World</span>
         </div>
       </div>
       <a href="/" class="btn-glass">Back to Portal</a>
@@ -363,16 +335,19 @@
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="start-cta-group">
           <button id="btnStartDrive" class="btn-drive" type="button">Drive Now</button>
-          <button id="btnOpenMapsStart" class="btn-glass" type="button">Tracks &amp; Maps</button>
-          <button id="btnOpenGarageStart" class="btn-glass" type="button">Cars &amp; 3D Models</button>
-          <button id="btnMoodCycleStart" class="btn-glass" type="button">Mood: Daylight</button>
+          <button id="btnOpenMapsStart" class="btn-glass" type="button">World &amp; Modes</button>
+          <button id="btnOpenGarageStart" class="btn-glass" type="button">Cars &amp; Tune</button>
+          <button id="btnMoodCycleStart" class="btn-glass" type="button">Weather: Daylight</button>
         </div>
         <div class="start-hints">
-          <span class="key-hint">W A S D / Arrows Drive</span>
-          <span class="key-hint">SPACE Drift / Handbrake</span>
-          <span class="key-hint">SHIFT Nitro Boost</span>
+          <span class="key-hint">W A S D Drive</span>
+          <span class="key-hint">SPACE Drift</span>
+          <span class="key-hint">SHIFT Nitro</span>
           <span class="key-hint">C Camera</span>
+          <span class="key-hint">B Look Back</span>
+          <span class="key-hint">P Photo</span>
           <span class="key-hint">G Garage</span>
+          <span class="key-hint">T Weather</span>
           <span class="key-hint">H Lights</span>
           <span class="key-hint">R Reset</span>
         </div>
@@ -380,13 +355,20 @@
     </div>
   </div>
 
-  <!-- Active Driving HUD -->
+  <!-- Active HUD -->
   <div id="driveHUD" class="hud">
     <div class="hud-top-left">
-      <div class="pill"><span class="pill-dot" id="wasmDot"></span><span id="wasmBadge">WASM Physics</span></div>
+      <div class="pill"><span class="pill-dot" id="wasmDot"></span><span id="wasmBadge">WASM</span></div>
       <div class="pill" id="fpsBadge">60 FPS</div>
+      <div class="pill pill-cash" id="cashBadge">$1,500</div>
       <button type="button" class="pill pill-btn" id="moodBadge">Daylight</button>
-      <div class="pill lap-pill" id="lapBadge">LAP 1 &bull; 00:00.0</div>
+      <div class="pill pill-pos" id="posBadge">POS 1/4</div>
+      <div class="pill pill-lap" id="lapBadge">LAP 1 &bull; 00:00.0</div>
+    </div>
+
+    <div id="actionBanner" class="action-banner">
+      <strong id="bannerTitle">DRIFT</strong>
+      <small id="bannerSub">×2 COMBO</small>
     </div>
 
     <div class="hud-top-right">
@@ -394,6 +376,7 @@
         <button type="button" class="btn-glass btn-sm" id="btnHudGarage">Garage [G]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudCam">Cam [C]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudLights">Lights [H]</button>
+        <button type="button" class="btn-glass btn-sm" id="btnHudPhoto">Photo [P]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudTouch">Touch</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudSound">Audio</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudReset">Reset [R]</button>
@@ -401,7 +384,7 @@
       </div>
       <div class="minimap-box">
         <canvas id="minimapCanvas" width="136" height="136"></canvas>
-        <div class="minimap-tag" id="minimapTag">SPA-FRANCORCHAMPS</div>
+        <div class="minimap-tag" id="minimapTag">LOS BAY CITY</div>
       </div>
     </div>
 
@@ -426,7 +409,9 @@
     </div>
   </div>
 
-  <!-- Mobile Touch Controls (Pointer-ID multi-touch + slide steering) -->
+  <button type="button" id="photoExitBtn" class="btn-glass photo-exit">Exit Photo Mode [P]</button>
+
+  <!-- Mobile Multi-Touch Pad -->
   <div id="touchControls" class="touch-controls">
     <div id="touchSteerPad" class="touch-pad-left">
       <button type="button" class="t-btn" data-t="left" aria-label="Steer Left">&larr;</button>
@@ -438,80 +423,112 @@
         <button type="button" class="t-btn wide" data-t="handbrake" aria-label="Drift">DRIFT</button>
       </div>
       <div class="touch-row">
-        <button type="button" class="t-btn brake" data-t="brake" aria-label="Brake or Reverse">BRK</button>
-        <button type="button" class="t-btn gas" data-t="gas" aria-label="Accelerate">GAS</button>
+        <button type="button" class="t-btn brake" data-t="brake" aria-label="Brake">BRK</button>
+        <button type="button" class="t-btn gas" data-t="gas" aria-label="Gas">GAS</button>
       </div>
     </div>
   </div>
 
-  <!-- Garage / Online 3D Model Selector Drawer -->
+  <!-- Tabbed Garage & World Control Drawer -->
   <div id="garageOverlay" class="garage-overlay">
     <div class="garage-panel">
       <div class="garage-head">
-        <h2>Garage &amp; 3D Models</h2>
-        <button id="btnCloseGarage" class="btn-glass btn-sm" type="button">Close</button>
-      </div>
-
-      <div>
-        <div class="g-label">Select Realistic Track / Map</div>
-        <div id="mapList" class="map-grid"></div>
-      </div>
-
-      <div>
-        <div class="g-label">Select Online Supercar (.GLB)</div>
-        <div id="carList" class="car-list"></div>
-      </div>
-
-      <div>
-        <div class="g-label">Clearcoat Body Paint</div>
-        <div id="paintSwatches" class="swatches"></div>
-      </div>
-
-      <div class="custom-glb-box">
-        <div class="g-label" style="margin-bottom:0;">Load Any Custom 3D Car (.GLB / .GLTF)</div>
-        <input id="customGlbUrl" class="g-input" type="url" placeholder="https://.../supercar.glb">
-        <div style="display:flex;gap:8px;">
-          <button id="btnLoadGlbUrl" class="btn-glass btn-sm active" type="button" style="flex:1;justify-content:center;">Load URL</button>
-          <button id="btnPickGlbFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload .GLB</button>
-          <input id="customGlbFile" type="file" accept=".glb,.gltf" style="display:none;">
-        </div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.45;">Auto-scales, grounds to asphalt, binds steering/spinning wheels, and enables HDR clearcoat reflections.</div>
-      </div>
-
-      <div class="custom-glb-box">
-        <div class="g-label" style="margin-bottom:0;">Load 3D Track / Map (.GLB) &bull; WASM TriMesh</div>
-        <input id="customMapUrl" class="g-input" type="url" placeholder="https://.../spa-2009.glb">
-        <div style="display:flex;gap:8px;">
-          <button id="btnLoadMapUrl" class="btn-glass btn-sm active" type="button" style="flex:1;justify-content:center;">Load Map URL</button>
-          <button id="btnPickMapFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload Map</button>
-          <input id="customMapFile" type="file" accept=".glb,.gltf" style="display:none;">
-        </div>
-        <button id="btnRestoreSector01" class="btn-glass btn-sm" type="button" style="justify-content:center;display:none;">Return to Spa-Francorchamps</button>
-        <div style="font-size:11px;color:var(--muted);line-height:1.45;">Built-in circuits use real GPS elevation, OSM grandstands, Poly Haven CC0 PBR asphalt/terrain, and CC0 trackside `.glb` props. You can also load any custom `.glb` map from <a href="/cdn" style="color:#64d2ff;text-decoration:none;">AS Cloud CDN</a> or disk.</div>
-      </div>
-
-      <div>
-        <div class="g-label">Environment &amp; HDR Lighting</div>
-        <div class="mood-row">
-          <button type="button" class="btn-glass btn-sm" data-mood="sunset" style="justify-content:center;">Sunset</button>
-          <button type="button" class="btn-glass btn-sm" data-mood="day" style="justify-content:center;">Daylight</button>
-          <button type="button" class="btn-glass btn-sm" data-mood="night" style="justify-content:center;">Night</button>
+        <h2>Garage &amp; World</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="g-cash" id="garageCash">$1,500</span>
+          <button id="btnCloseGarage" class="btn-glass btn-sm" type="button">Close</button>
         </div>
       </div>
 
-      <div>
-        <div class="g-label">Graphics Quality</div>
-        <div class="quality-row">
-          <button type="button" class="btn-glass btn-sm" data-qual="ultra" style="justify-content:center;">Ultra</button>
-          <button type="button" class="btn-glass btn-sm" data-qual="high" style="justify-content:center;">High</button>
-          <button type="button" class="btn-glass btn-sm" data-qual="balanced" style="justify-content:center;">60 FPS</button>
+      <div class="g-tabs">
+        <button type="button" class="g-tab active" data-tab="maps">Maps</button>
+        <button type="button" class="g-tab" data-tab="cars">Cars</button>
+        <button type="button" class="g-tab" data-tab="tune">Tune</button>
+        <button type="button" class="g-tab" data-tab="world">World</button>
+      </div>
+
+      <!-- MAPS & MODES TAB -->
+      <div id="pane-maps" class="g-pane active">
+        <div>
+          <div class="g-label">Game Mode</div>
+          <div id="modeRow" class="mode-row"></div>
+        </div>
+        <div>
+          <div class="g-label">Open World &amp; Real F1 Circuits</div>
+          <div id="mapList" class="map-grid"></div>
+        </div>
+        <div class="custom-glb-box">
+          <div class="g-label" style="margin-bottom:0;">Custom 3D Track (.GLB / .GLTF)</div>
+          <input id="customMapUrl" class="g-input" type="url" placeholder="https://.../track.glb">
+          <div style="display:flex;gap:8px;">
+            <button id="btnLoadMapUrl" class="btn-glass btn-sm active" type="button" style="flex:1;justify-content:center;">Load URL</button>
+            <button id="btnPickMapFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload</button>
+            <input id="customMapFile" type="file" accept=".glb,.gltf" style="display:none;">
+          </div>
+          <button id="btnRestoreCity" class="btn-glass btn-sm" type="button" style="justify-content:center;display:none;">Return to Los Bay City</button>
+        </div>
+      </div>
+
+      <!-- CARS & PAINT TAB -->
+      <div id="pane-cars" class="g-pane">
+        <div>
+          <div class="g-label">Showroom &amp; Unlockable Cars (.GLB)</div>
+          <div id="carList" class="car-list"></div>
+        </div>
+        <div>
+          <div class="g-label">Body Paint Color</div>
+          <div id="paintSwatches" class="swatches"></div>
+        </div>
+        <div>
+          <div class="g-label">Paint Finish</div>
+          <div id="finishRow" class="grid-2"></div>
+        </div>
+        <div class="custom-glb-box">
+          <div class="g-label" style="margin-bottom:0;">Custom 3D Car (.GLB / .GLTF)</div>
+          <input id="customGlbUrl" class="g-input" type="url" placeholder="https://.../car.glb">
+          <div style="display:flex;gap:8px;">
+            <button id="btnLoadGlbUrl" class="btn-glass btn-sm active" type="button" style="flex:1;justify-content:center;">Load URL</button>
+            <button id="btnPickGlbFile" class="btn-glass btn-sm" type="button" style="flex:1;justify-content:center;">Upload</button>
+            <input id="customGlbFile" type="file" accept=".glb,.gltf" style="display:none;">
+          </div>
+        </div>
+      </div>
+
+      <!-- TUNE & STATS TAB -->
+      <div id="pane-tune" class="g-pane">
+        <div>
+          <div class="g-label">Performance Upgrades (Persisted)</div>
+          <div id="tuningList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div>
+          <div class="g-label">Career Records</div>
+          <div id="statsBox" class="stats-grid"></div>
+        </div>
+      </div>
+
+      <!-- WORLD, WEATHER & RADIO TAB -->
+      <div id="pane-world" class="g-pane">
+        <div>
+          <div class="g-label">Weather &amp; Lighting</div>
+          <div id="weatherRow" class="grid-2"></div>
+        </div>
+        <div>
+          <div class="g-label">In-Car Radio Station</div>
+          <div id="radioRow" class="grid-2"></div>
+        </div>
+        <div>
+          <div class="g-label">Graphics Quality</div>
+          <div class="grid-3">
+            <button type="button" class="btn-glass btn-sm" data-qual="ultra" style="justify-content:center;">Ultra</button>
+            <button type="button" class="btn-glass btn-sm" data-qual="high" style="justify-content:center;">High</button>
+            <button type="button" class="btn-glass btn-sm" data-qual="balanced" style="justify-content:center;">60 FPS</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
-
-  <script type="module" src="/nistoera.js"></script>
+  <script type="module" src="/nistoera/main.js"></script>
 </body>
 </html>

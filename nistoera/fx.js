@@ -1,0 +1,294 @@
+// nistoera/fx.js — Volumetric Cloud Sky, Ocean, 3D Rain Storm, Lightning, Smoke/Dust & Tire Skids
+import * as THREE from 'three';
+
+const MAX_SKIDS = 200;
+const RAIN_COUNT = 1100;
+
+export class WorldFX {
+  constructor(scene, texBank) {
+    this.scene = scene;
+    this.texBank = texBank;
+    this.skyDome = null;
+    this.skyMat = null;
+    this.sunFlare = null;
+    this.oceanMesh = null;
+    this.oceanMat = null;
+    this.smokePool = [];
+    this.activeSmoke = [];
+    this.skidInst = null;
+    this.skidCursor = 0;
+    this.skidLastX = 0;
+    this.skidLastZ = 0;
+    this.rainLines = null;
+    this.rainGeo = null;
+    this.raining = false;
+    this.lightningTimer = 7;
+    this.lightningFlash = 0;
+    this._dummy = new THREE.Object3D();
+    this._v = new THREE.Vector3();
+  }
+
+  init() {
+    this.texBank.ensureProcedural();
+
+    // Radius 1050 safely sits inside camera.far (1400) — NEVER clips to black!
+    this.skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uTop: { value: new THREE.Color(0x1f62c9) },
+        uHorizon: { value: new THREE.Color(0xbce0ff) },
+        uCloudLit: { value: new THREE.Color(0xffffff) },
+        uCloudShade: { value: new THREE.Color(0x9cb4d1) },
+        uCloudAmt: { value: 0.48 },
+        uSunDir: { value: new THREE.Vector3(0.45, 0.62, -0.64).normalize() },
+        uSunCol: { value: new THREE.Color(0xfff5d6) },
+        uStars: { value: 0.0 },
+        uFlash: { value: 0.0 },
+      },
+      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime, uCloudAmt, uStars, uFlash;
+        uniform vec3 uTop, uHorizon, uCloudLit, uCloudShade, uSunDir, uSunCol;
+        varying vec3 vDir;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453123); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+        }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<4;i++){ v += a*noise(p); p *= 2.06; a *= 0.5; } return v; }
+        void main(){
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uTop, pow(h, 0.52));
+          float sd = max(dot(d, normalize(uSunDir)), 0.0);
+          col += uSunCol * (pow(sd, 7.0)*0.24 + pow(sd, 90.0)*0.45 + pow(sd, 480.0)*1.4);
+          if(d.y > 0.03){
+            vec2 cuv = d.xz / (d.y + 0.16) * 1.45 + vec2(uTime*0.014, uTime*0.008);
+            float cl = fbm(cuv);
+            float dt = fbm(cuv*2.2 - vec2(uTime*0.01, 0.0));
+            float dens = smoothstep(0.56 - uCloudAmt*0.24, 0.84, cl*0.72 + dt*0.28) * smoothstep(0.03, 0.20, d.y);
+            float edge = smoothstep(0.45, 0.9, fbm(cuv + uSunDir.xz*0.12));
+            vec3 cCol = mix(uCloudShade, uCloudLit, clamp(0.45 + sd*0.55 - edge*0.25, 0.0, 1.0));
+            col = mix(col, cCol, dens * 0.84);
+          }
+          if(uStars > 0.01 && d.y > 0.05){
+            vec2 sp = floor(d.xz / (d.y + 0.1) * 110.0);
+            col += vec3(0.9,0.95,1.0) * pow(hash(sp), 26.0) * uStars * smoothstep(0.05, 0.35, d.y);
+          }
+          col += vec3(0.75, 0.86, 1.0) * uFlash;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(1050, 36, 22), this.skyMat);
+    this.scene.add(this.skyDome);
+
+    this.sunFlare = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.texBank.sunFlare, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.65,
+    }));
+    this.sunFlare.scale.set(220, 220, 1);
+    this.scene.add(this.sunFlare);
+
+    this.oceanMat = new THREE.ShaderMaterial({
+      transparent: true,
+      uniforms: {
+        uTime: { value: 0 },
+        uSkyTop: { value: new THREE.Color(0x1f62c9) },
+        uSkyH: { value: new THREE.Color(0xbce0ff) },
+        uSunDir: { value: new THREE.Vector3(0.45, 0.62, -0.64).normalize() },
+        uSunCol: { value: new THREE.Color(0xfff5d6) },
+      },
+      vertexShader: `varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+      fragmentShader: `
+        uniform float uTime; uniform vec3 uSkyTop, uSkyH, uSunDir, uSunCol; varying vec3 vW;
+        void main(){
+          float dx = cos(vW.x*0.14 + uTime*1.2)*0.09 + sin(vW.z*0.25 - uTime*0.9)*0.04;
+          float dz = sin(vW.z*0.18 - uTime*1.1)*0.09 + cos(vW.x*0.22 + uTime*0.8)*0.04;
+          vec3 N = normalize(vec3(dx, 1.0, dz));
+          vec3 V = normalize(cameraPosition - vW);
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          vec3 base = vec3(0.02, 0.14, 0.26);
+          vec3 refl = mix(uSkyH, uSkyTop, clamp(reflect(-V, N).y*0.8 + 0.15, 0.0, 1.0));
+          vec3 H = normalize(normalize(uSunDir) + V);
+          gl_FragColor = vec4(mix(base, refl, 0.35 + fres*0.65) + uSunCol * pow(max(dot(N, H), 0.0), 140.0)*1.4, 0.92);
+        }
+      `,
+    });
+    this.oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(3600, 3600), this.oceanMat);
+    this.oceanMesh.rotation.x = -Math.PI / 2;
+    this.oceanMesh.visible = false;
+    this.scene.add(this.oceanMesh);
+
+    // Smoke / Dust Particle Pool
+    const sGeom = new THREE.SphereGeometry(0.38, 6, 6);
+    for (let i = 0; i < 64; i++) {
+      const m = new THREE.Mesh(sGeom, new THREE.MeshBasicMaterial({ color: 0xe6e8ec, transparent: true, opacity: 0, depthWrite: false }));
+      m.visible = false;
+      this.scene.add(m);
+      this.smokePool.push(m);
+    }
+
+    // Tire Skid Marks Ribbon Pool
+    const skGeom = new THREE.PlaneGeometry(0.38, 1.35);
+    skGeom.rotateX(-Math.PI / 2);
+    this.skidInst = new THREE.InstancedMesh(skGeom, new THREE.MeshBasicMaterial({
+      color: 0x0c0d10, transparent: true, opacity: 0.44, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+    }), MAX_SKIDS);
+    this.skidInst.frustumCulled = false;
+    this.clearSkids();
+    this.scene.add(this.skidInst);
+
+    // 3D Rain Storm Streak System
+    const rainPos = new Float32Array(RAIN_COUNT * 6);
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const x = (Math.random() - 0.5) * 90, y = Math.random() * 44, z = (Math.random() - 0.5) * 90;
+      rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = z;
+      rainPos[i * 6 + 3] = x - 0.14; rainPos[i * 6 + 4] = y - 1.9; rainPos[i * 6 + 5] = z;
+    }
+    this.rainGeo = new THREE.BufferGeometry();
+    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    this.rainLines = new THREE.LineSegments(this.rainGeo, new THREE.LineBasicMaterial({ color: 0xc2ddff, transparent: true, opacity: 0.42 }));
+    this.rainLines.frustumCulled = false;
+    this.rainLines.visible = false;
+    this.scene.add(this.rainLines);
+  }
+
+  applyMood(mood, sunLight, hemiLight, renderer, buildingMats, lampMats) {
+    const u = this.skyMat.uniforms;
+    this.raining = mood === 'storm';
+    this.rainLines.visible = this.raining;
+
+    if (mood === 'day') {
+      u.uTop.value.setHex(0x1f62c9); u.uHorizon.value.setHex(0xbce0ff);
+      u.uCloudLit.value.setHex(0xffffff); u.uCloudShade.value.setHex(0x9cb4d1); u.uCloudAmt.value = 0.46;
+      u.uSunDir.value.set(0.45, 0.62, -0.64).normalize(); u.uSunCol.value.setHex(0xfff5d6); u.uStars.value = 0;
+      sunLight.color.setHex(0xfff4dc); sunLight.intensity = 2.65;
+      hemiLight.color.setHex(0xc4e2ff); hemiLight.groundColor.setHex(0x524c3e); hemiLight.intensity = 0.88;
+      this.scene.fog.color.setHex(0xb8dcff); this.scene.fog.density = 0.00055;
+      this.scene.background = new THREE.Color(0x6fb3f2);
+      renderer.toneMappingExposure = 0.98;
+      this.sunFlare.material.color.setHex(0xfff7dc); this.sunFlare.material.opacity = 0.65; this.sunFlare.visible = true;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.02);
+      lampMats.forEach((m) => m.color.setHex(0x9ca3af));
+    } else if (mood === 'night') {
+      u.uTop.value.setHex(0x04081a); u.uHorizon.value.setHex(0x1c2544);
+      u.uCloudLit.value.setHex(0x3a4a78); u.uCloudShade.value.setHex(0x11182c); u.uCloudAmt.value = 0.4;
+      u.uSunDir.value.set(-0.4, 0.36, -0.82).normalize(); u.uSunCol.value.setHex(0x7ca2ff); u.uStars.value = 1.0;
+      sunLight.color.setHex(0x88b0ff); sunLight.intensity = 0.68;
+      hemiLight.color.setHex(0x344a85); hemiLight.groundColor.setHex(0x141620); hemiLight.intensity = 0.72;
+      this.scene.fog.color.setHex(0x11162a); this.scene.fog.density = 0.0011;
+      this.scene.background = new THREE.Color(0x090d1e);
+      renderer.toneMappingExposure = 1.24;
+      this.sunFlare.material.color.setHex(0x9bbdff); this.sunFlare.material.opacity = 0.3; this.sunFlare.visible = true;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.95);
+      lampMats.forEach((m) => m.color.setHex(0xffe7aa));
+    } else if (mood === 'storm') {
+      u.uTop.value.setHex(0x1b2636); u.uHorizon.value.setHex(0x526174);
+      u.uCloudLit.value.setHex(0x7b8a9c); u.uCloudShade.value.setHex(0x28323e); u.uCloudAmt.value = 0.95;
+      u.uSunDir.value.set(0.2, 0.45, -0.8).normalize(); u.uSunCol.value.setHex(0x9eb8d6); u.uStars.value = 0;
+      sunLight.color.setHex(0x9db4cc); sunLight.intensity = 1.15;
+      hemiLight.color.setHex(0x63768c); hemiLight.groundColor.setHex(0x232a33); hemiLight.intensity = 0.9;
+      this.scene.fog.color.setHex(0x4c5a6c); this.scene.fog.density = 0.0018;
+      this.scene.background = new THREE.Color(0x3c4856);
+      renderer.toneMappingExposure = 1.02;
+      this.sunFlare.visible = false;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.65);
+      lampMats.forEach((m) => m.color.setHex(0xffe6a6));
+    } else {
+      u.uTop.value.setHex(0x284378); u.uHorizon.value.setHex(0xf49b63);
+      u.uCloudLit.value.setHex(0xffd7a8); u.uCloudShade.value.setHex(0x8f5b6b); u.uCloudAmt.value = 0.58;
+      u.uSunDir.value.set(0.58, 0.25, -0.77).normalize(); u.uSunCol.value.setHex(0xffdca8); u.uStars.value = 0.12;
+      sunLight.color.setHex(0xffc992); sunLight.intensity = 2.45;
+      hemiLight.color.setHex(0xffc092); hemiLight.groundColor.setHex(0x3b2f3d); hemiLight.intensity = 0.82;
+      this.scene.fog.color.setHex(0xdc9973); this.scene.fog.density = 0.0008;
+      this.scene.background = new THREE.Color(0xa67068);
+      renderer.toneMappingExposure = 1.06;
+      this.sunFlare.material.color.setHex(0xffd6a0); this.sunFlare.material.opacity = 0.85; this.sunFlare.visible = true;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.32);
+      lampMats.forEach((m) => m.color.setHex(0xffdfa0));
+    }
+    this.oceanMat.uniforms.uSkyTop.value.copy(u.uTop.value);
+    this.oceanMat.uniforms.uSkyH.value.copy(u.uHorizon.value);
+    this.oceanMat.uniforms.uSunDir.value.copy(u.uSunDir.value);
+    this.oceanMat.uniforms.uSunCol.value.copy(u.uSunCol.value);
+  }
+
+  spawnPuff(pos, kind = 'smoke') {
+    if (!this.smokePool.length) return;
+    const m = this.smokePool.pop();
+    m.position.copy(pos);
+    if (kind === 'dust') { m.material.color.setHex(0xbaa888); m.scale.setScalar(0.85); m.material.opacity = 0.46; }
+    else if (kind === 'spray') { m.material.color.setHex(0xc8dcf0); m.scale.setScalar(0.9); m.material.opacity = 0.34; }
+    else { m.material.color.setHex(0xe8ebf0); m.scale.setScalar(0.72); m.material.opacity = 0.40; }
+    m.visible = true;
+    this.activeSmoke.push({ m, life: kind === 'dust' ? 0.88 : 0.72, max: kind === 'dust' ? 0.88 : 0.72, vy: kind === 'dust' ? 1.15 : 0.82 });
+  }
+
+  dropSkidPair(carMat, carPos, carYaw, groundY) {
+    if (Math.hypot(carPos.x - this.skidLastX, carPos.z - this.skidLastZ) < 0.75) return;
+    this.skidLastX = carPos.x; this.skidLastZ = carPos.z;
+    for (const side of [-0.82, 0.82]) {
+      this._v.set(side, 0, 1.28).applyMatrix4(carMat);
+      this._dummy.position.set(this._v.x, groundY + 0.035, this._v.z);
+      this._dummy.rotation.set(0, carYaw, 0);
+      this._dummy.scale.set(1, 1, 1);
+      this._dummy.updateMatrix();
+      this.skidInst.setMatrixAt(this.skidCursor, this._dummy.matrix);
+      this.skidCursor = (this.skidCursor + 1) % MAX_SKIDS;
+    }
+    this.skidInst.instanceMatrix.needsUpdate = true;
+  }
+
+  clearSkids() {
+    if (!this.skidInst) return;
+    this._dummy.position.set(0, -999, 0); this._dummy.updateMatrix();
+    for (let i = 0; i < MAX_SKIDS; i++) this.skidInst.setMatrixAt(i, this._dummy.matrix);
+    this.skidInst.instanceMatrix.needsUpdate = true;
+  }
+
+  update(dt, now, carPos, audioEngine) {
+    this.skyMat.uniforms.uTime.value = now * 0.001;
+    this.skyDome.position.set(carPos.x, carPos.y * 0.15, carPos.z);
+    if (this.sunFlare.visible) this.sunFlare.position.copy(this.skyDome.position).addScaledVector(this.skyMat.uniforms.uSunDir.value, 960);
+    if (this.oceanMesh.visible) this.oceanMat.uniforms.uTime.value = now * 0.001;
+
+    // Rain fall + periodic lightning flash
+    if (this.raining) {
+      this.rainLines.position.set(carPos.x, carPos.y, carPos.z);
+      const arr = this.rainGeo.attributes.position.array;
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        let y = arr[i * 6 + 1] - dt * 52;
+        if (y < -4) y = 40;
+        arr[i * 6 + 1] = y;
+        arr[i * 6 + 4] = y - 1.9;
+      }
+      this.rainGeo.attributes.position.needsUpdate = true;
+
+      this.lightningTimer -= dt;
+      if (this.lightningTimer <= 0) {
+        this.lightningFlash = 0.95;
+        this.lightningTimer = 7 + Math.random() * 10;
+        if (audioEngine) audioEngine.playThunder();
+      }
+    }
+    if (this.lightningFlash > 0) {
+      this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
+      this.skyMat.uniforms.uFlash.value = this.lightningFlash;
+    } else if (this.skyMat.uniforms.uFlash.value !== 0) {
+      this.skyMat.uniforms.uFlash.value = 0;
+    }
+
+    // Smoke & Dust puff update
+    for (let i = this.activeSmoke.length - 1; i >= 0; i--) {
+      const s = this.activeSmoke[i];
+      s.life -= dt;
+      if (s.life <= 0) { s.m.visible = false; this.smokePool.push(s.m); this.activeSmoke.splice(i, 1); continue; }
+      const t = 1 - s.life / s.max;
+      s.m.position.y += s.vy * dt;
+      s.m.scale.setScalar(0.75 + t * 2.5);
+      s.m.material.opacity = (1 - t) * 0.36;
+    }
+  }
+}
