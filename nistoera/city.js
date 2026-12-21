@@ -368,8 +368,18 @@ export async function buildLosBayCity(ctx) {
   buildSteelBridge(group, wallX + 78, 0, HWY_W - 2, 160, concMat, steelMat, bridgeDeckMat, addStaticBox);
   buildSteelBridge(group, wallX + 68, -HIGHWAY_RING, ROAD_W, 140, concMat, steelMat, bridgeDeckMat, addStaticBox);
 
-  // Boardwalk Pier on SE Waterfront (flush with approach road!)
-  const pierMat = new THREE.MeshStandardMaterial({ color: 0x8b6a4a, roughness: 0.9 });
+  // Boardwalk Pier on SE Waterfront (textured wooden planks, flush with approach road!)
+  const pC = document.createElement('canvas'); pC.width = 256; pC.height = 256;
+  const pCtx = pC.getContext('2d');
+  pCtx.fillStyle = '#8b6a4a'; pCtx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 24) {
+    pCtx.fillStyle = x % 48 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,235,205,0.06)';
+    pCtx.fillRect(x, 0, 22, 256);
+    pCtx.fillStyle = 'rgba(30,18,10,0.45)'; pCtx.fillRect(x + 22, 0, 2, 256);
+  }
+  const pierTex = new THREE.CanvasTexture(pC); pierTex.colorSpace = THREE.SRGBColorSpace;
+  pierTex.wrapS = THREE.RepeatWrapping; pierTex.wrapT = THREE.RepeatWrapping; pierTex.repeat.set(6, 1);
+  const pierMat = new THREE.MeshStandardMaterial({ map: pierTex, roughness: 0.88 });
   const pier = new THREE.Mesh(new THREE.BoxGeometry(84, 0.65, 16), pierMat);
   pier.position.set(wallX + 42, -0.22, AVE_POS);
   pier.receiveShadow = true;

@@ -113,7 +113,7 @@
 
     .hud-top-left {
       position: absolute; top: 14px; left: 14px;
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 260px);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: min(430px, 44vw);
       pointer-events: auto;
     }
     .pill {
@@ -215,8 +215,8 @@
 
     .car-stats { display: flex; gap: 7px; margin-top: 5px; font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
     .car-stats span { display: inline-flex; align-items: center; gap: 3px; }
-    .car-stats i { display: inline-block; width: 32px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.16); position: relative; overflow: hidden; }
-    .car-stats i::after { content: ''; position: absolute; inset: 0; background: #30d158; }
+    .car-stats i.stat-track { display: inline-block; width: 34px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.16); position: relative; overflow: hidden; }
+    .car-stats i.stat-track b { display: block; height: 100%; border-radius: 99px; background: #30d158; }
 
     .mod-slider { display: flex; flex-direction: column; gap: 4px; padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
     .mod-slider-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
@@ -297,7 +297,7 @@
     .hud.touch-on .hud-bottom-left { display: none; }
 
     .toast {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      position: fixed; top: 132px; left: 50%; transform: translateX(-50%) translateY(-10px);
       background: rgba(12,12,16,0.92); border: 1px solid var(--border-strong); color: #fff;
       padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
       opacity: 0; pointer-events: none; z-index: 150; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);

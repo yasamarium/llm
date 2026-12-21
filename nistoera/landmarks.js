@@ -243,9 +243,12 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
   // =========================================================================
   // 5. ROTATING FERRIS WHEEL ON BOARDWALK PIER + HELIPAD
   // =========================================================================
-  const fwX = 384, fwZ = 112;
+  const fwX = 406, fwZ = 112;
+  const fwMount = new THREE.Group();
+  fwMount.position.set(fwX, 17.5, fwZ);
+  fwMount.rotation.y = Math.PI / 2;
   const fwHub = new THREE.Group();
-  fwHub.position.set(fwX, 17, fwZ);
+  fwMount.add(fwHub);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(13.5, 0.42, 8, 28), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.6 }));
   fwHub.add(rim);
   const rim2 = rim.clone(); rim2.position.z = 2.6; fwHub.add(rim2);
@@ -259,10 +262,10 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
     gond.position.set(Math.cos(a) * 13.5, Math.sin(a) * 13.5, 1.3);
     fwHub.add(gond);
   }
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.7, 20, 6), steelMat);
-  legL.position.set(fwX - 5, 9, fwZ - 1); legL.rotation.z = -0.25; group.add(legL);
-  const legR = legL.clone(); legR.position.x = fwX + 5; legR.rotation.z = 0.25; group.add(legR);
-  group.add(fwHub);
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 21, 6), steelMat);
+  legL.position.set(fwX, 9.5, fwZ - 6.8); legL.rotation.x = 0.24; group.add(legL);
+  const legR = legL.clone(); legR.position.z = fwZ + 6.8; legR.rotation.x = -0.24; group.add(legR);
+  group.add(fwMount);
   animHooks.push((dt) => { fwHub.rotation.z += dt * 0.28; });
 
   // Helipad H on South-East Plaza

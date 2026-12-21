@@ -639,9 +639,9 @@ function renderCarList() {
         <strong>${c.name}</strong>
         <small>${c.meta} • ${c.topSpeed} KM/H</small>
         <div class="car-stats">
-          <span>SPD <i style="width:${spdPct}%"></i></span>
-          <span>GRP <i style="width:${h.gripRating}%"></i></span>
-          <span>DRF <i style="width:${h.driftRating}%"></i></span>
+          <span>SPD <i class="stat-track"><b style="width:${spdPct}%"></b></i></span>
+          <span>GRP <i class="stat-track"><b style="width:${h.gripRating}%"></b></i></span>
+          <span>DRF <i class="stat-track"><b style="width:${h.driftRating}%"></b></i></span>
         </div>
       </div>
       <span class="car-tag${own ? '' : ' locked'}">${tag}</span>

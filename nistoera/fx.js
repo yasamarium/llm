@@ -73,9 +73,10 @@ export class WorldFX {
             vec3 cCol = mix(uCloudShade, uCloudLit, clamp(0.45 + sd*0.55 - edge*0.25, 0.0, 1.0));
             col = mix(col, cCol, dens * 0.84);
           }
-          if(uStars > 0.01 && d.y > 0.05){
-            vec2 sp = floor(d.xz / (d.y + 0.1) * 110.0);
-            col += vec3(0.9,0.95,1.0) * pow(hash(sp), 26.0) * uStars * smoothstep(0.05, 0.35, d.y);
+          if(uStars > 0.01 && d.y > 0.14){
+            vec2 sp = floor(d.xz / (d.y + 0.06) * 85.0);
+            float st = pow(hash(sp), 64.0) * step(0.985, hash(sp + 17.3));
+            col += vec3(0.92,0.96,1.0) * st * uStars * 1.4 * smoothstep(0.14, 0.42, d.y);
           }
           col += vec3(0.75, 0.86, 1.0) * uFlash;
           gl_FragColor = vec4(col, 1.0);
@@ -104,15 +105,19 @@ export class WorldFX {
       fragmentShader: `
         uniform float uTime; uniform vec3 uSkyTop, uSkyH, uSunDir, uSunCol; varying vec3 vW;
         void main(){
-          float dx = cos(vW.x*0.14 + uTime*1.2)*0.09 + sin(vW.z*0.25 - uTime*0.9)*0.04;
-          float dz = sin(vW.z*0.18 - uTime*1.1)*0.09 + cos(vW.x*0.22 + uTime*0.8)*0.04;
-          vec3 N = normalize(vec3(dx, 1.0, dz));
-          vec3 V = normalize(cameraPosition - vW);
-          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
-          vec3 base = vec3(0.02, 0.14, 0.26);
-          vec3 refl = mix(uSkyH, uSkyTop, clamp(reflect(-V, N).y*0.8 + 0.15, 0.0, 1.0));
+          vec3 V = cameraPosition - vW;
+          float dist = length(V);
+          V /= max(dist, 0.001);
+          float w1 = sin(vW.x * 0.09 + vW.z * 0.06 + uTime * 1.1) * 0.04;
+          float w2 = cos(vW.z * 0.13 - vW.x * 0.07 - uTime * 0.85) * 0.03;
+          vec3 N = normalize(vec3(w1, 1.0, w2));
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+          vec3 base = vec3(0.02, 0.12, 0.24);
+          vec3 refl = mix(uSkyH, uSkyTop, clamp(reflect(-V, N).y * 0.85 + 0.1, 0.0, 1.0));
           vec3 H = normalize(normalize(uSunDir) + V);
-          gl_FragColor = vec4(mix(base, refl, 0.35 + fres*0.65) + uSunCol * pow(max(dot(N, H), 0.0), 140.0)*1.4, 0.92);
+          vec3 water = mix(base, refl, 0.32 + fres * 0.62) + uSunCol * pow(max(dot(N, H), 0.0), 160.0) * 1.1;
+          float fogF = smoothstep(180.0, 920.0, dist);
+          gl_FragColor = vec4(mix(water, uSkyH, fogF), 0.94);
         }
       `,
     });
@@ -252,7 +257,7 @@ export class WorldFX {
     const sunset = Math.exp(-Math.pow((elev - 0.14) / 0.22, 2));
 
     u.uSunDir.value.set(sx, elev > 0 ? sy : 0.35, -0.64).normalize();
-    u.uStars.value = night * 0.95;
+    u.uStars.value = Math.max(0, Math.min(1, (night - 0.55) / 0.40));
 
     const cDayTop = new THREE.Color(0x1f62c9), cSetTop = new THREE.Color(0x284378), cNitTop = new THREE.Color(0x04081a);
     const cDayH = new THREE.Color(0xbce0ff), cSetH = new THREE.Color(0xf49b63), cNitH = new THREE.Color(0x1c2544);

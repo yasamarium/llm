@@ -105,8 +105,9 @@ export class PoliceSystem {
   _spawnUnit(playerPos, idx) {
     const ang = (idx / 5) * Math.PI * 2 + Math.random() * 0.9;
     const dist = 56 + Math.random() * 34;
-    let sx = playerPos.x + Math.cos(ang) * dist;
+    let sx = Math.min(304, playerPos.x + Math.cos(ang) * dist);
     let sz = playerPos.z + Math.sin(ang) * dist;
+    if (sx > 296) sx = 250 + Math.random() * 42;
 
     // Keep outside buildings
     for (const b of this.buildingRects) {
@@ -211,6 +212,15 @@ export class PoliceSystem {
 
       u.holder.position.x -= Math.sin(u.yaw) * u.speed * dt;
       u.holder.position.z -= Math.cos(u.yaw) * u.speed * dt;
+      // Keep police cruisers off open ocean water (allow bridges & pier only!)
+      const pz = u.holder.position.z;
+      const onDeck = Math.abs(pz) < 9.5 || Math.abs(pz + 232) < 8.5 || Math.abs(pz - 112) < 7.5;
+      if (!onDeck && u.holder.position.x > 308) {
+        u.holder.position.x = 308;
+        u.yaw = Math.PI - u.yaw;
+      } else if (u.holder.position.x > 392) {
+        u.holder.position.x = 392;
+      }
       u.holder.position.y = Math.max(0.06, Math.min(playerPos.y, 0.25));
       u.holder.rotation.y = u.yaw;
 
