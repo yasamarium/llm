@@ -196,6 +196,30 @@ export class WorldFX {
       this.sunFlare.visible = false;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.65);
       lampMats.forEach((m) => m.color.setHex(0xffe6a6));
+    } else if (mood === 'fog') {
+      u.uTop.value.setHex(0x6b7f94); u.uHorizon.value.setHex(0xcbd5e1);
+      u.uCloudLit.value.setHex(0xe2e8f0); u.uCloudShade.value.setHex(0x94a3b8); u.uCloudAmt.value = 0.85;
+      u.uSunDir.value.set(0.3, 0.42, -0.82).normalize(); u.uSunCol.value.setHex(0xf1f5f9); u.uStars.value = 0;
+      sunLight.color.setHex(0xe2e8f0); sunLight.intensity = 1.45;
+      hemiLight.color.setHex(0xdbeafe); hemiLight.groundColor.setHex(0x475569); hemiLight.intensity = 0.95;
+      this.scene.fog.color.setHex(0xcbd5e1); this.scene.fog.density = 0.0042;
+      this.scene.background = new THREE.Color(0xbcc8d6);
+      renderer.toneMappingExposure = 0.96;
+      this.sunFlare.visible = false;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.35);
+      lampMats.forEach((m) => m.color.setHex(0xffe7aa));
+    } else if (mood === 'haze') {
+      u.uTop.value.setHex(0x3a64a3); u.uHorizon.value.setHex(0xfbd399);
+      u.uCloudLit.value.setHex(0xfff1d6); u.uCloudShade.value.setHex(0xd4a373); u.uCloudAmt.value = 0.38;
+      u.uSunDir.value.set(0.62, 0.38, -0.68).normalize(); u.uSunCol.value.setHex(0xffe6b3); u.uStars.value = 0;
+      sunLight.color.setHex(0xffe0aa); sunLight.intensity = 2.6;
+      hemiLight.color.setHex(0xffdfba); hemiLight.groundColor.setHex(0x5c4b37); hemiLight.intensity = 0.85;
+      this.scene.fog.color.setHex(0xefd1a8); this.scene.fog.density = 0.0014;
+      this.scene.background = new THREE.Color(0xdcb98f);
+      renderer.toneMappingExposure = 1.04;
+      this.sunFlare.material.color.setHex(0xffe8b8); this.sunFlare.material.opacity = 0.8; this.sunFlare.visible = true;
+      buildingMats.forEach((m) => m.emissiveIntensity = 0.14);
+      lampMats.forEach((m) => m.color.setHex(0xffe4aa));
     } else {
       u.uTop.value.setHex(0x284378); u.uHorizon.value.setHex(0xf49b63);
       u.uCloudLit.value.setHex(0xffd7a8); u.uCloudShade.value.setHex(0x8f5b6b); u.uCloudAmt.value = 0.58;
@@ -213,6 +237,49 @@ export class WorldFX {
     this.oceanMat.uniforms.uSkyH.value.copy(u.uHorizon.value);
     this.oceanMat.uniforms.uSunDir.value.copy(u.uSunDir.value);
     this.oceanMat.uniforms.uSunCol.value.copy(u.uSunCol.value);
+  }
+
+  // Smooth 24-Hour Dynamic Sky/Sun/Fog Clock (0..24)
+  applyClockHour(hr, sunLight, hemiLight, renderer, buildingMats, lampMats) {
+    const h = ((hr % 24) + 24) % 24;
+    const u = this.skyMat.uniforms;
+    // Sun arc: rises 6:00, zenith 12:30, sets 19:00
+    const sunAng = ((h - 6) / 13) * Math.PI;
+    const elev = Math.sin(sunAng);
+    const sx = Math.cos(sunAng) * 0.85;
+    const sy = Math.max(0.08, Math.abs(elev) * 0.88);
+    const night = Math.max(0, Math.min(1, elev < 0 ? 1 : (elev < 0.25 ? 1 - elev / 0.25 : 0)));
+    const sunset = Math.exp(-Math.pow((elev - 0.14) / 0.22, 2));
+
+    u.uSunDir.value.set(sx, elev > 0 ? sy : 0.35, -0.64).normalize();
+    u.uStars.value = night * 0.95;
+
+    const cDayTop = new THREE.Color(0x1f62c9), cSetTop = new THREE.Color(0x284378), cNitTop = new THREE.Color(0x04081a);
+    const cDayH = new THREE.Color(0xbce0ff), cSetH = new THREE.Color(0xf49b63), cNitH = new THREE.Color(0x1c2544);
+    u.uTop.value.copy(cDayTop).lerp(cSetTop, sunset * 0.85).lerp(cNitTop, night);
+    u.uHorizon.value.copy(cDayH).lerp(cSetH, sunset * 0.92).lerp(cNitH, night);
+    u.uCloudLit.value.setHex(0xffffff).lerp(new THREE.Color(0xffcfa0), sunset * 0.85).lerp(new THREE.Color(0x3a4a78), night);
+    u.uCloudShade.value.setHex(0x9cb4d1).lerp(new THREE.Color(0x8f5b6b), sunset * 0.75).lerp(new THREE.Color(0x11182c), night);
+    u.uSunCol.value.setHex(0xfff5d6).lerp(new THREE.Color(0xffb878), sunset).lerp(new THREE.Color(0x7ca2ff), night);
+
+    sunLight.intensity = Math.max(0.65, 2.65 * (1 - night * 0.75));
+    sunLight.color.copy(u.uSunCol.value);
+    hemiLight.intensity = 0.88 - night * 0.18;
+    this.scene.fog.color.copy(u.uHorizon.value);
+    this.scene.fog.density = 0.00058 + night * 0.00055 + sunset * 0.00025;
+    this.scene.background = u.uTop.value.clone().lerp(u.uHorizon.value, 0.45);
+    renderer.toneMappingExposure = 0.98 + night * 0.24 + sunset * 0.08;
+    this.sunFlare.visible = !this.raining;
+    this.sunFlare.material.color.copy(u.uSunCol.value);
+    this.sunFlare.material.opacity = 0.65 + sunset * 0.2 - night * 0.35;
+
+    buildingMats.forEach((m) => m.emissiveIntensity = 0.04 + night * 0.92 + sunset * 0.28);
+    lampMats.forEach((m) => m.color.setHex(night > 0.25 || sunset > 0.35 ? 0xffe4a0 : 0x9ca3af));
+    this.oceanMat.uniforms.uSkyTop.value.copy(u.uTop.value);
+    this.oceanMat.uniforms.uSkyH.value.copy(u.uHorizon.value);
+    this.oceanMat.uniforms.uSunDir.value.copy(u.uSunDir.value);
+    this.oceanMat.uniforms.uSunCol.value.copy(u.uSunCol.value);
+    return { isDark: night > 0.4 };
   }
 
   spawnPuff(pos, kind = 'smoke') {

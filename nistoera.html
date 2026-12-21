@@ -201,9 +201,27 @@
     .garage-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
     .g-cash { font-family: var(--mono); font-size: 12px; font-weight: 800; color: #30d158; padding: 4px 9px; border-radius: 999px; background: rgba(48,209,88,0.12); border: 1px solid rgba(48,209,88,0.35); }
 
-    .g-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: rgba(255,255,255,0.04); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
-    .g-tab { padding: 7px 4px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-family: var(--font); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .g-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: rgba(255,255,255,0.04); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
+    .g-tab { padding: 7px 2px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-family: var(--font); font-size: 10.5px; font-weight: 700; cursor: pointer; }
     .g-tab.active { background: #fff; color: #000; }
+
+    .speed-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: 0; background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(10,132,255,0.34) 100%); transition: opacity 0.14s ease; }
+    .pill-wanted { display: none; color: #ffd60a; border-color: rgba(255,59,48,0.65); background: rgba(255,59,48,0.22); letter-spacing: 2px; animation: policeBlink 0.7s infinite alternate; }
+    .pill-wanted.show { display: inline-flex; }
+    .pill-wanted.escape { border-color: rgba(10,132,255,0.65); background: rgba(10,132,255,0.22); color: #93c5fd; }
+    @keyframes policeBlink { from { opacity: 0.72; } to { opacity: 1.0; } }
+    .pill-fly { display: none; color: #32ade6; border-color: rgba(50,173,230,0.6); background: rgba(50,173,230,0.16); }
+    .pill-fly.show { display: inline-flex; }
+
+    .car-stats { display: flex; gap: 7px; margin-top: 5px; font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
+    .car-stats span { display: inline-flex; align-items: center; gap: 3px; }
+    .car-stats i { display: inline-block; width: 32px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.16); position: relative; overflow: hidden; }
+    .car-stats i::after { content: ''; position: absolute; inset: 0; background: #30d158; }
+
+    .mod-slider { display: flex; flex-direction: column; gap: 4px; padding: 9px 11px; border-radius: 11px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
+    .mod-slider-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .mod-slider-head span:last-child { font-family: var(--mono); color: #32ade6; }
+    .mod-slider input[type=range] { width: 100%; accent-color: #32ade6; cursor: pointer; }
     .g-pane { display: none; flex-direction: column; gap: 14px; }
     .g-pane.active { display: flex; }
     .g-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 7px; }
@@ -306,6 +324,7 @@
 </head>
 <body>
   <div id="canvasWrap"></div>
+  <div id="speedVignette" class="speed-vignette"></div>
 
   <!-- Loading Overlay -->
   <div id="loadingScreen" class="loading-screen">
@@ -361,6 +380,8 @@
       <div class="pill"><span class="pill-dot" id="wasmDot"></span><span id="wasmBadge">WASM</span></div>
       <div class="pill" id="fpsBadge">60 FPS</div>
       <div class="pill pill-cash" id="cashBadge">$1,500</div>
+      <div class="pill pill-wanted" id="wantedBadge">★☆☆☆☆</div>
+      <div class="pill pill-fly" id="flyBadge">FLY [F9]</div>
       <button type="button" class="pill pill-btn" id="moodBadge">Daylight</button>
       <div class="pill pill-pos" id="posBadge">POS 1/4</div>
       <div class="pill pill-lap" id="lapBadge">LAP 1 &bull; 00:00.0</div>
@@ -373,6 +394,7 @@
 
     <div class="hud-top-right">
       <div class="hud-actions-row">
+        <button type="button" class="btn-glass btn-sm" id="btnHudMods">Mods [F4]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudGarage">Garage [G]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudCam">Cam [C]</button>
         <button type="button" class="btn-glass btn-sm" id="btnHudLights">Lights [H]</button>
@@ -444,6 +466,7 @@
         <button type="button" class="g-tab active" data-tab="maps">Maps</button>
         <button type="button" class="g-tab" data-tab="cars">Cars</button>
         <button type="button" class="g-tab" data-tab="tune">Tune</button>
+        <button type="button" class="g-tab" data-tab="mods">Mods</button>
         <button type="button" class="g-tab" data-tab="world">World</button>
       </div>
 
@@ -503,6 +526,51 @@
         <div>
           <div class="g-label">Career Records</div>
           <div id="statsBox" class="stats-grid"></div>
+        </div>
+      </div>
+
+      <!-- MODS & TRAINER TAB (0 0 0 / [F4]) -->
+      <div id="pane-mods" class="g-pane">
+        <div>
+          <div class="g-label">Vehicle Powers &amp; Physics ([F9] Fly)</div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button type="button" class="btn-glass btn-sm" id="btnToggleFly" style="justify-content:center;">Fly Mode: OFF [F9]</button>
+            <button type="button" class="btn-glass btn-sm" id="btnNeverWanted" style="justify-content:center;">Never Wanted</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div class="mod-slider"><div class="mod-slider-head"><span>Engine Power Boost</span><span id="boostVal">1.0×</span></div><input id="boostSlider" type="range" min="1" max="10" step="0.5" value="1"></div>
+            <div class="mod-slider"><div class="mod-slider-head"><span>Time Scale (Slow-Mo)</span><span id="timeVal">1.00×</span></div><input id="timeSlider" type="range" min="0.2" max="1.5" step="0.05" value="1"></div>
+            <div class="mod-slider"><div class="mod-slider-head"><span>Gravity (Moon → Heavy)</span><span id="gravVal">1.00×</span></div><input id="gravSlider" type="range" min="0.2" max="1.6" step="0.05" value="1"></div>
+          </div>
+        </div>
+        <div>
+          <div class="g-label">24-Hour World Clock</div>
+          <div class="mod-slider">
+            <div class="mod-slider-head"><span>Clock Time</span><span id="clockVal">12:30</span></div>
+            <input id="clockSlider" type="range" min="0" max="23.9" step="0.25" value="12.5">
+            <button type="button" class="btn-glass btn-sm" id="btnAutoClock" style="justify-content:center;margin-top:4px;">Auto Day/Night Cycle</button>
+          </div>
+        </div>
+        <div>
+          <div class="g-label">Police Chase &amp; Quick Actions</div>
+          <div class="grid-2">
+            <button type="button" class="btn-glass btn-sm" id="btnWantedPlus" style="justify-content:center;">+1 Wanted Star</button>
+            <button type="button" class="btn-glass btn-sm" id="btnWantedFive" style="justify-content:center;">5-Star Chaos</button>
+            <button type="button" class="btn-glass btn-sm" id="btnWantedClear" style="justify-content:center;">Clear Stars</button>
+            <button type="button" class="btn-glass btn-sm active" id="btnAddCash" style="justify-content:center;">+$5,000 Cash</button>
+          </div>
+        </div>
+        <div>
+          <div class="g-label">Quick Teleport (Los Bay City v3)</div>
+          <div id="teleportGrid" class="grid-2"></div>
+        </div>
+        <div class="custom-glb-box">
+          <div class="g-label" style="margin-bottom:0;">Command Code (Shortcut: 0 0 0)</div>
+          <div style="display:flex;gap:6px;">
+            <input id="cheatInput" class="g-input" type="text" placeholder="FLYCAR / MOON / CHAOS / SLOWMO">
+            <button type="button" id="btnRunCheat" class="btn-glass btn-sm active">Run</button>
+          </div>
+          <div style="font-size:10px;color:var(--muted);line-height:1.4;">Codes: FLYCAR, TURBO, HYPER, MOON, EARTH, SLOWMO, NORMAL, CHAOS, CLEAR, CASH, STORM, NIGHT, SUNSET, MIDDAY</div>
         </div>
       </div>
 

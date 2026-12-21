@@ -22,6 +22,9 @@ import { buildLosBayCity } from './city.js';
 import { buildRealF1Circuit, loadCustomMapGlb } from './circuits.js';
 import { TrafficAndRivals } from './traffic.js';
 import { MissionSystem } from './missions.js';
+import { getHandlingProfile, applyHandlingToController, computeGearAndRpm, stepFlyMode } from './handling.js';
+import { PoliceSystem } from './police.js';
+import { TELEPORT_SPOTS, createTrainerController, formatClockHour } from './trainer.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -29,8 +32,18 @@ const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigato
 // Three.js / PostFX / Loaders
 let scene, camera, renderer, composer = null, bloomPass = null, usePostFX = false;
 let sunLight, hemiLight, pmremGen, texLoader, gltfLoader, rgbeLoader;
-let texBank, audioEngine, worldFX, trafficSys, missionSys;
+let texBank, audioEngine, worldFX, trafficSys, missionSys, policeSys, trainerApi;
 const hdrCache = {};
+const trainerState = {
+  flyMode: false,
+  boostMult: 1.0,
+  gravityScale: 1.0,
+  timeScale: 1.0,
+  clockHour: 12.5,
+  autoClock: false,
+  clockActive: false,
+  neverWanted: false,
+};
 
 // Rapier3D WASM
 let world = null, rapierReady = false, chassisBody = null, vehicleController = null;
@@ -225,6 +238,8 @@ async function switchMap(mapId, customUrl = null, customLabel = null) {
 
   activeMapInfo = info;
   minSafeWorldY = info.minSafeWorldY;
+  policeSys?.setBuildings(info.cityMeta?.buildingRects || []);
+  policeSys?.setStars(0);
   if (info.oceanPos) { worldFX.oceanMesh.position.copy(info.oceanPos); worldFX.oceanMesh.visible = true; }
   placeCarAt(info.spawnPos, info.spawnYaw);
 
@@ -233,7 +248,8 @@ async function switchMap(mapId, customUrl = null, customLabel = null) {
   $('btnRestoreCity').style.display = currentMapId === 'los-bay' ? 'none' : 'inline-flex';
 
   // Apply weather emissives/lights to newly built buildings & lamps
-  worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats);
+  if (trainerState.clockActive) worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats);
+  else worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats);
 
   // Sync mode, traffic & missions
   applyGameMode(currentMode, false);
@@ -393,6 +409,7 @@ async function loadCarModel(carDef, customLabel = null) {
 
   model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   currentCarDef = carDef; currentCarModel = model; carRoot.add(model);
+  applyHandlingToController(vehicleController, carDef.id);
   audioEngine.setCarPitch(carDef.enginePitch || 1.0);
   $('hudCarName').textContent = label;
   renderCarList();
@@ -404,6 +421,7 @@ async function loadCarModel(carDef, customLabel = null) {
 // Weather / HDR Lighting & Adaptive 60 FPS Quality
 // ---------------------------------------------------------------------------
 async function setWeather(mood) {
+  trainerState.clockActive = false;
   currentWeather = WEATHER_MODES.some((w) => w.id === mood) ? mood : 'day';
   const lbl = WEATHER_MODES.find((w) => w.id === currentWeather)?.label || 'Daylight';
   $('moodBadge').textContent = lbl;
@@ -411,23 +429,24 @@ async function setWeather(mood) {
   document.querySelectorAll('[data-mood]').forEach((b) => b.classList.toggle('active', b.dataset.mood === currentWeather));
 
   worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
-  setHeadlights(currentWeather === 'night' || currentWeather === 'storm');
+  setHeadlights(currentWeather === 'night' || currentWeather === 'storm' || currentWeather === 'fog');
 
-  if (!hdrCache[currentWeather]) {
+  const hdrKey = (currentWeather === 'fog' || currentWeather === 'haze') ? 'day' : currentWeather;
+  if (!hdrCache[hdrKey]) {
     const tryHdr = (u) => new Promise((res, rej) => rgbeLoader.load(u, res, undefined, rej));
     try {
-      const tex = await tryHdr(HDR_URLS[currentWeather]);
-      hdrCache[currentWeather] = pmremGen.fromEquirectangular(tex).texture; tex.dispose();
+      const tex = await tryHdr(HDR_URLS[hdrKey]);
+      hdrCache[hdrKey] = pmremGen.fromEquirectangular(tex).texture; tex.dispose();
     } catch {
       try {
-        const tex = await tryHdr(currentWeather === 'day' || currentWeather === 'storm' ? HDR_URLS.fallbackDay : HDR_URLS.fallbackSunset);
-        hdrCache[currentWeather] = pmremGen.fromEquirectangular(tex).texture; tex.dispose();
+        const tex = await tryHdr(hdrKey === 'day' || hdrKey === 'storm' ? HDR_URLS.fallbackDay : HDR_URLS.fallbackSunset);
+        hdrCache[hdrKey] = pmremGen.fromEquirectangular(tex).texture; tex.dispose();
       } catch {
-        hdrCache[currentWeather] = pmremGen.fromScene(new RoomEnvironment(), 0.04).texture;
+        hdrCache[hdrKey] = pmremGen.fromScene(new RoomEnvironment(), 0.04).texture;
       }
     }
   }
-  scene.environment = hdrCache[currentWeather];
+  scene.environment = hdrCache[hdrKey];
 }
 
 function setQuality(q) {
@@ -454,7 +473,7 @@ function setQuality(q) {
 // ---------------------------------------------------------------------------
 // Dynamic Vector Minimap (Roads, Channel, Buildings, Speed Traps, Traffic, Rivals, Checkpoints!)
 // ---------------------------------------------------------------------------
-function renderMinimap(px, pz, yaw, blips) {
+function renderMinimap(px, pz, yaw, blips, policeBlips = []) {
   const canvas = $('minimapCanvas'); if (!canvas) return;
   const ctx = canvas.getContext('2d'), sz = canvas.width;
   ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, sz, sz);
@@ -465,10 +484,18 @@ function renderMinimap(px, pz, yaw, blips) {
   };
 
   if (activeMapInfo?.cityMeta?.isCity) {
-    const scale = sz / (CITY_HALF * 2.15), cx = sz / 2, cy = sz / 2;
+    const scale = sz / (CITY_HALF * 2.45), cx = sz / 2, cy = sz / 2;
     const rw = ROAD_W * scale, hw = HWY_W * scale;
     // Ocean East channel
     ctx.fillStyle = '#0b3554'; ctx.fillRect(cx + (CITY_HALF - 46) * scale, 0, sz, sz);
+    // Airport Runway (West)
+    ctx.fillStyle = '#272c35'; ctx.fillRect(cx - 362 * scale, cy - 238 * scale, 40 * scale, 456 * scale);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.8; ctx.setLineDash([2, 2]);
+    ctx.beginPath(); ctx.moveTo(cx - 342 * scale, cy - 230 * scale); ctx.lineTo(cx - 342 * scale, cy + 210 * scale); ctx.stroke(); ctx.setLineDash([]);
+    // Container Dockyard (South)
+    ctx.fillStyle = '#3b372e'; ctx.fillRect(cx - 34 * scale, cy + 264 * scale, 220 * scale, 108 * scale);
+    // Vinehill Observatory Hill (NW)
+    ctx.fillStyle = '#2d4a2d'; ctx.beginPath(); ctx.arc(cx - 240 * scale, cy - 345 * scale, 30 * scale, 0, Math.PI * 2); ctx.fill();
     // Bridge strips
     ctx.fillStyle = '#4a5568';
     ctx.fillRect(cx + (CITY_HALF - 48) * scale, cy - hw / 2, 160 * scale, hw);
@@ -485,6 +512,11 @@ function renderMinimap(px, pz, yaw, blips) {
     // Buildings
     ctx.fillStyle = '#525c6b';
     for (const b of activeMapInfo.cityMeta.buildingRects || []) ctx.fillRect(cx + (b.x - b.w / 2) * scale, cy + (b.z - b.d / 2) * scale, Math.max(2, b.w * scale), Math.max(2, b.d * scale));
+    // Pay-n-Spray (green) & Fuel (cyan)
+    for (const sb of activeMapInfo.serviceBays || []) {
+      ctx.fillStyle = sb.kind === 'spray' ? '#30d158' : '#32ade6';
+      ctx.beginPath(); ctx.arc(cx + sb.x * scale, cy + sb.z * scale, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
     // Speed traps (cyan squares)
     ctx.fillStyle = '#38bdf8';
     SPEED_TRAPS.forEach((tr) => ctx.fillRect(cx + tr.x * scale - 2, cy + tr.z * scale - 2, 4, 4));
@@ -499,6 +531,8 @@ function renderMinimap(px, pz, yaw, blips) {
     for (const tb of blips.trafficBlips || []) ctx.fillRect(cx + tb.x * scale - 1.2, cy + tb.z * scale - 1.2, 2.4, 2.4);
     // AI Rivals Blips
     for (const rb of blips.rivalBlips || []) { ctx.fillStyle = rb.color; ctx.beginPath(); ctx.arc(cx + rb.x * scale, cy + rb.z * scale, 3.2, 0, Math.PI * 2); ctx.fill(); }
+    // Flashing Police Cruiser Blips!
+    for (const pb of policeBlips) { ctx.fillStyle = pb.color; ctx.beginPath(); ctx.arc(cx + pb.x * scale, cy + pb.z * scale, 3.4, 0, Math.PI * 2); ctx.fill(); }
     drawPlayer(cx + px * scale, cy + pz * scale);
     return;
   }
@@ -598,8 +632,18 @@ function renderCarList() {
   cList.innerHTML = CAR_CATALOG.map((c) => {
     const own = unlocked.includes(c.id) || c.cost === 0;
     const tag = own ? c.tag : `$${c.cost.toLocaleString()}`;
+    const h = getHandlingProfile(c.id);
+    const spdPct = Math.min(100, Math.round((c.topSpeed / 360) * 100));
     return `<button type="button" class="car-card${c.id === currentCarDef.id ? ' active' : ''}" data-car-id="${c.id}">
-      <div><strong>${c.name}</strong><small>${c.meta} • ${c.topSpeed} KM/H</small></div>
+      <div style="flex:1;min-width:0;">
+        <strong>${c.name}</strong>
+        <small>${c.meta} • ${c.topSpeed} KM/H</small>
+        <div class="car-stats">
+          <span>SPD <i style="width:${spdPct}%"></i></span>
+          <span>GRP <i style="width:${h.gripRating}%"></i></span>
+          <span>DRF <i style="width:${h.driftRating}%"></i></span>
+        </div>
+      </div>
       <span class="car-tag${own ? '' : ' locked'}">${tag}</span>
     </button>`;
   }).join('');
@@ -607,7 +651,7 @@ function renderCarList() {
     const d = CAR_CATALOG.find((x) => x.id === b.dataset.carId); if (!d) return;
     if (d.cost > 0 && !missionSys.save.unlockedCars.includes(d.id)) {
       if (missionSys.buyCar(d.id)) showToast(`Purchased ${d.name}!`);
-      else return showToast(`Need $${d.cost.toLocaleString()} cash! Drift/Race to earn more.`);
+      else return showToast(`Need $${d.cost.toLocaleString()} cash! Drift/Race or use Mod Menu.`);
     }
     loadCarModel(d).catch((e) => showToast('Model error: ' + e.message));
   }));
@@ -707,6 +751,96 @@ function setupUI() {
   });
   $('btnRestoreCity').addEventListener('click', () => switchMap('los-bay'));
 
+  // Trainer / Mod Center UI Bindings (Layer 1 & 2)
+  const syncTrainerUI = () => {
+    if ($('btnToggleFly')) {
+      $('btnToggleFly').classList.toggle('active', trainerState.flyMode);
+      $('btnToggleFly').textContent = trainerState.flyMode ? 'Fly Mode: ON [F9]' : 'Fly Mode: OFF [F9]';
+    }
+    if ($('flyBadge')) $('flyBadge').classList.toggle('show', trainerState.flyMode);
+    if ($('boostSlider')) $('boostSlider').value = String(trainerState.boostMult);
+    if ($('boostVal')) $('boostVal').textContent = `${trainerState.boostMult.toFixed(1)}×`;
+    if ($('timeSlider')) $('timeSlider').value = String(trainerState.timeScale);
+    if ($('timeVal')) $('timeVal').textContent = `${trainerState.timeScale.toFixed(2)}×`;
+    if ($('gravSlider')) $('gravSlider').value = String(trainerState.gravityScale);
+    if ($('gravVal')) $('gravVal').textContent = `${trainerState.gravityScale.toFixed(2)}×`;
+    if ($('clockSlider')) $('clockSlider').value = String(trainerState.clockHour);
+    if ($('clockVal')) $('clockVal').textContent = formatClockHour(trainerState.clockHour);
+    if ($('btnAutoClock')) $('btnAutoClock').classList.toggle('active', trainerState.autoClock);
+    if ($('btnNeverWanted')) $('btnNeverWanted').classList.toggle('active', trainerState.neverWanted);
+  };
+
+  trainerApi = createTrainerController(trainerState, {
+    syncUI: syncTrainerUI,
+    toast: (m) => showToast(m),
+    toggleDrawer: () => {
+      const ov = $('garageOverlay');
+      if (ov.classList.contains('open') && $('pane-mods').classList.contains('active')) ov.classList.remove('open');
+      else { switchTab('mods'); ov.classList.add('open'); }
+    },
+    applyGravity: (gScale) => {
+      if (world) world.gravity = { x: 0, y: -9.81 * gScale, z: 0 };
+    },
+    applyClock: (hr) => {
+      trainerState.clockActive = true;
+      const res = worldFX.applyClockHour(hr, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
+      $('moodBadge').textContent = formatClockHour(hr);
+      setHeadlights(res.isDark || currentWeather === 'storm');
+    },
+    setWanted: (n) => policeSys.setStars(n, n > 0 ? 'POLICE ALERT!' : 'STARS CLEARED'),
+    addCash: (amt) => missionSys.addCash(amt, 'TRAINER BONUS'),
+    setWeather: (w) => setWeather(w),
+  });
+
+  $('btnToggleFly')?.addEventListener('click', () => trainerApi.toggleFly());
+  $('boostSlider')?.addEventListener('input', (e) => trainerApi.setBoost(e.target.value));
+  $('timeSlider')?.addEventListener('input', (e) => trainerApi.setTimeScale(e.target.value));
+  $('gravSlider')?.addEventListener('input', (e) => trainerApi.setGravity(e.target.value));
+  $('clockSlider')?.addEventListener('input', (e) => trainerApi.setClock(e.target.value));
+  $('btnAutoClock')?.addEventListener('click', () => {
+    trainerState.autoClock = !trainerState.autoClock;
+    trainerState.clockActive = trainerState.autoClock || trainerState.clockActive;
+    syncTrainerUI();
+  });
+  $('btnNeverWanted')?.addEventListener('click', () => {
+    trainerState.neverWanted = !trainerState.neverWanted;
+    policeSys.neverWanted = trainerState.neverWanted;
+    if (trainerState.neverWanted) policeSys.setStars(0);
+    syncTrainerUI();
+    showToast(trainerState.neverWanted ? 'Never Wanted ON' : 'Police Chase ON');
+  });
+  $('btnWantedPlus')?.addEventListener('click', () => {
+    if (!activeMapInfo?.cityMeta?.isCity) return showToast('Switch to Los Bay City for Police Chase!');
+    policeSys.neverWanted = false; trainerState.neverWanted = false; syncTrainerUI();
+    policeSys.setStars(Math.min(5, policeSys.stars + 1), 'POLICE ALERT!');
+  });
+  $('btnWantedFive')?.addEventListener('click', () => {
+    if (!activeMapInfo?.cityMeta?.isCity) return showToast('Switch to Los Bay City for Police Chase!');
+    policeSys.neverWanted = false; trainerState.neverWanted = false; syncTrainerUI();
+    policeSys.setStars(5, '5-STAR PURSUIT!');
+  });
+  $('btnWantedClear')?.addEventListener('click', () => policeSys.setStars(0, 'CLEARED'));
+  $('btnAddCash')?.addEventListener('click', () => missionSys.addCash(5000, 'BONUS CASH'));
+
+  if ($('teleportGrid')) {
+    $('teleportGrid').innerHTML = TELEPORT_SPOTS.map((s) => `<button type="button" class="btn-glass btn-sm" data-tp="${s.id}" style="justify-content:center;">${s.label}</button>`).join('');
+    $('teleportGrid').querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', async () => {
+      const sp = TELEPORT_SPOTS.find((x) => x.id === b.dataset.tp); if (!sp) return;
+      if (currentMapId !== 'los-bay') await switchMap('los-bay');
+      placeCarAt(new THREE.Vector3(sp.x, sp.y, sp.z), sp.yaw);
+      showToast(`Teleported: ${sp.label}`);
+      closeG();
+    }));
+  }
+  $('btnRunCheat')?.addEventListener('click', () => {
+    const inp = $('cheatInput'); if (!inp) return;
+    trainerApi.runCode(inp.value); inp.value = '';
+  });
+  $('cheatInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { trainerApi.runCode(e.target.value); e.target.value = ''; }
+  });
+  $('btnHudMods')?.addEventListener('click', () => openG('mods'));
+
   // Drawer open/close
   const openG = (tab = null) => { if (tab) switchTab(tab); $('garageOverlay').classList.add('open'); };
   const closeG = () => $('garageOverlay').classList.remove('open');
@@ -715,6 +849,7 @@ function setupUI() {
   $('btnHudGarage').addEventListener('click', () => openG());
   $('btnCloseGarage').addEventListener('click', closeG);
   $('garageOverlay').addEventListener('click', (e) => { if (e.target === $('garageOverlay')) closeG(); });
+  syncTrainerUI();
 
   const cycleWeather = () => {
     const idx = WEATHER_MODES.findIndex((w) => w.id === currentWeather);
@@ -763,6 +898,8 @@ function setupUI() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyB') lookBack = true;
     if (e.code === 'KeyG') $('garageOverlay').classList.toggle('open');
+    if (e.code === 'F4') { e.preventDefault(); switchTab('mods'); $('garageOverlay').classList.toggle('open'); }
+    if (e.code === 'F9') { e.preventDefault(); trainerApi?.toggleFly(); }
     if (e.code === 'KeyC') cycleCam();
     if (e.code === 'KeyH') setHeadlights(!headlightsOn);
     if (e.code === 'KeyR') resetCar();
@@ -795,18 +932,28 @@ function setupUI() {
 let lastT = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+  const rawDt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
   lastT = now;
+  const dt = rawDt * (gameStarted ? trainerState.timeScale : 1.0);
+
+  // Auto 24-Hour Day/Night Clock progression
+  if (trainerState.autoClock) {
+    trainerState.clockHour = (trainerState.clockHour + rawDt * 0.28) % 24;
+    worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
+    if (now % 500 < 24 && $('moodBadge')) $('moodBadge').textContent = formatClockHour(trainerState.clockHour);
+  }
 
   fpsFrames++;
   if (now - fpsTimer >= 1000) { $('fpsBadge').textContent = `${fpsFrames} FPS`; fpsFrames = 0; fpsTimer = now; }
 
   const tune = missionSys.getTuningMultipliers();
+  const hProf = getHandlingProfile(currentCarDef.id);
   const gas = gameStarted && !photoMode && Boolean(keys['KeyW'] || keys['ArrowUp'] || touch.gas);
   const brake = gameStarted && !photoMode && Boolean(keys['KeyS'] || keys['ArrowDown'] || touch.brake);
   const left = gameStarted && !photoMode && Boolean(keys['KeyA'] || keys['ArrowLeft'] || touch.left);
   const right = gameStarted && !photoMode && Boolean(keys['KeyD'] || keys['ArrowRight'] || touch.right);
   const handbrake = gameStarted && !photoMode && Boolean(keys['Space'] || touch.handbrake);
+  const flyDown = gameStarted && !photoMode && Boolean(keys['ControlLeft'] || keys['KeyQ']);
   const wantsNitro = gameStarted && !photoMode && Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || touch.nitro) && gas && nitroAmount > 0.04;
 
   if (wantsNitro) nitroAmount = Math.max(0, nitroAmount - dt * (0.25 / tune.turbo));
@@ -816,13 +963,23 @@ function animate(now) {
   currentSteerVis += (steerInput * 0.5 - currentSteerVis) * Math.min(1, dt * 12);
 
   let carYaw = 0, isOffRoad = false, anyGrounded = true;
-  if (rapierReady && world && chassisBody && vehicleController) {
+  if (rapierReady && world && chassisBody && vehicleController && trainerState.flyMode && gameStarted) {
+    // Smooth 3D Car Fly Mode ([F9])!
+    currentSpeedKmh = stepFlyMode(chassisBody, rawDt, {
+      steer: steerInput, gas, brake, up: Boolean(keys['Space'] || touch.handbrake), down: flyDown, nitro: wantsNitro,
+    }, trainerState.boostMult);
+    const t = chassisBody.translation(), r = chassisBody.rotation();
+    carRoot.position.set(t.x, t.y, t.z); carRoot.quaternion.set(r.x, r.y, r.z, r.w);
+    _euler.setFromQuaternion(carRoot.quaternion, 'YXZ'); carYaw = _euler.y;
+    anyGrounded = false;
+  } else if (rapierReady && world && chassisBody && vehicleController) {
     physicsAccum += dt;
     let steps = 0;
-    const maxSpd = (currentCarDef.topSpeed || 315) * tune.engine;
-    const baseForce = (currentCarDef.accel || 78) * 235 * tune.engine;
+    const boostSlider = trainerState.boostMult;
+    const maxSpd = (currentCarDef.topSpeed || 315) * tune.engine * (boostSlider > 1 ? 1 + (boostSlider - 1) * 0.25 : 1);
+    const baseForce = (currentCarDef.accel || 78) * 235 * tune.engine * boostSlider;
     const gripScale = (currentCarDef.grip || 1.0) * tune.tires;
-    const boostMult = wantsNitro ? 1.82 : 1.0;
+    const boostMult = wantsNitro ? 1.85 : 1.0;
     let groundedWheels = 0;
 
     while (physicsAccum >= FIXED_DT && steps < 3) {
@@ -832,47 +989,45 @@ function animate(now) {
       groundedWheels = 0;
       for (let wi = 0; wi < 4; wi++) if (vehicleController.wheelIsInContact(wi)) groundedWheels++;
 
-      const maxSteer = Math.max(0.24, 0.58 - speedKmh * 0.0012);
+      const maxSteer = Math.max(hProf.steerHigh, hProf.steerLow - speedKmh * 0.0012);
       vehicleController.setWheelSteering(0, steerInput * maxSteer);
       vehicleController.setWheelSteering(1, steerInput * maxSteer);
 
       let engineForce = 0;
-      if (gas && speedKmh < (wantsNitro ? maxSpd + 65 : maxSpd)) engineForce = -baseForce * boostMult;
+      if (gas && speedKmh < (wantsNitro ? maxSpd + 85 : maxSpd)) engineForce = -baseForce * boostMult;
       else if (brake && speedMs < 2.2) engineForce = baseForce * 0.65;
 
-      const brakeForce = ((brake && speedMs > 2.2) ? 460 : (handbrake ? 540 : 0)) * tune.brakes;
-      vehicleController.setWheelEngineForce(0, engineForce * 0.45);
-      vehicleController.setWheelEngineForce(1, engineForce * 0.45);
-      vehicleController.setWheelEngineForce(2, engineForce * 0.55);
-      vehicleController.setWheelEngineForce(3, engineForce * 0.55);
-      vehicleController.setWheelBrake(0, handbrake ? 0 : brakeForce * 0.6);
-      vehicleController.setWheelBrake(1, handbrake ? 0 : brakeForce * 0.6);
-      vehicleController.setWheelBrake(2, brakeForce);
-      vehicleController.setWheelBrake(3, brakeForce);
-      vehicleController.setWheelFrictionSlip(0, 3.25 * gripScale);
-      vehicleController.setWheelFrictionSlip(1, 3.25 * gripScale);
-      vehicleController.setWheelFrictionSlip(2, (handbrake ? 1.15 : 2.75) * gripScale);
-      vehicleController.setWheelFrictionSlip(3, (handbrake ? 1.15 : 2.75) * gripScale);
+      const brakeForce = ((brake && speedMs > 2.2) ? 480 : (handbrake ? 580 : 0)) * tune.brakes;
+      vehicleController.setWheelEngineForce(0, engineForce * hProf.frontBias);
+      vehicleController.setWheelEngineForce(1, engineForce * hProf.frontBias);
+      vehicleController.setWheelEngineForce(2, engineForce * hProf.rearBias);
+      vehicleController.setWheelEngineForce(3, engineForce * hProf.rearBias);
+      vehicleController.setWheelBrake(0, handbrake ? 0 : brakeForce * hProf.brakeBiasF);
+      vehicleController.setWheelBrake(1, handbrake ? 0 : brakeForce * hProf.brakeBiasF);
+      vehicleController.setWheelBrake(2, brakeForce * (handbrake ? 1.2 : (1 - hProf.brakeBiasF * 0.5)));
+      vehicleController.setWheelBrake(3, brakeForce * (handbrake ? 1.2 : (1 - hProf.brakeBiasF * 0.5)));
+      vehicleController.setWheelFrictionSlip(0, hProf.frontGrip * gripScale);
+      vehicleController.setWheelFrictionSlip(1, hProf.frontGrip * gripScale);
+      vehicleController.setWheelFrictionSlip(2, (handbrake ? hProf.driftSlip : hProf.rearGrip) * gripScale);
+      vehicleController.setWheelFrictionSlip(3, (handbrake ? hProf.driftSlip : hProf.rearGrip) * gripScale);
 
       if (groundedWheels > 0) {
-        // Pure downward aerodynamic downforce glues car smoothly at 300+ km/h
-        chassisBody.applyImpulse({ x: 0, y: -(2800 + speedMs * speedMs * 6.0) * FIXED_DT, z: 0 }, true);
-        // Strictly horizontal traction assist (y: 0 -> ZERO lifting/wheelie!)
-        if (gas && speedKmh < (wantsNitro ? maxSpd + 45 : maxSpd)) {
+        chassisBody.applyImpulse({ x: 0, y: -(hProf.downforceBase + speedMs * speedMs * hProf.downforceQuad) * FIXED_DT, z: 0 }, true);
+        if (gas && speedKmh < (wantsNitro ? maxSpd + 55 : maxSpd)) {
           const rQ = chassisBody.rotation();
           _q1.set(rQ.x, rQ.y, rQ.z, rQ.w);
           _v4.set(0, 0, -1).applyQuaternion(_q1); _v4.y = 0;
           if (_v4.lengthSq() > 1e-4) {
             _v4.normalize();
-            const pushN = (wantsNitro ? 9200 : 5200) * tune.engine * FIXED_DT;
+            const pushN = (wantsNitro ? 9400 : 5200) * tune.engine * boostSlider * FIXED_DT;
             chassisBody.applyImpulse({ x: _v4.x * pushN, y: 0, z: _v4.z * pushN }, true);
           }
         }
       }
       const av = chassisBody.angvel();
-      chassisBody.setAngvel({ x: av.x * 0.84, y: av.y, z: av.z * 0.84 }, true);
+      chassisBody.setAngvel({ x: av.x * hProf.antiRoll, y: av.y, z: av.z * hProf.antiRoll }, true);
       if (Math.abs(steerInput) > 0.1 && speedKmh > 6 && !handbrake) {
-        chassisBody.applyTorqueImpulse({ x: 0, y: steerInput * (speedMs >= 0 ? 1 : -1) * 46 * FIXED_DT, z: 0 }, true);
+        chassisBody.applyTorqueImpulse({ x: 0, y: steerInput * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * FIXED_DT, z: 0 }, true);
       }
       const rCur = chassisBody.rotation();
       _v4.set(0, 1, 0).applyQuaternion(_q1.set(rCur.x, rCur.y, rCur.z, rCur.w));
@@ -947,21 +1102,51 @@ function animate(now) {
     nitroFlameL.scale.set(1, 1, sc); nitroFlameR.scale.set(1, 1, sc);
   }
 
-  // Update world systems (city traffic lights/yachts, FX sky/rain/lightning, AI traffic & rivals, missions!)
-  activeMapInfo?.update?.(dt, now);
+  // Update world systems (city traffic lights, yachts, landmarks, service bays, police chase!)
+  const isCityMap = Boolean(activeMapInfo?.cityMeta?.isCity);
+  activeMapInfo?.update?.(dt, now, carPos, policeSys.stars, (bay) => {
+    nitroAmount = 1.0;
+    audioEngine.playChime(587, 880);
+    if (bay.kind === 'spray') {
+      const nextPaint = PAINT_SWATCHES[Math.floor(Math.random() * PAINT_SWATCHES.length)].hex;
+      applyPaint(nextPaint, currentFinishId);
+      if (policeSys.stars > 0) {
+        policeSys.setStars(0, 'PAY & SPRAY CLEARED');
+        showBanner('REPAIRED + CLEAN', 'Wanted Stars Cleared!');
+      } else {
+        showBanner('PAY & SPRAY', 'Fresh Paint + 100% Nitro!');
+      }
+    } else {
+      showBanner('BAY FUEL', '100% Nitro Refilled!');
+    }
+  });
   worldFX.update(dt, now, carPos, audioEngine);
 
   const blips = trafficSys.update(dt, now, carPos, currentSpeedKmh, lapCount, {
-    onNearMiss: (spd) => { if (gameStarted) missionSys.onNearMiss(spd); },
+    onNearMiss: (spd) => {
+      if (gameStarted) {
+        missionSys.onNearMiss(spd);
+        if (isCityMap && spd > 180) policeSys.addHeat(38, 'RECKLESS SPEED!');
+      }
+    },
     onCollision: (nx, nz, intensity) => {
       audioEngine.playCollision(intensity);
       if (rapierReady && chassisBody) chassisBody.applyImpulse({ x: nx * 5200 * intensity, y: 0, z: nz * 5200 * intensity }, true);
-      if (gameStarted && intensity > 0.3) showBanner('IMPACT', 'Watch the traffic!');
+      if (gameStarted && intensity > 0.25) {
+        showBanner('IMPACT', 'Watch the traffic!');
+        if (isCityMap) policeSys.addHeat(55, 'HIT & RUN!');
+      }
     },
   });
 
+  const policeState = policeSys.update(dt, now, carPos, currentSpeedKmh, isCityMap && gameStarted);
+  if (gameStarted && isCityMap && currentSpeedKmh > 225 && policeSys.stars === 0) policeSys.addHeat(dt * 18, 'EXCESSIVE SPEED!');
+
   if (gameStarted) {
-    missionSys.update(dt, now, carPos, currentSpeedKmh, sliding && !isOffRoad, anyGrounded, Boolean(activeMapInfo?.cityMeta?.isCity));
+    missionSys.update(dt, now, carPos, currentSpeedKmh, sliding && !isOffRoad, anyGrounded, isCityMap);
+  }
+  if ($('speedVignette')) {
+    $('speedVignette').style.opacity = wantsNitro && gameStarted ? String(Math.min(0.75, 0.25 + currentSpeedKmh / 480)) : '0';
   }
 
   // Shadow frustum tracking
@@ -1009,15 +1194,27 @@ function animate(now) {
   const targetFov = gameStarted ? (56 + Math.min(19, currentSpeedKmh * 0.055) + (wantsNitro ? 9 : 0)) : 46;
   if (Math.abs(targetFov - camera.fov) > 0.06) { camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
 
-  audioEngine.update({ active: gameStarted, speedKmh: currentSpeedKmh, throttle: gas ? 1 : 0, drifting: sliding, offRoad: isOffRoad, boosting: wantsNitro, raining: worldFX.raining });
+  audioEngine.update({
+    active: gameStarted, speedKmh: currentSpeedKmh, throttle: gas ? 1 : 0,
+    drifting: sliding, offRoad: isOffRoad, boosting: wantsNitro, raining: worldFX.raining,
+    sirenIntensity: policeState.sirenIntensity || 0,
+  });
 
   if (gameStarted && !photoMode) {
     const spd = Math.round(currentSpeedKmh);
+    const gr = computeGearAndRpm(spd, hProf.gears, gas, brake);
     $('speedVal').textContent = spd;
-    $('gearVal').textContent = spd < 2 ? 'N' : (brake && !gas && spd < 45 ? 'R' : String(Math.max(1, Math.min(6, Math.floor(spd / 50) + 1))));
-    $('rpmFill').style.width = `${Math.min(100, Math.max(8, ((spd % 50) / 50) * 88 + (gas ? 18 : 6)))}%`;
+    $('gearVal').textContent = trainerState.flyMode ? 'FLY' : gr.gear;
+    $('rpmFill').style.width = `${Math.round(gr.rpm * 100)}%`;
     $('nitroFill').style.width = `${Math.round(nitroAmount * 100)}%`;
     $('nitroPct').textContent = `${Math.round(nitroAmount * 100)}%`;
+    if ($('wantedBadge')) {
+      $('wantedBadge').classList.toggle('show', policeSys.stars > 0);
+      if (policeSys.stars > 0) {
+        $('wantedBadge').textContent = '★'.repeat(policeSys.stars) + '☆'.repeat(5 - policeSys.stars);
+        $('wantedBadge').classList.toggle('escape', Boolean(policeState.escaping));
+      }
+    }
 
     if (activeMapInfo?.cityMeta?.pts) {
       const m = activeMapInfo.cityMeta;
@@ -1036,7 +1233,7 @@ function animate(now) {
     }
 
     minimapTimer += dt;
-    if (minimapTimer >= 0.1) { minimapTimer = 0; renderMinimap(carPos.x, carPos.z, carYaw, blips); }
+    if (minimapTimer >= 0.1) { minimapTimer = 0; renderMinimap(carPos.x, carPos.z, carYaw, blips, policeState.blips || []); }
   }
 
   if (usePostFX && composer) composer.render();
@@ -1096,6 +1293,20 @@ async function boot() {
   worldFX.init();
   trafficSys = new TrafficAndRivals(scene, gltfLoader);
   missionSys = new MissionSystem(scene, showBanner, updateCashHUD, audioEngine);
+  policeSys = new PoliceSystem(scene, gltfLoader, {
+    onStarChange: (stars, reason) => {
+      if (stars > 0) { audioEngine.playChime(440, 620); showBanner(`${'★'.repeat(stars)} WANTED`, reason || 'Evade police or hit Pay & Spray!'); }
+      else showBanner('EVADED', reason || 'Wanted Level Cleared');
+    },
+    onBustOrEscape: (kind) => {
+      if (kind === 'escaped') { missionSys.addCash(500, 'ESCAPED POLICE!'); audioEngine.playChime(587, 880); }
+    },
+    onCollision: (nx, nz, intensity) => {
+      audioEngine.playCollision(intensity);
+      if (rapierReady && chassisBody) chassisBody.applyImpulse({ x: nx * 6400 * intensity, y: 0, z: nz * 6400 * intensity }, true);
+      showBanner('POLICE RAM', 'Hit Pay & Spray or boost away!');
+    },
+  });
 
   setLoadProgress(26, 'Booting Rapier3D Rust → WASM Physics...');
   try {

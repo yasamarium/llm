@@ -223,9 +223,18 @@ export class TextureBank {
         ctx.fillRect(Math.random() * sz, Math.random() * sz, 2, 2);
       }
     }
-    // Subtle worn tire lanes
-    ctx.fillStyle = 'rgba(18,20,26,0.16)';
-    [0.18, 0.34, 0.66, 0.82].forEach((f) => ctx.fillRect(sz * f - 18, 0, 36, sz));
+    // Subtle worn asphalt tone variation (smooth — no harsh stripes!)
+    if (multiLane) {
+      ctx.fillStyle = 'rgba(18,20,26,0.08)';
+      [0.24, 0.76].forEach((f) => ctx.fillRect(sz * f - 24, 0, 48, sz));
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, sz, 0);
+      grad.addColorStop(0, 'rgba(0,0,0,0.08)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, sz, sz);
+    }
     // Crisp white edge shoulders
     ctx.fillStyle = 'rgba(250,252,255,0.95)';
     ctx.fillRect(8, 0, 12, sz); ctx.fillRect(sz - 20, 0, 12, sz);

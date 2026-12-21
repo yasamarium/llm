@@ -5,15 +5,19 @@ import {
   PROPS_CDN, KENNEY_CITY_CDN, SPEED_TRAPS,
 } from './data.js';
 import { applyWorldBoxUVs } from './textures.js';
+import { buildLosBayLandmarks } from './landmarks.js';
 
 function makeBayHeightSampler() {
   const flatLimit = HIGHWAY_RING + 42;
   return (x, z) => {
-    // East Bay water channel (runs N-S on East side, bridge spans across at z = -AVE_POS, 0, +AVE_POS, +-HIGHWAY_RING)
+    // East Bay water channel (runs N-S on East side)
     if (x > CITY_HALF - 46) {
       const t = THREE.MathUtils.clamp((x - (CITY_HALF - 46)) / 36, 0, 1);
       return THREE.MathUtils.lerp(0, -4.5, t);
     }
+    // Flat cleared zones for Bay Airport (West) & Container Dockyard (South)
+    if (x >= -428 && x <= -255 && z >= -265 && z <= 250) return 0;
+    if (x >= -58 && x <= 212 && z >= 246 && z <= 392) return 0;
     const maxAbs = Math.max(Math.abs(x), Math.abs(z));
     if (maxAbs <= flatLimit) return 0;
     const blend = THREE.MathUtils.smoothstep(maxAbs, flatLimit, flatLimit + 95);
@@ -603,9 +607,15 @@ export async function buildLosBayCity(ctx) {
     const rad = HIGHWAY_RING + 48 + Math.pow((i / hCount), 0.7) * 210;
     const tx = Math.cos(ang) * rad, tz = Math.sin(ang) * rad;
     if (tx > CITY_HALF - 58) continue; // keep coastal beach/ocean open
+    if (tx >= -430 && tx <= -252 && tz >= -268 && tz <= 252) continue; // keep airport clear
+    if (tx >= -60 && tx <= 215 && tz >= 245 && tz <= 395) continue; // keep dockyard clear
+    if (tx >= -278 && tx <= -202 && tz >= -385 && tz <= -230) continue; // keep observatory & ramp clear
     hillTrees.push([tx, sampleH(tx, tz) - 0.35, tz, 0.9 + (i % 7) * 0.12]);
   }
   texBank.buildForest(hillTrees, 0x26542d, group, false);
+
+  // 11.5 Build New Districts & Interactive Landmarks (Airport, Dockyard, Observatory, Garages, Ferris Wheel, Helicopter!)
+  const landmarks = buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMats);
 
   // Outer perimeter low barrier only on West/North/South far hillside edge
   const bMat = new THREE.MeshStandardMaterial({ color: 0x8e96a0, roughness: 0.85 });
@@ -680,8 +690,8 @@ export async function buildLosBayCity(ctx) {
     if (isCancelled(token)) return;
     if (arch) {
       const sz = new THREE.Box3().setFromObject(arch).getSize(new THREE.Vector3());
-      arch.scale.setScalar((ROAD_W + 4.5) / Math.max(sz.x, sz.z, 1));
-      arch.position.set(0, 0.08, -6);
+      arch.scale.setScalar((ROAD_W + 4.8) / Math.max(sz.x, sz.z, 1));
+      arch.position.set(0, 0.14, -12);
       group.add(arch);
     }
     if (palm) {
@@ -710,9 +720,9 @@ export async function buildLosBayCity(ctx) {
     }
   });
 
-  // Per-frame city animation (traffic lights, yacht bobbing, beacons, speed trap glow)
+  // Per-frame city animation (traffic lights, yacht bobbing, beacons, speed trap glow, landmarks)
   let lightCycle = 0;
-  const update = (dt, now) => {
+  const update = (dt, now, playerPos = null, wantedStars = 0, onServiceBay = null) => {
     lightCycle = (lightCycle + dt) % 14;
     // Phase 0 green 0..5.5s, yellow 5.5..7s, red 7..14s (Phase 1 inverted!)
     for (let i = 0; i < trafficLights.length; i++) {
@@ -737,6 +747,7 @@ export async function buildLosBayCity(ctx) {
     const pulse = 0.55 + Math.sin(sec * 3.8) * 0.25;
     for (let i = 0; i < speedTrapMeshes.length; i++) speedTrapMeshes[i].material.opacity = pulse;
     ringMesh.rotation.z += dt * 0.8;
+    if (playerPos) landmarks.update(dt, now, playerPos, wantedStars, onServiceBay);
   };
 
   return {
@@ -746,11 +757,12 @@ export async function buildLosBayCity(ctx) {
     cityMeta,
     buildingMats,
     lampMats,
+    serviceBays: landmarks.serviceBays,
     oceanPos: new THREE.Vector3(CITY_HALF + 1600, -1.6, 0),
     spawnPos: new THREE.Vector3(0, 0.25, 16),
     spawnYaw: 0,
     tag: 'LOS BAY CITY',
-    label: 'Los Bay City • Open World',
+    label: 'Los Bay City • Open World v3',
     update,
   };
 }
