@@ -43,6 +43,7 @@
 
     html, body { width: 100%; height: 100%; overflow: hidden; background: #000; color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
     body.driving, body.driving #canvasWrap { touch-action: none; overscroll-behavior: none; }
+    body.pointer-locked, body.pointer-locked * { cursor: none !important; }
     #canvasWrap { position: fixed; inset: 0; z-index: 1; }
     #canvasWrap canvas { width: 100%; height: 100%; display: block; outline: none; }
 
@@ -360,6 +361,7 @@
         </div>
         <div class="start-hints">
           <span class="key-hint">W A S D Drive</span>
+          <span class="key-hint">MOUSE Look (ESC Unlock)</span>
           <span class="key-hint">SPACE Drift</span>
           <span class="key-hint">SHIFT Nitro</span>
           <span class="key-hint">C Camera</span>

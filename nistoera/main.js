@@ -73,11 +73,16 @@ let currentPaintHex = CAR_CATALOG[0].defaultPaint;
 let currentFinishId = 'gloss';
 let headlightsOn = false, headlightSpotL = null, headlightSpotR = null;
 let nitroFlameL = null, nitroFlameR = null;
-let nitroAmount = 1.0, currentSpeedKmh = 0, wheelSpinAngle = 0, currentSteerVis = 0;
+let nitroAmount = 1.0, currentSpeedKmh = 0, wheelSpinAngle = 0, currentSteerVis = 0, steerSmooth = 0;
 let fbState = { x: 0, y: 0.45, z: 16, yaw: 0, speed: 0 };
 
-// Camera, UI & Input State
-let gameStarted = false, photoMode = false, lookBack = false;
+// Smooth Physics-to-Render Interpolation Buffers (eliminates high-speed jitter!)
+const prevCarPos = new THREE.Vector3(0, 1.4, 16), currCarPos = new THREE.Vector3(0, 1.4, 16);
+const prevCarQuat = new THREE.Quaternion(), currCarQuat = new THREE.Quaternion();
+
+// Camera, Pointer-Lock Mouse-Look, UI & Input State
+let gameStarted = false, photoMode = false, lookBack = false, pointerLocked = false;
+let lookYawOffset = 0, lookPitchOffset = 0.22, lastMouseLookMs = 0;
 let camModeIdx = 0, orbitAngle = 0.62, orbitPitch = 0.24, orbitDist = 7.4;
 let orbitPointerId = null, lastDragX = 0, lastDragY = 0;
 const camSmoothPos = new THREE.Vector3(0, 4, 18), camSmoothLook = new THREE.Vector3(0, 1, 10);
@@ -180,6 +185,9 @@ function placeCarAt(pos, yaw = 0) {
   fbState = { x: pos.x, y: pos.y + 0.45, z: pos.z, yaw, speed: 0 };
   carRoot.position.set(pos.x, pos.y + 0.45, pos.z);
   carRoot.quaternion.copy(q);
+  prevCarPos.set(pos.x, pos.y + 0.95, pos.z); currCarPos.copy(prevCarPos);
+  prevCarQuat.copy(q); currCarQuat.copy(q);
+  steerSmooth = 0; lookYawOffset = 0;
   _v1.set(0, 3.1, 8.2).applyQuaternion(q).add(pos); camSmoothPos.copy(_v1);
   _v2.set(0, 1.0, -4.5).applyQuaternion(q).add(pos); camSmoothLook.copy(_v2);
   lapCount = 1; passedHalfway = false; lapStartMs = performance.now();
@@ -286,8 +294,8 @@ function applyGameMode(mode, notify = true) {
 // ---------------------------------------------------------------------------
 function buildVehiclePhysics() {
   if (!world) return;
-  chassisBody = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 1.4, 16).setLinearDamping(0.06).setAngularDamping(0.65).setCanSleep(false));
-  const colDesc = RAPIER.ColliderDesc.cuboid(0.95, 0.42, 2.15).setTranslation(0, 0.14, 0).setMass(1420).setFriction(0.22).setRestitution(0.04);
+  chassisBody = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 1.4, 16).setLinearDamping(0.14).setAngularDamping(1.45).setCanSleep(false));
+  const colDesc = RAPIER.ColliderDesc.cuboid(0.95, 0.42, 2.15).setTranslation(0, 0.14, 0).setMass(1420).setFriction(0.22).setRestitution(0.02);
   world.createCollider(colDesc, chassisBody);
 
   vehicleController = world.createVehicleController(chassisBody);
@@ -296,11 +304,11 @@ function buildVehiclePhysics() {
 
   [{ x: -0.88, y: 0.10, z: -1.36 }, { x: 0.88, y: 0.10, z: -1.36 }, { x: -0.88, y: 0.10, z: 1.32 }, { x: 0.88, y: 0.10, z: 1.32 }].forEach((pt, idx) => {
     vehicleController.addWheel(pt, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, 0.42, 0.36);
-    vehicleController.setWheelSuspensionStiffness(idx, 52);
-    vehicleController.setWheelSuspensionCompression(idx, 6.5);
-    vehicleController.setWheelSuspensionRelaxation(idx, 7.5);
-    vehicleController.setWheelMaxSuspensionTravel(idx, 0.30);
-    vehicleController.setWheelMaxSuspensionForce(idx, 32000);
+    vehicleController.setWheelSuspensionStiffness(idx, 60);
+    vehicleController.setWheelSuspensionCompression(idx, 10.2);
+    vehicleController.setWheelSuspensionRelaxation(idx, 11.4);
+    vehicleController.setWheelMaxSuspensionTravel(idx, 0.25);
+    vehicleController.setWheelMaxSuspensionForce(idx, 56000);
     vehicleController.setWheelFrictionSlip(idx, idx < 2 ? 3.25 : 2.75);
     vehicleController.setWheelSideFrictionStiffness(idx, idx < 2 ? 1.9 : 1.55);
   });
@@ -841,8 +849,13 @@ function setupUI() {
   });
   $('btnHudMods')?.addEventListener('click', () => openG('mods'));
 
-  // Drawer open/close
-  const openG = (tab = null) => { if (tab) switchTab(tab); $('garageOverlay').classList.add('open'); };
+  // Drawer open/close (releases pointer lock cleanly so cursor returns immediately!)
+  const exitLock = () => { try { if (document.pointerLockElement) document.exitPointerLock(); } catch {} };
+  const tryLock = () => {
+    if (isTouchDevice || !gameStarted || photoMode || $('garageOverlay').classList.contains('open')) return;
+    try { renderer?.domElement?.requestPointerLock?.(); } catch {}
+  };
+  const openG = (tab = null) => { exitLock(); if (tab) switchTab(tab); $('garageOverlay').classList.add('open'); };
   const closeG = () => $('garageOverlay').classList.remove('open');
   $('btnOpenMapsStart').addEventListener('click', () => openG('maps'));
   $('btnOpenGarageStart').addEventListener('click', () => openG('cars'));
@@ -881,6 +894,7 @@ function setupUI() {
     camModeIdx = 0; lapStartMs = performance.now();
     $('startOverlay').classList.remove('open'); $('driveHUD').classList.add('active');
     syncTouchToggle(); audioEngine.ensure(); audioEngine.resume();
+    tryLock();
   });
 
   const cycleCam = () => { camModeIdx = (camModeIdx + 1) % CAM_MODES.length; $('hudCamName').textContent = CAM_MODES[camModeIdx]; showToast(CAM_MODES[camModeIdx]); };
@@ -897,8 +911,8 @@ function setupUI() {
     keys[e.code] = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyB') lookBack = true;
-    if (e.code === 'KeyG') $('garageOverlay').classList.toggle('open');
-    if (e.code === 'F4') { e.preventDefault(); switchTab('mods'); $('garageOverlay').classList.toggle('open'); }
+    if (e.code === 'KeyG') { const open = $('garageOverlay').classList.toggle('open'); if (open) exitLock(); }
+    if (e.code === 'F4') { e.preventDefault(); switchTab('mods'); const open = $('garageOverlay').classList.toggle('open'); if (open) exitLock(); }
     if (e.code === 'F9') { e.preventDefault(); trainerApi?.toggleFly(); }
     if (e.code === 'KeyC') cycleCam();
     if (e.code === 'KeyH') setHeadlights(!headlightsOn);
@@ -912,12 +926,42 @@ function setupUI() {
   window.addEventListener('blur', () => { clearAllInputs(); lookBack = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInputs(); });
 
+  // True Pointer-Lock Mouse-Look (cursor hides automatically during gameplay!)
+  document.addEventListener('pointerlockchange', () => {
+    pointerLocked = document.pointerLockElement === renderer?.domElement;
+    document.body.classList.toggle('pointer-locked', pointerLocked);
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!pointerLocked || !gameStarted) return;
+    if (camModeIdx === 4) {
+      orbitAngle -= e.movementX * 0.0042;
+      orbitPitch = Math.max(0.08, Math.min(0.72, orbitPitch + e.movementY * 0.0032));
+    } else {
+      lookYawOffset -= e.movementX * 0.0034;
+      lookPitchOffset = Math.max(0.06, Math.min(0.72, lookPitchOffset + e.movementY * 0.0026));
+      lastMouseLookMs = performance.now();
+    }
+  });
+
   const wrap = $('canvasWrap'); wrap.style.touchAction = 'none';
-  wrap.addEventListener('pointerdown', (e) => { if (activePointers.has(e.pointerId) || orbitPointerId !== null) return; orbitPointerId = e.pointerId; lastDragX = e.clientX; lastDragY = e.clientY; });
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && gameStarted && !$('garageOverlay').classList.contains('open') && !photoMode && !pointerLocked) {
+      tryLock();
+    }
+    if (activePointers.has(e.pointerId) || orbitPointerId !== null) return;
+    orbitPointerId = e.pointerId; lastDragX = e.clientX; lastDragY = e.clientY;
+  });
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== orbitPointerId) return;
-    orbitAngle -= (e.clientX - lastDragX) * 0.0065;
-    orbitPitch = Math.max(0.08, Math.min(0.68, orbitPitch + (e.clientY - lastDragY) * 0.0045));
+    if (pointerLocked || e.pointerId !== orbitPointerId) return;
+    const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY;
+    if (!gameStarted || camModeIdx === 4) {
+      orbitAngle -= dx * 0.006;
+      orbitPitch = Math.max(0.08, Math.min(0.68, orbitPitch + dy * 0.0042));
+    } else {
+      lookYawOffset -= dx * 0.0052;
+      lookPitchOffset = Math.max(0.06, Math.min(0.72, lookPitchOffset + dy * 0.0038));
+      lastMouseLookMs = performance.now();
+    }
     lastDragX = e.clientX; lastDragY = e.clientY;
   });
   const endOrbit = (e) => { if (e.pointerId === orbitPointerId) orbitPointerId = null; };
@@ -959,8 +1003,11 @@ function animate(now) {
   if (wantsNitro) nitroAmount = Math.max(0, nitroAmount - dt * (0.25 / tune.turbo));
   else nitroAmount = Math.min(1, nitroAmount + dt * (0.14 * tune.turbo));
 
+  // Silky exponential steering ramp (smooth turn-in + crisp self-centering!)
   const steerInput = (left ? 1 : 0) - (right ? 1 : 0);
-  currentSteerVis += (steerInput * 0.5 - currentSteerVis) * Math.min(1, dt * 12);
+  const steerRate = Math.abs(steerInput) > 0.01 ? 6.5 : 10.5;
+  steerSmooth += (steerInput - steerSmooth) * (1 - Math.exp(-steerRate * dt));
+  currentSteerVis += (steerSmooth * 0.46 - currentSteerVis) * (1 - Math.exp(-12 * dt));
 
   let carYaw = 0, isOffRoad = false, anyGrounded = true;
   if (rapierReady && world && chassisBody && vehicleController && trainerState.flyMode && gameStarted) {
@@ -969,6 +1016,8 @@ function animate(now) {
       steer: steerInput, gas, brake, up: Boolean(keys['Space'] || touch.handbrake), down: flyDown, nitro: wantsNitro,
     }, trainerState.boostMult);
     const t = chassisBody.translation(), r = chassisBody.rotation();
+    prevCarPos.set(t.x, t.y, t.z); currCarPos.set(t.x, t.y, t.z);
+    prevCarQuat.set(r.x, r.y, r.z, r.w); currCarQuat.set(r.x, r.y, r.z, r.w);
     carRoot.position.set(t.x, t.y, t.z); carRoot.quaternion.set(r.x, r.y, r.z, r.w);
     _euler.setFromQuaternion(carRoot.quaternion, 'YXZ'); carYaw = _euler.y;
     anyGrounded = false;
@@ -989,9 +1038,9 @@ function animate(now) {
       groundedWheels = 0;
       for (let wi = 0; wi < 4; wi++) if (vehicleController.wheelIsInContact(wi)) groundedWheels++;
 
-      const maxSteer = Math.max(hProf.steerHigh, hProf.steerLow - speedKmh * 0.0012);
-      vehicleController.setWheelSteering(0, steerInput * maxSteer);
-      vehicleController.setWheelSteering(1, steerInput * maxSteer);
+      const maxSteer = Math.max(hProf.steerHigh * 0.88, hProf.steerLow - speedKmh * 0.0014);
+      vehicleController.setWheelSteering(0, steerSmooth * maxSteer);
+      vehicleController.setWheelSteering(1, steerSmooth * maxSteer);
 
       let engineForce = 0;
       if (gas && speedKmh < (wantsNitro ? maxSpd + 85 : maxSpd)) engineForce = -baseForce * boostMult;
@@ -1012,22 +1061,25 @@ function animate(now) {
       vehicleController.setWheelFrictionSlip(3, (handbrake ? hProf.driftSlip : hProf.rearGrip) * gripScale);
 
       if (groundedWheels > 0) {
-        chassisBody.applyImpulse({ x: 0, y: -(hProf.downforceBase + speedMs * speedMs * hProf.downforceQuad) * FIXED_DT, z: 0 }, true);
+        // Clamped smooth downforce — NEVER crushes suspension into pogo bounce at 250+ km/h!
+        const df = Math.min(16500, hProf.downforceBase * 0.78 + speedMs * speedMs * 2.1);
+        chassisBody.applyImpulse({ x: 0, y: -df * FIXED_DT, z: 0 }, true);
         if (gas && speedKmh < (wantsNitro ? maxSpd + 55 : maxSpd)) {
           const rQ = chassisBody.rotation();
           _q1.set(rQ.x, rQ.y, rQ.z, rQ.w);
           _v4.set(0, 0, -1).applyQuaternion(_q1); _v4.y = 0;
           if (_v4.lengthSq() > 1e-4) {
             _v4.normalize();
-            const pushN = (wantsNitro ? 9400 : 5200) * tune.engine * boostSlider * FIXED_DT;
+            const pushN = (wantsNitro ? 8400 : 4900) * tune.engine * boostSlider * FIXED_DT;
             chassisBody.applyImpulse({ x: _v4.x * pushN, y: 0, z: _v4.z * pushN }, true);
           }
         }
       }
       const av = chassisBody.angvel();
-      chassisBody.setAngvel({ x: av.x * hProf.antiRoll, y: av.y, z: av.z * hProf.antiRoll }, true);
-      if (Math.abs(steerInput) > 0.1 && speedKmh > 6 && !handbrake) {
-        chassisBody.applyTorqueImpulse({ x: 0, y: steerInput * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * FIXED_DT, z: 0 }, true);
+      chassisBody.setAngvel({ x: av.x * 0.72, y: av.y * 0.96, z: av.z * 0.72 }, true);
+      if (Math.abs(steerSmooth) > 0.03 && speedKmh > 8 && !handbrake) {
+        const yAssist = steerSmooth * Math.min(1, speedKmh / 24) * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * 0.78;
+        chassisBody.applyTorqueImpulse({ x: 0, y: yAssist * FIXED_DT, z: 0 }, true);
       }
       const rCur = chassisBody.rotation();
       _v4.set(0, 1, 0).applyQuaternion(_q1.set(rCur.x, rCur.y, rCur.z, rCur.w));
@@ -1037,13 +1089,21 @@ function animate(now) {
         chassisBody.setTranslation({ x: tC.x, y: tC.y + 0.9, z: tC.z }, true);
         chassisBody.setRotation({ x: 0, y: _q1.y, z: 0, w: Math.max(0.01, _q1.w) }, true);
       }
+      // Capture previous physics transform before step for silky interpolation!
+      const tp = chassisBody.translation(), rp = chassisBody.rotation();
+      prevCarPos.set(tp.x, tp.y, tp.z); prevCarQuat.set(rp.x, rp.y, rp.z, rp.w);
       vehicleController.updateVehicle(FIXED_DT);
       world.timestep = FIXED_DT; world.step();
+      const tn = chassisBody.translation(), rn = chassisBody.rotation();
+      currCarPos.set(tn.x, tn.y, tn.z); currCarQuat.set(rn.x, rn.y, rn.z, rn.w);
       physicsAccum -= FIXED_DT; steps++;
     }
 
-    const t = chassisBody.translation(), r = chassisBody.rotation();
-    carRoot.position.set(t.x, t.y, t.z); carRoot.quaternion.set(r.x, r.y, r.z, r.w);
+    // Interpolated visual transform (ZERO sawtooth jitter at high speed!)
+    const alpha = Math.max(0, Math.min(1, physicsAccum / FIXED_DT));
+    carRoot.position.lerpVectors(prevCarPos, currCarPos, alpha);
+    carRoot.quaternion.slerpQuaternions(prevCarQuat, currCarQuat, alpha);
+    const t = currCarPos;
     const speedMs = -vehicleController.currentVehicleSpeed();
     currentSpeedKmh = Math.abs(speedMs) * 3.6;
     anyGrounded = groundedWheels > 0;
@@ -1156,12 +1216,12 @@ function animate(now) {
   sunLight.position.set(carPos.x + dx, carPos.y + dy, carPos.z + dz);
   sunLight.target.position.set(carPos.x, carPos.y, carPos.z); sunLight.target.updateMatrixWorld();
 
-  // 5 Camera Modes + Look-Back [B]
+  // 5 Camera Modes + Pointer-Lock Free Look + Smooth Auto-Recenter + Look-Back [B]
   if (!gameStarted || camModeIdx === 4) {
-    if (orbitPointerId === null && !gameStarted) orbitAngle += dt * 0.14;
+    if (!pointerLocked && orbitPointerId === null && !gameStarted) orbitAngle += rawDt * 0.14;
     const dist = gameStarted ? orbitDist : 6.4;
     _v1.set(carPos.x + Math.sin(orbitAngle) * Math.cos(orbitPitch) * dist, carPos.y + Math.sin(orbitPitch) * dist + 0.65, carPos.z + Math.cos(orbitAngle) * Math.cos(orbitPitch) * dist);
-    camera.position.lerp(_v1, Math.min(1, dt * 6));
+    camera.position.lerp(_v1, 1 - Math.exp(-7 * rawDt));
     camera.lookAt(carPos.x, carPos.y + 0.85, carPos.z);
   } else if (lookBack) {
     _v1.set(0, 2.35, -7.2).applyMatrix4(carRoot.matrixWorld);
@@ -1176,18 +1236,34 @@ function animate(now) {
     _v2.set(0, 0.62, -28).applyMatrix4(carRoot.matrixWorld);
     camera.position.copy(_v1); camera.lookAt(_v2);
   } else {
-    const backDist = camModeIdx === 1 ? 10.6 : 7.1 + (currentSpeedKmh / 315) * 1.4;
-    const height = camModeIdx === 1 ? 4.35 : 3.0;
-    _v1.set(0, height, backDist).applyMatrix4(carRoot.matrixWorld);
-    if (_v1.y < carPos.y + 1.05) _v1.y = carPos.y + 1.05;
-    if (wantsNitro || isOffRoad) {
-      const sh = (wantsNitro ? 0.045 : 0.032) * Math.min(1, currentSpeedKmh / 90);
-      _v1.x += (Math.random() - 0.5) * sh; _v1.y += (Math.random() - 0.5) * sh;
+    // Auto-recenter mouse look gently after 2.2s idle while driving forward!
+    if (now - lastMouseLookMs > 2200 && currentSpeedKmh > 12) {
+      lookYawOffset *= Math.exp(-2.8 * rawDt);
+      lookPitchOffset += (0.22 - lookPitchOffset) * (1 - Math.exp(-2.2 * rawDt));
     }
-    _v2.set(0, 1.05, -4.8).applyMatrix4(carRoot.matrixWorld);
-    camSmoothPos.lerp(_v1, Math.min(1, dt * 8.2)); camSmoothLook.lerp(_v2, Math.min(1, dt * 11.5));
+    const baseDist = camModeIdx === 1 ? 10.6 : 7.0 + Math.min(1.6, (currentSpeedKmh / 340) * 1.6);
+    const orbitYaw = carYaw + lookYawOffset;
+    const ch = Math.sin(lookPitchOffset) * baseDist + 1.15;
+    const flatR = Math.cos(lookPitchOffset) * baseDist;
+    _v1.set(
+      carPos.x + Math.sin(orbitYaw) * flatR,
+      Math.max(carPos.y + 1.1, carPos.y + ch),
+      carPos.z + Math.cos(orbitYaw) * flatR
+    );
+    // Gentle smooth sine rumble ONLY at extreme nitro speed (ZERO random flicker!)
+    if (wantsNitro && currentSpeedKmh > 180) {
+      _v1.y += Math.sin(now * 0.045) * 0.014;
+    }
+    _v2.set(
+      carPos.x - Math.sin(orbitYaw) * 4.5,
+      carPos.y + 1.02,
+      carPos.z - Math.cos(orbitYaw) * 4.5
+    );
+    // Frame-rate independent silky exponential damping (rock-solid at 30/60/120+ FPS!)
+    camSmoothPos.lerp(_v1, 1 - Math.exp(-10.5 * rawDt));
+    camSmoothLook.lerp(_v2, 1 - Math.exp(-14.0 * rawDt));
     camera.position.copy(camSmoothPos); camera.lookAt(camSmoothLook);
-    camRollVis += (-steerInput * Math.min(1, currentSpeedKmh / 140) * 0.025 - camRollVis) * Math.min(1, dt * 6);
+    camRollVis += (-steerSmooth * Math.min(1, currentSpeedKmh / 160) * 0.02 - camRollVis) * (1 - Math.exp(-7 * rawDt));
     camera.rotateZ(camRollVis);
   }
 

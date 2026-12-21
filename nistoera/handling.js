@@ -149,10 +149,12 @@ export function applyHandlingToController(vc, carId) {
   const h = getHandlingProfile(carId);
   for (let i = 0; i < 4; i++) {
     const front = i < 2;
-    vc.setWheelSuspensionStiffness(i, h.suspStiff);
-    vc.setWheelSuspensionCompression(i, h.suspComp);
-    vc.setWheelSuspensionRelaxation(i, h.suspRelax);
-    vc.setWheelMaxSuspensionTravel(i, h.suspTravel);
+    // Stronger damping + higher max force prevents high-speed pogo oscillation!
+    vc.setWheelSuspensionStiffness(i, h.suspStiff * 1.12);
+    vc.setWheelSuspensionCompression(i, Math.max(9.5, h.suspComp * 1.48));
+    vc.setWheelSuspensionRelaxation(i, Math.max(10.5, h.suspRelax * 1.42));
+    vc.setWheelMaxSuspensionTravel(i, Math.min(0.26, h.suspTravel));
+    vc.setWheelMaxSuspensionForce(i, 56000);
     vc.setWheelFrictionSlip(i, front ? h.frontGrip : h.rearGrip);
     vc.setWheelSideFrictionStiffness(i, front ? h.sideStiffF : h.sideStiffR);
   }

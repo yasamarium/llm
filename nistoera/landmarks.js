@@ -123,20 +123,41 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
   addStaticBox(twX, 18, twZ, 9, 36, 9, 0, 0, 0.3);
   animHooks.push((dt) => { radarBar.rotation.y += dt * 1.4; });
 
-  // 2 Open Drive-Through Hangars (drive right inside at 300+ km/h!)
-  const hangarMat = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, roughness: 0.55, metalness: 0.35 });
+  // 2 Open Drive-Through Hangars (cleanly offset roof prevents edge flicker!)
+  const hangarMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.48, metalness: 0.38 });
   [-155, 110].forEach((hz) => {
     const hx = aptX - 38;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(28, 1.4, 42), steelMat);
-    roof.position.set(hx, 11.5, hz); group.add(roof);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(28.4, 1.4, 42.4), steelMat);
+    roof.position.set(hx, 12.22, hz); group.add(roof);
     for (const sx of [-13.4, 13.4]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 11.5, 42), hangarMat);
-      wall.position.set(hx + sx, 5.75, hz); group.add(wall);
-      addStaticBox(hx + sx, 5.75, hz, 1.4, 11.5, 42, 0, 0, 0.3);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 11.4, 41.8), hangarMat);
+      wall.position.set(hx + sx, 5.7, hz); group.add(wall);
+      addStaticBox(hx + sx, 5.7, hz, 1.4, 11.4, 41.8, 0, 0, 0.3);
     }
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshBasicMaterial({ map: makeCanvasSign(512, 128, '#0f172a', '#38bdf8', 'BAY AIR HANGAR'), side: THREE.DoubleSide }));
-    sign.position.set(hx, 13.8, hz + 21.2); group.add(sign);
+    sign.position.set(hx, 14.4, hz + 21.3); group.add(sign);
   });
+
+  // Parked Twin-Engine Commercial Jet Silhouette on Airport Apron!
+  const jet = new THREE.Group();
+  const jWhite = new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.25, metalness: 0.35 });
+  const jBlue = new THREE.MeshStandardMaterial({ color: 0x0a64b8, roughness: 0.3, metalness: 0.4 });
+  const fuse = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.0, 26, 12), jWhite);
+  fuse.rotation.x = Math.PI / 2; fuse.position.y = 4.2; jet.add(fuse);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.08, 12, 10), jWhite);
+  nose.scale.set(1, 0.9, 1.7); nose.position.set(0, 4.2, -13); jet.add(nose);
+  const wings = new THREE.Mesh(new THREE.BoxGeometry(28, 0.48, 5.6), jWhite);
+  wings.position.set(0, 3.8, -1.0); jet.add(wings);
+  const tailF = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.2, 4.8), jBlue);
+  tailF.position.set(0, 7.8, 11.2); jet.add(tailF);
+  const hStab = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.35, 3.0), jWhite);
+  hStab.position.set(0, 4.4, 11.6); jet.add(hStab);
+  [-6.8, 6.8].forEach((ex) => {
+    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.6, 10), steelMat);
+    eng.rotation.x = Math.PI / 2; eng.position.set(ex, 2.8, -2.5); jet.add(eng);
+  });
+  jet.position.set(aptX - 38, 0, -24); jet.rotation.y = Math.PI / 2.2;
+  group.add(jet);
 
   // =========================================================================
   // 2. INDUSTRIAL CONTAINER DOCKYARD (South Waterfront: Cranes + Stacked Containers!)
@@ -333,6 +354,17 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
     board.position.set(0, 6.8, 0); sg.add(board);
     group.add(sg);
   });
+
+  // Coastal Bay Lighthouse with Rotating Beacon on South-East Point!
+  const lhX = 310, lhZ = 212;
+  const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3.2, 26, 12), new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.65 }));
+  lhTower.position.set(lhX, 13, lhZ); group.add(lhTower);
+  const lhStripe = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 7, 12), new THREE.MeshStandardMaterial({ color: 0xc2362a, roughness: 0.6 }));
+  lhStripe.position.set(lhX, 14, lhZ); group.add(lhStripe);
+  const lhBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 10), new THREE.MeshBasicMaterial({ color: 0xfff5d6, transparent: true, opacity: 0.55 }));
+  lhBeacon.position.set(lhX, 27.2, lhZ); group.add(lhBeacon);
+  addStaticBox(lhX, 13, lhZ, 6.2, 26, 6.2, 0, 0, 0.3);
+  animHooks.push((dt) => { lhBeacon.rotation.y += dt * 1.1; });
 
   const update = (dt, now, playerPos, wantedStars, onServiceBay) => {
     for (let i = 0; i < animHooks.length; i++) animHooks[i](dt, now, playerPos, wantedStars);

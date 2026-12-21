@@ -275,8 +275,10 @@ export async function buildLosBayCity(ctx) {
 
   const mkRoadMat = (tex, repY, yOff = 0) => {
     const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1, repY);
+    const bm = texBank.asphaltBump ? texBank.asphaltBump.clone() : null;
+    if (bm) { bm.needsUpdate = true; bm.repeat.set(4, repY * 2); }
     return new THREE.MeshStandardMaterial({
-      map: t, roughness: 0.68, metalness: 0.06, polygonOffset: true, polygonOffsetFactor: -1 - yOff,
+      map: t, bumpMap: bm, bumpScale: 0.045, roughness: 0.62, metalness: 0.08, polygonOffset: true, polygonOffsetFactor: -1 - yOff,
     });
   };
   const matAveZ = mkRoadMat(roadTexZ, 26, 0);
@@ -413,14 +415,16 @@ export async function buildLosBayCity(ctx) {
   });
 
   // 6. Downtown Multi-District Skyline (32+ detailed skyscrapers w/ podiums, rooftop beacons, 6 palettes)
-  const sharedMats = texBank.buildingPalettes.map((pal) => {
+  const sharedMats = texBank.buildingPalettes.map((pal, idx) => {
+    const isGlass = idx === 0 || idx === 2;
     const mat = new THREE.MeshStandardMaterial({
       map: pal.map,
       emissiveMap: pal.emissiveMap,
       emissive: 0xffffff,
       emissiveIntensity: 0.08,
-      roughness: 0.30,
-      metalness: 0.56,
+      roughness: isGlass ? 0.16 : 0.42,
+      metalness: isGlass ? 0.80 : 0.34,
+      envMapIntensity: isGlass ? 1.75 : 1.05,
     });
     buildingMats.push(mat);
     return mat;
@@ -452,11 +456,16 @@ export async function buildLosBayCity(ctx) {
   ];
 
   for (const [x, z, w, h, d, pi] of bldSpecs) {
-    // Ground-level podium base
+    // Ground-level podium + warm backlit retail storefront band
     const pod = new THREE.Mesh(new THREE.BoxGeometry(w + 2.4, 4.4, d + 2.4), concMat);
     pod.position.set(x, 2.2, z);
     pod.receiveShadow = true;
     group.add(pod);
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 3.1, 0.5, d + 3.1),
+      new THREE.MeshStandardMaterial({ color: pi % 2 === 0 ? 0x1e293b : 0x3f2e21, roughness: 0.55, metalness: 0.3 })
+    );
+    awning.position.set(x, 4.45, z); group.add(awning);
 
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sharedMats[pi % sharedMats.length]);
     b.position.set(x, h / 2, z);
@@ -464,10 +473,12 @@ export async function buildLosBayCity(ctx) {
     b.receiveShadow = true;
     group.add(b);
 
-    // Rooftop stepped mechanical penthouse & aviation beacon on tall towers
+    // Rooftop stepped mechanical penthouse, HVAC boxes & aviation beacon
     const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 1.4, d + 0.8), roofMat);
     cap.position.set(x, h + 0.7, z);
     group.add(cap);
+    const hvac = new THREE.Mesh(new THREE.BoxGeometry(w * 0.24, 2.1, d * 0.22), concMat);
+    hvac.position.set(x + w * 0.22, h + 2.1, z - d * 0.2); group.add(hvac);
     if (h >= 60) {
       const pent = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 5.2, d * 0.56), roofMat);
       pent.position.set(x, h + 3.6, z);
@@ -623,6 +634,22 @@ export async function buildLosBayCity(ctx) {
     hillTrees.push([tx, sampleH(tx, tz) - 0.35, tz, 0.9 + (i % 7) * 0.12]);
   }
   texBank.buildForest(hillTrees, 0x26542d, group, false);
+
+  // 11.4 Distant Atmospheric Mountain Range Horizon Ring (360° Vista!)
+  const mtCount = 34;
+  const mtMat = new THREE.MeshStandardMaterial({ color: 0x4b5c6e, roughness: 0.96, metalness: 0.0 });
+  for (let i = 0; i < mtCount; i++) {
+    const a = (i / mtCount) * Math.PI * 2;
+    const rad = 690 + (i % 5) * 42;
+    const mx = Math.cos(a) * rad, mz = Math.sin(a) * rad;
+    if (mx > 320 && Math.abs(mz) < 420) continue; // keep ocean vista wide open east!
+    const mh = 68 + (Math.sin(i * 1.9) * 0.5 + 0.5) * 95;
+    const mr = 95 + (i % 4) * 32;
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 6), mtMat);
+    peak.position.set(mx, mh * 0.35 - 12, mz);
+    peak.rotation.y = i * 1.3;
+    group.add(peak);
+  }
 
   // 11.5 Build New Districts & Interactive Landmarks (Airport, Dockyard, Observatory, Garages, Ferris Wheel, Helicopter!)
   const landmarks = buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMats);

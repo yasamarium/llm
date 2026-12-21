@@ -70,6 +70,7 @@ export class TextureBank {
     this.contactShadow = null;
     this.rampChevron = null;
     this.crosswalk = null;
+    this.asphaltBump = null;
   }
 
   _loadSafe(url, srgb = true) {
@@ -107,6 +108,21 @@ export class TextureBank {
     this.billboards = this._makeBillboardTextures();
     this.sunFlare = this._makeSunFlareTex();
     this.contactShadow = this._makeContactShadowTex();
+    this.asphaltBump = this._makeAsphaltBumpTex();
+  }
+
+  _makeAsphaltBumpTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 18000; i++) {
+      const v = 90 + Math.floor(Math.random() * 82);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    return t;
   }
 
   _buildFoliageAndBark() {
