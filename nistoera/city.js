@@ -516,24 +516,26 @@ export async function buildLosBayCity(ctx) {
     beam.position.set(0, 9.8, 0);
     gg.add(beam);
     const adTex = texBank.billboards[adIdx % texBank.billboards.length];
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(11.5, 5.2),
-      new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide })
-    );
-    sign.position.set(0, 10.8, 0.55);
-    gg.add(sign);
+    const adMat = new THREE.MeshBasicMaterial({ map: adTex, side: THREE.FrontSide });
+    const signF = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 5.2), adMat);
+    signF.position.set(0, 10.8, 0.58);
+    const signB = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 5.2), adMat);
+    signB.position.set(0, 10.8, -0.58); signB.rotation.y = Math.PI;
+    gg.add(signF, signB);
     group.add(gg);
   });
 
-  // Rooftop / Street Neon Billboards facing downtown avenues
+  // Rooftop / Street Neon Billboards (double-sided FrontSide faces — NEVER mirrored!)
   [[ -40, -112 + 12, 18, 0 ], [ 40, 112 - 12, 18, 1 ], [ 112 - 12, -40, 18, 2 ], [ -112 + 12, 40, 18, 3 ]].forEach(([bx, bz, by, idx]) => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 8),
-      new THREE.MeshBasicMaterial({ map: texBank.billboards[idx], side: THREE.DoubleSide })
-    );
-    m.position.set(bx, by, bz);
-    m.rotation.y = Math.abs(bx) > Math.abs(bz) ? Math.PI / 2 : 0;
-    group.add(m);
+    const bg = new THREE.Group();
+    bg.position.set(bx, by, bz);
+    bg.rotation.y = Math.abs(bx) > Math.abs(bz) ? Math.PI / 2 : 0;
+    const bm = new THREE.MeshBasicMaterial({ map: texBank.billboards[idx], side: THREE.FrontSide });
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), bm); f.position.z = 0.25;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), bm); b.position.z = -0.25; b.rotation.y = Math.PI;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(16.4, 8.4, 0.42), steelMat);
+    bg.add(frame, f, b);
+    group.add(bg);
   });
 
   // 8. Holographic Speed-Trap Arches (matches SPEED_TRAPS in data.js!)
@@ -718,19 +720,27 @@ export async function buildLosBayCity(ctx) {
     res(g.scene);
   }, undefined, () => res(null)));
 
+  // Crisp Steel Start/Finish Gantry at Downtown Plaza (replaces z-fighting inflatable arch!)
+  const sgStart = new THREE.Group();
+  sgStart.position.set(0, 0, -12);
+  for (const sx of [-9.4, 9.4]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 8.4, 0.65), steelMat);
+    p.position.set(sx, 4.2, 0); sgStart.add(p);
+  }
+  const sbBox = new THREE.Mesh(new THREE.BoxGeometry(19.6, 2.2, 0.5), steelMat);
+  sbBox.position.set(0, 7.6, 0); sgStart.add(sbBox);
+  const startMat = new THREE.MeshBasicMaterial({ map: texBank.billboards[0], side: THREE.FrontSide });
+  const sf1 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf1.position.set(0, 7.6, 0.28);
+  const sf2 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf2.position.set(0, 7.6, -0.28); sf2.rotation.y = Math.PI;
+  sgStart.add(sf1, sf2);
+  group.add(sgStart);
+
   Promise.all([
-    loadGlb(`${PROPS_CDN}/inflatable_start_arch.glb`),
     loadGlb(`${PROPS_CDN}/palm_tree_small.glb`),
     loadGlb(`${PROPS_CDN}/bus_shelter.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/pavement-fountain.glb`),
-  ]).then(([arch, palm, bus, fountain]) => {
+  ]).then(([palm, bus, fountain]) => {
     if (isCancelled(token)) return;
-    if (arch) {
-      const sz = new THREE.Box3().setFromObject(arch).getSize(new THREE.Vector3());
-      arch.scale.setScalar((ROAD_W + 4.8) / Math.max(sz.x, sz.z, 1));
-      arch.position.set(0, 0.14, -12);
-      group.add(arch);
-    }
     if (palm) {
       for (let z = -HIGHWAY_RING + 10; z <= HIGHWAY_RING - 10; z += 36) {
         const c = palm.clone(true);

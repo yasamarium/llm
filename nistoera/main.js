@@ -853,7 +853,10 @@ function setupUI() {
   const exitLock = () => { try { if (document.pointerLockElement) document.exitPointerLock(); } catch {} };
   const tryLock = () => {
     if (isTouchDevice || !gameStarted || photoMode || $('garageOverlay').classList.contains('open')) return;
-    try { renderer?.domElement?.requestPointerLock?.(); } catch {}
+    try {
+      const p = renderer?.domElement?.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
   };
   const openG = (tab = null) => { exitLock(); if (tab) switchTab(tab); $('garageOverlay').classList.add('open'); };
   const closeG = () => $('garageOverlay').classList.remove('open');
