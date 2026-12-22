@@ -253,8 +253,8 @@ async function switchMap(mapId, customUrl = null, customLabel = null) {
   $('btnRestoreCity').style.display = currentMapId === 'los-bay' ? 'none' : 'inline-flex';
 
   // Apply weather emissives/lights to newly built buildings & lamps
-  if (trainerState.clockActive) worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats);
-  else worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats);
+  if (trainerState.clockActive) worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats, rimLight);
+  else worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, info.buildingMats, info.lampMats, rimLight);
 
   // Sync mode, traffic & missions
   applyGameMode(currentMode, false);
@@ -433,7 +433,7 @@ async function setWeather(mood) {
   $('btnMoodCycleStart').textContent = `Weather: ${lbl}`;
   document.querySelectorAll('[data-mood]').forEach((b) => b.classList.toggle('active', b.dataset.mood === currentWeather));
 
-  worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
+  worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || [], rimLight);
   setHeadlights(currentWeather === 'night' || currentWeather === 'storm' || currentWeather === 'fog');
 
   // Wet Mirror-Sheen Asphalt during Rain Storm!
@@ -784,7 +784,7 @@ function setupUI() {
     },
     applyClock: (hr) => {
       trainerState.clockActive = true;
-      const res = worldFX.applyClockHour(hr, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
+      const res = worldFX.applyClockHour(hr, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || [], rimLight);
       $('moodBadge').textContent = formatClockHour(hr);
       setHeadlights(res.isDark || currentWeather === 'storm');
     },
@@ -963,7 +963,7 @@ function animate(now) {
   // Auto 24-Hour Day/Night Clock progression
   if (trainerState.autoClock) {
     trainerState.clockHour = (trainerState.clockHour + rawDt * 0.28) % 24;
-    worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
+    worldFX.applyClockHour(trainerState.clockHour, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || [], rimLight);
     if (now % 500 < 24 && $('moodBadge')) $('moodBadge').textContent = formatClockHour(trainerState.clockHour);
   }
 
@@ -1219,11 +1219,9 @@ function animate(now) {
     $('speedVignette').style.opacity = wantsNitro && gameStarted ? String(Math.min(0.75, 0.25 + currentSpeedKmh / 480)) : '0';
   }
 
-  // Shadow frustum tracking
-  const dx = currentWeather === 'day' ? 55 : (currentWeather === 'night' ? -40 : 82);
-  const dy = currentWeather === 'day' ? 110 : (currentWeather === 'night' ? 65 : 34);
-  const dz = currentWeather === 'day' ? -70 : (currentWeather === 'night' ? -75 : -92);
-  sunLight.position.set(carPos.x + dx, carPos.y + dy, carPos.z + dz);
+  // Shadow frustum tracking synced directly to sky uSunDir so sun, shadows & road/ocean glitter align!
+  const sd = worldFX.skyMat.uniforms.uSunDir.value;
+  sunLight.position.set(carPos.x + sd.x * 135, carPos.y + Math.max(28, sd.y * 135), carPos.z + sd.z * 135);
   sunLight.target.position.set(carPos.x, carPos.y, carPos.z); sunLight.target.updateMatrixWorld();
 
   // 5 Camera Modes + Pointer-Lock Free Look + Smooth Auto-Recenter + Look-Back [B]
@@ -1334,8 +1332,8 @@ async function boot() {
   $('canvasWrap').appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x6fb3f2);
-  scene.fog = new THREE.FogExp2(0xb8dcff, 0.00055);
+  scene.background = new THREE.Color(0x2c7ee0);
+  scene.fog = new THREE.FogExp2(0xb9dcf6, 0.00052);
   camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.6, 1400);
   pmremGen = new THREE.PMREMGenerator(renderer); pmremGen.compileEquirectangularShader();
 
