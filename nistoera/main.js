@@ -1049,17 +1049,17 @@ function animate(now) {
       vehicleController.setWheelBrake(1, handbrake ? 0 : brakeForce * hProf.brakeBiasF);
       vehicleController.setWheelBrake(2, brakeForce * (handbrake ? 1.05 : (1 - hProf.brakeBiasF * 0.5)));
       vehicleController.setWheelBrake(3, brakeForce * (handbrake ? 1.05 : (1 - hProf.brakeBiasF * 0.5)));
-      // Sharp front bite + loose sliding rear lateral stiffness = silky, controllable 30-55° drifts!
-      const fGrip = (isDriftHeld ? hProf.frontGrip * 1.18 : hProf.frontGrip) * gripScale;
-      const rGrip = (isDriftHeld ? Math.min(0.88, hProf.driftSlip * 0.72) : hProf.rearGrip) * gripScale;
+      // Sharp front bite + loose sliding rear lateral stiffness = instant epic controllable 35-60° drifts!
+      const fGrip = (isDriftHeld ? hProf.frontGrip * 1.45 : hProf.frontGrip) * gripScale;
+      const rGrip = (isDriftHeld ? Math.min(0.46, hProf.driftSlip * 0.48) : hProf.rearGrip) * gripScale;
       vehicleController.setWheelFrictionSlip(0, fGrip);
       vehicleController.setWheelFrictionSlip(1, fGrip);
       vehicleController.setWheelFrictionSlip(2, rGrip);
       vehicleController.setWheelFrictionSlip(3, rGrip);
-      vehicleController.setWheelSideFrictionStiffness(0, isDriftHeld ? hProf.sideStiffF * 1.24 : hProf.sideStiffF);
-      vehicleController.setWheelSideFrictionStiffness(1, isDriftHeld ? hProf.sideStiffF * 1.24 : hProf.sideStiffF);
-      vehicleController.setWheelSideFrictionStiffness(2, isDriftHeld ? 0.62 : hProf.sideStiffR);
-      vehicleController.setWheelSideFrictionStiffness(3, isDriftHeld ? 0.62 : hProf.sideStiffR);
+      vehicleController.setWheelSideFrictionStiffness(0, isDriftHeld ? hProf.sideStiffF * 1.42 : hProf.sideStiffF);
+      vehicleController.setWheelSideFrictionStiffness(1, isDriftHeld ? hProf.sideStiffF * 1.42 : hProf.sideStiffF);
+      vehicleController.setWheelSideFrictionStiffness(2, isDriftHeld ? 0.28 : hProf.sideStiffR);
+      vehicleController.setWheelSideFrictionStiffness(3, isDriftHeld ? 0.28 : hProf.sideStiffR);
 
       if (groundedWheels > 0) {
         // Clamped smooth downforce — NEVER crushes suspension into pogo bounce at 250+ km/h!
@@ -1071,16 +1071,16 @@ function animate(now) {
           _v4.set(0, 0, -1).applyQuaternion(_q1); _v4.y = 0;
           if (_v4.lengthSq() > 1e-4) {
             _v4.normalize();
-            const pushN = (wantsNitro ? 8400 : (isPoweredDrift ? 4200 : 4900)) * tune.engine * boostSlider * FIXED_DT;
+            const pushN = (wantsNitro ? 8400 : (isPoweredDrift ? 1900 : 4900)) * tune.engine * boostSlider * FIXED_DT;
             chassisBody.applyImpulse({ x: _v4.x * pushN, y: 0, z: _v4.z * pushN }, true);
           }
         }
       }
       const av = chassisBody.angvel();
-      chassisBody.setAngvel({ x: av.x * 0.72, y: av.y * (isDriftHeld ? 0.94 : 0.96), z: av.z * 0.72 }, true);
+      chassisBody.setAngvel({ x: av.x * 0.72, y: av.y * (isDriftHeld ? 0.96 : 0.95), z: av.z * 0.72 }, true);
       if (Math.abs(steerSmooth) > 0.03 && speedKmh > 8) {
-        const mult = isDriftHeld ? 1.55 : 0.78;
-        const yAssist = steerSmooth * Math.min(1, speedKmh / 22) * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * mult;
+        const mult = isDriftHeld ? 2.85 : 0.78;
+        const yAssist = steerSmooth * Math.min(1, speedKmh / 20) * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * mult;
         chassisBody.applyTorqueImpulse({ x: 0, y: yAssist * FIXED_DT, z: 0 }, true);
       }
       const rCur = chassisBody.rotation();
@@ -1120,7 +1120,12 @@ function animate(now) {
 
     if (activeMapInfo?.cityMeta) {
       if (activeMapInfo.cityMeta.isCity) {
-        isOffRoad = Math.max(Math.abs(t.x), Math.abs(t.z)) > HIGHWAY_RING + 36;
+        const onCity = Math.abs(t.x) <= HIGHWAY_RING + 36 && Math.abs(t.z) <= HIGHWAY_RING + 36;
+        const onAirport = t.x >= -410 && t.x <= -260 && t.z >= -255 && t.z <= 235;
+        const onDockyard = t.x >= -42 && t.x <= 198 && t.z >= 256 && t.z <= 382;
+        const onBridgeOrPier = t.x > 268 && t.x <= 415 && (Math.abs(t.z) <= 12 || Math.abs(t.z + 232) <= 10 || Math.abs(t.z - 112) <= 10);
+        const onObservatory = t.x >= -276 && t.x <= -204 && t.z >= -376 && t.z <= -232;
+        isOffRoad = !(onCity || onAirport || onDockyard || onBridgeOrPier || onObservatory);
       } else {
         isOffRoad = activeMapInfo.cityMeta.nearestTrack(t.x, t.z).dist > activeMapInfo.cityMeta.halfW + 1.0;
       }

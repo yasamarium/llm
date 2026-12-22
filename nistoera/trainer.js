@@ -1,7 +1,7 @@
 // nistoera/trainer.js — GTA-Style Command & Mod Center ([F4] / 0 0 0 / Mods Button)
 export const TELEPORT_SPOTS = [
   { id: 'downtown', label: 'Downtown Plaza', x: 0, y: 0.4, z: 16, yaw: 0 },
-  { id: 'airport', label: 'Bay Airport Runway', x: -342, y: 0.4, z: -120, yaw: 0 },
+  { id: 'airport', label: 'Bay Airport Runway', x: -342, y: 0.4, z: -185, yaw: Math.PI },
   { id: 'docks', label: 'Container Dockyard', x: 64, y: 0.4, z: 318, yaw: -Math.PI / 2 },
   { id: 'mountain', label: 'Vinehill Summit', x: -240, y: 18.8, z: -345, yaw: Math.PI },
   { id: 'bridge', label: 'Suspension Bridge', x: 350, y: 0.6, z: 0, yaw: -Math.PI / 2 },
