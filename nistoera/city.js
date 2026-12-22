@@ -599,21 +599,38 @@ export async function buildLosBayCity(ctx) {
     addDynamicProp(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), crateMat), 104 + (i % 3) * 1.4, 0.65, 146 + Math.floor(i / 3) * 1.4, 1.1, 1.1, 1.1, 1.8);
   }
 
-  // 10. Streetlamps along Outer Expressway & Main Boulevards (glow nicely at night/storm!)
+  // 10. Streetlamps along Outer Expressway & Main Boulevards + Lush Urban Park Plazas!
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.5, metalness: 0.7 });
-  const lampCount = isTouchDevice ? 36 : 64;
+  const placeLamp = (px, pz) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.2, 6), poleMat);
+    post.position.set(px, 3.6, pz); group.add(post);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 6, 6), lampBulbMat);
+    bulb.position.set(px, 7.3, pz); group.add(bulb);
+  };
+  const lampCount = isTouchDevice ? 32 : 52;
   for (let i = 0; i < lampCount; i++) {
     const a = (i / lampCount) * Math.PI * 2;
     const lx = Math.cos(a) * (HIGHWAY_RING + 13), lz = Math.sin(a) * (HIGHWAY_RING + 13);
-    const px = THREE.MathUtils.clamp(lx, -HIGHWAY_RING - 14, HIGHWAY_RING + 14);
-    const pz = THREE.MathUtils.clamp(lz, -HIGHWAY_RING - 14, HIGHWAY_RING + 14);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7.2, 6), poleMat);
-    post.position.set(px, 3.6, pz);
-    group.add(post);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), lampBulbMat);
-    bulb.position.set(px, 7.35, pz);
-    group.add(bulb);
+    placeLamp(THREE.MathUtils.clamp(lx, -HIGHWAY_RING - 14, HIGHWAY_RING + 14), THREE.MathUtils.clamp(lz, -HIGHWAY_RING - 14, HIGHWAY_RING + 14));
   }
+  // Warm boulevard streetlamps lining downtown avenues!
+  for (let d = -HIGHWAY_RING + 36; d <= HIGHWAY_RING - 36; d += 44) {
+    if (Math.abs(d) < 20 || Math.abs(Math.abs(d) - AVE_POS) < 20) continue;
+    placeLamp(ROAD_W / 2 + 1.8, d); placeLamp(-ROAD_W / 2 - 1.8, d);
+    placeLamp(d, ROAD_W / 2 + 1.8); placeLamp(d, -ROAD_W / 2 - 1.8);
+  }
+  // Lush green pocket park lawns & wooden benches framing downtown plaza blocks
+  const parkGrassMat = new THREE.MeshStandardMaterial({ color: 0x4b7d3a, roughness: 0.94 });
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.85 });
+  const parkTrees = [];
+  [[-26, -26], [26, -26], [-26, 26], [26, 26]].forEach(([px, pz]) => {
+    const lawn = new THREE.Mesh(new THREE.BoxGeometry(22, 0.16, 22), parkGrassMat);
+    lawn.position.set(px, 0.08, pz); lawn.receiveShadow = true; group.add(lawn);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.9), benchMat);
+    bench.position.set(px, 0.42, pz + 7.5); group.add(bench);
+    parkTrees.push([px - 5.5, 0, pz - 5.5, 0.78], [px + 5.5, 0, pz - 5.5, 0.72]);
+  });
+  texBank.buildForest(parkTrees, 0x3f8236, group, true);
 
   // 11. Realistic Alpha-Cutout Forest on Surrounding Hills & Boulevard Trees
   const streetTrees = [];
@@ -769,7 +786,7 @@ export async function buildLosBayCity(ctx) {
 
   // Per-frame city animation (traffic lights, yacht bobbing, beacons, speed trap glow, landmarks)
   let lightCycle = 0;
-  const update = (dt, now, playerPos = null, wantedStars = 0, onServiceBay = null) => {
+  const update = (dt, now, playerPos = null, onServiceBay = null) => {
     lightCycle = (lightCycle + dt) % 14;
     // Phase 0 green 0..5.5s, yellow 5.5..7s, red 7..14s (Phase 1 inverted!)
     for (let i = 0; i < trafficLights.length; i++) {
@@ -794,7 +811,7 @@ export async function buildLosBayCity(ctx) {
     const pulse = 0.55 + Math.sin(sec * 3.8) * 0.25;
     for (let i = 0; i < speedTrapMeshes.length; i++) speedTrapMeshes[i].material.opacity = pulse;
     ringMesh.rotation.z += dt * 0.8;
-    if (playerPos) landmarks.update(dt, now, playerPos, wantedStars, onServiceBay);
+    if (playerPos) landmarks.update(dt, now, playerPos, onServiceBay);
   };
 
   return {

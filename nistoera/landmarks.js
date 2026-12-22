@@ -297,7 +297,7 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
   heliPad.rotation.x = -Math.PI / 2; heliPad.position.set(168, 0.14, 168); group.add(heliPad);
 
   // =========================================================================
-  // 6. CIRCLING NEWS / POLICE HELICOPTER WITH SWEEPING SPOTLIGHT BEAM!
+  // 6. CIRCLING SKYLINE HELICOPTER (Ambient Coastal Tour)
   // =========================================================================
   const heli = new THREE.Group();
   const hBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 7.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.7 }));
@@ -319,18 +319,15 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
   group.add(heli);
 
   let hAng = 0;
-  animHooks.push((dt, now, playerPos, wantedStars) => {
-    hAng += dt * (wantedStars > 0 ? 0.38 : 0.16);
+  animHooks.push((dt, now) => {
+    hAng += dt * 0.14;
     mainRotor.rotation.y += dt * 26;
     tailRotor.rotation.x += dt * 32;
-    const cx = wantedStars > 0 ? playerPos.x : 0;
-    const cz = wantedStars > 0 ? playerPos.z : 0;
-    const rad = wantedStars > 0 ? 48 : 135;
-    const hx = cx + Math.cos(hAng) * rad;
-    const hz = cz + Math.sin(hAng) * rad;
-    heli.position.set(hx, 68 + Math.sin(now * 0.0012) * 3.5, hz);
+    const hx = Math.cos(hAng) * 140;
+    const hz = Math.sin(hAng) * 140;
+    heli.position.set(hx, 70 + Math.sin(now * 0.0012) * 3.0, hz);
     heli.rotation.y = Math.atan2(Math.sin(hAng), -Math.cos(hAng)) + Math.PI / 2;
-    heliBeam.visible = wantedStars > 0 || !isTouchDevice;
+    heliBeam.visible = false;
   });
 
   // =========================================================================
@@ -366,8 +363,8 @@ export function buildLosBayLandmarks(group, addStaticBox, isTouchDevice, lampMat
   addStaticBox(lhX, 13, lhZ, 6.2, 26, 6.2, 0, 0, 0.3);
   animHooks.push((dt) => { lhBeacon.rotation.y += dt * 1.1; });
 
-  const update = (dt, now, playerPos, wantedStars, onServiceBay) => {
-    for (let i = 0; i < animHooks.length; i++) animHooks[i](dt, now, playerPos, wantedStars);
+  const update = (dt, now, playerPos, onServiceBay) => {
+    for (let i = 0; i < animHooks.length; i++) animHooks[i](dt, now, playerPos);
     for (let i = 0; i < serviceBays.length; i++) {
       const sb = serviceBays[i];
       if (sb.cooldown > 0) sb.cooldown -= dt;

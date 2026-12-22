@@ -16,8 +16,6 @@ export class AudioEngine {
     this.screechGain = null;
     this.gravelGain = null;
     this.rainGain = null;
-    this.sirenOsc = null;
-    this.sirenGain = null;
     this.radioGain = null;
     this.noiseBuffer = null;
     this.pitchMult = 1.0;
@@ -61,13 +59,6 @@ export class AudioEngine {
       this.gravelGain = makeLoopNoise('lowpass', 720, 1.5);
       this.rainGain = makeLoopNoise('bandpass', 1350, 0.7);
 
-      // Police two-tone siren oscillator
-      this.sirenOsc = this.ctx.createOscillator(); this.sirenOsc.type = 'sawtooth';
-      const sirenFlt = this.ctx.createBiquadFilter(); sirenFlt.type = 'bandpass'; sirenFlt.frequency.value = 980; sirenFlt.Q.value = 1.6;
-      this.sirenGain = this.ctx.createGain(); this.sirenGain.gain.value = 0;
-      this.sirenOsc.connect(sirenFlt); sirenFlt.connect(this.sirenGain); this.sirenGain.connect(this.ctx.destination);
-      this.sirenOsc.start();
-
       // Radio bus
       this.radioGain = this.ctx.createGain();
       this.radioGain.gain.value = 0.08;
@@ -82,7 +73,7 @@ export class AudioEngine {
 
   setCarPitch(mult = 1.0) { this.pitchMult = mult; }
 
-  update({ active, speedKmh, throttle, drifting, offRoad, boosting, raining, sirenIntensity = 0 }) {
+  update({ active, speedKmh, throttle, drifting, offRoad, boosting, raining }) {
     if (!this.ctx || !this.engineGain) return;
     const t = this.ctx.currentTime;
     if (this.muted || !active) {
@@ -90,7 +81,6 @@ export class AudioEngine {
       this.screechGain.gain.setTargetAtTime(0, t, 0.08);
       this.gravelGain.gain.setTargetAtTime(0, t, 0.08);
       this.rainGain.gain.setTargetAtTime(0, t, 0.12);
-      if (this.sirenGain) this.sirenGain.gain.setTargetAtTime(0, t, 0.1);
       return;
     }
 
@@ -109,11 +99,6 @@ export class AudioEngine {
     this.screechGain.gain.setTargetAtTime(drifting && !offRoad && speedKmh > 26 ? Math.min(0.048, (speedKmh - 22) * 0.00055) : 0, t, 0.05);
     this.gravelGain.gain.setTargetAtTime(offRoad && speedKmh > 14 ? Math.min(0.075, speedKmh * 0.0008) : 0, t, 0.06);
     this.rainGain.gain.setTargetAtTime(raining ? 0.038 : 0, t, 0.25);
-    if (this.sirenGain && this.sirenOsc) {
-      const wail = 760 + (Math.sin(t * 6.2) * 0.5 + 0.5) * 440;
-      this.sirenOsc.frequency.setTargetAtTime(wail, t, 0.03);
-      this.sirenGain.gain.setTargetAtTime(sirenIntensity > 0.05 ? Math.min(0.045, sirenIntensity * 0.045) : 0, t, 0.08);
-    }
   }
 
   playShiftPop() {

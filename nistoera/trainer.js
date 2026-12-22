@@ -18,10 +18,8 @@ export const CHEAT_CODES = {
   EARTH: { label: 'Normal Earth Gravity', fn: (s) => s.setGravity(1.0) },
   SLOWMO: { label: 'Slow-Mo Time (0.45×)', fn: (s) => s.setTimeScale(0.45) },
   NORMAL: { label: 'Real-Time Speed (1.0×)', fn: (s) => s.setTimeScale(1.0) },
-  CHAOS: { label: '5-Star Police Chase!', fn: (s) => s.setWanted(5) },
-  LAWYERUP: { label: 'Wanted Stars Cleared', fn: (s) => s.setWanted(0) },
-  CLEAR: { label: 'Wanted Stars Cleared', fn: (s) => s.setWanted(0) },
   CASH: { label: '+$10,000 Bonus Cash', fn: (s) => s.addCash(10000) },
+  NITRO: { label: 'Nitro Refilled 100%', fn: (s) => s.refillNitro() },
   STORM: { label: 'Rain Storm Activated', fn: (s) => s.setWeather('storm') },
   NIGHT: { label: 'Midnight Neon Clock (01:00)', fn: (s) => s.setClock(1.0) },
   SUNSET: { label: 'Golden Sunset Clock (18:45)', fn: (s) => s.setClock(18.75) },
@@ -48,8 +46,8 @@ export function createTrainerController(state, hooks) {
       state.timeScale = Math.max(0.2, Math.min(1.5, Number(v) || 1));
       hooks.syncUI();
     },
-    setWanted(n) { hooks.setWanted(n); },
     addCash(amt) { hooks.addCash(amt); },
+    refillNitro() { hooks.refillNitro(); },
     setWeather(w) { hooks.setWeather(w); },
     setClock(hr) {
       state.clockHour = ((Number(hr) % 24) + 24) % 24;

@@ -71,6 +71,7 @@ export class TextureBank {
     this.rampChevron = null;
     this.crosswalk = null;
     this.asphaltBump = null;
+    this.smokePuff = null;
   }
 
   _loadSafe(url, srgb = true) {
@@ -109,6 +110,28 @@ export class TextureBank {
     this.sunFlare = this._makeSunFlareTex();
     this.contactShadow = this._makeContactShadowTex();
     this.asphaltBump = this._makeAsphaltBumpTex();
+    this.smokePuff = this._makeSmokePuffTex();
+  }
+
+  _makeSmokePuffTex() {
+    // Soft multi-lobe wispy organic cloud puff (ZERO blocky sphere edges!)
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const blobs = [
+      [64, 64, 46, 0.42], [44, 58, 30, 0.28], [84, 56, 32, 0.26],
+      [58, 42, 28, 0.24], [72, 82, 30, 0.22], [48, 80, 26, 0.20],
+    ];
+    for (const [bx, by, br, alpha] of blobs) {
+      const g = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+      g.addColorStop(0.0, `rgba(255,255,255,${alpha})`);
+      g.addColorStop(0.45, `rgba(245,247,250,${alpha * 0.58})`);
+      g.addColorStop(0.78, `rgba(230,235,242,${alpha * 0.16})`);
+      g.addColorStop(1.0, 'rgba(230,235,242,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
   }
 
   _makeAsphaltBumpTex() {

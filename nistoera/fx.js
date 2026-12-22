@@ -126,13 +126,19 @@ export class WorldFX {
     this.oceanMesh.visible = false;
     this.scene.add(this.oceanMesh);
 
-    // Smoke / Dust Particle Pool
-    const sGeom = new THREE.SphereGeometry(0.38, 6, 6);
-    for (let i = 0; i < 64; i++) {
-      const m = new THREE.Mesh(sGeom, new THREE.MeshBasicMaterial({ color: 0xe6e8ec, transparent: true, opacity: 0, depthWrite: false }));
-      m.visible = false;
-      this.scene.add(m);
-      this.smokePool.push(m);
+    // Realistic Billboarding Volumetric-Style Smoke / Dust / Spray Sprite Pool (128 soft puffs!)
+    for (let i = 0; i < 128; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: this.texBank.smokePuff,
+        color: 0xf1f5f9,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.visible = false;
+      this.scene.add(sp);
+      this.smokePool.push(sp);
     }
 
     // Tire Skid Marks Ribbon Pool
@@ -287,15 +293,41 @@ export class WorldFX {
     return { isDark: night > 0.4 };
   }
 
-  spawnPuff(pos, kind = 'smoke') {
+  spawnPuff(pos, kind = 'smoke', vx = 0, vz = 0, intensity = 1.0) {
     if (!this.smokePool.length) return;
     const m = this.smokePool.pop();
     m.position.copy(pos);
-    if (kind === 'dust') { m.material.color.setHex(0xbaa888); m.scale.setScalar(0.85); m.material.opacity = 0.46; }
-    else if (kind === 'spray') { m.material.color.setHex(0xc8dcf0); m.scale.setScalar(0.9); m.material.opacity = 0.34; }
-    else { m.material.color.setHex(0xe8ebf0); m.scale.setScalar(0.72); m.material.opacity = 0.40; }
+    m.position.x += (Math.random() - 0.5) * 0.28;
+    m.position.z += (Math.random() - 0.5) * 0.28;
+    const isDust = kind === 'dust', isSpray = kind === 'spray', isExhaust = kind === 'exhaust';
+    if (isDust) {
+      m.material.color.setHex(Math.random() < 0.5 ? 0xc2ab84 : 0xa8926d);
+      m.material.opacity = 0.42 * intensity;
+    } else if (isSpray) {
+      m.material.color.setHex(0xd6e6f5);
+      m.material.opacity = 0.30 * intensity;
+    } else if (isExhaust) {
+      m.material.color.setHex(0x9ca3af);
+      m.material.opacity = 0.26 * intensity;
+    } else {
+      m.material.color.setHex(Math.random() < 0.5 ? 0xf8fafc : 0xe2e8f0);
+      m.material.opacity = 0.52 * intensity;
+    }
+    m.material.rotation = Math.random() * Math.PI * 2;
+    const startSz = isExhaust ? 0.55 : (isDust ? 0.95 : 0.85);
+    m.scale.set(startSz, startSz, 1);
     m.visible = true;
-    this.activeSmoke.push({ m, life: kind === 'dust' ? 0.88 : 0.72, max: kind === 'dust' ? 0.88 : 0.72, vy: kind === 'dust' ? 1.15 : 0.82 });
+    const maxLife = isExhaust ? 0.45 : (isDust ? 1.35 : 1.15);
+    this.activeSmoke.push({
+      m, life: maxLife, max: maxLife,
+      vx: vx * 0.22 + (Math.random() - 0.5) * 1.15,
+      vy: (isExhaust ? 0.45 : (isDust ? 1.15 : 0.92)) + Math.random() * 0.45,
+      vz: vz * 0.22 + (Math.random() - 0.5) * 1.15,
+      spin: (Math.random() - 0.5) * 1.9,
+      baseSz: startSz,
+      endSz: isExhaust ? 1.8 : (isDust ? 4.4 : 4.1) * Math.min(1.4, Math.max(0.75, intensity)),
+      peakOp: m.material.opacity,
+    });
   }
 
   dropSkidPair(carMat, carPos, carYaw, groundY) {
@@ -352,15 +384,23 @@ export class WorldFX {
       this.skyMat.uniforms.uFlash.value = 0;
     }
 
-    // Smoke & Dust puff update
+    // Soft Billboarding Smoke & Dust Cloud Update (organic swirl, expansion & fade!)
     for (let i = this.activeSmoke.length - 1; i >= 0; i--) {
       const s = this.activeSmoke[i];
       s.life -= dt;
       if (s.life <= 0) { s.m.visible = false; this.smokePool.push(s.m); this.activeSmoke.splice(i, 1); continue; }
       const t = 1 - s.life / s.max;
-      s.m.position.y += s.vy * dt;
-      s.m.scale.setScalar(0.75 + t * 2.5);
-      s.m.material.opacity = (1 - t) * 0.36;
+      const drag = Math.exp(-2.1 * dt);
+      s.vx *= drag; s.vz *= drag;
+      s.m.position.x += s.vx * dt;
+      s.m.position.y += s.vy * dt * (1 - t * 0.42);
+      s.m.position.z += s.vz * dt;
+      s.m.material.rotation += s.spin * dt;
+      const sz = s.baseSz + Math.pow(t, 0.72) * (s.endSz - s.baseSz);
+      s.m.scale.set(sz, sz, 1);
+      // Quick bloom in first 12% of life, gentle wispy fade-out to zero
+      const env = t < 0.12 ? (t / 0.12) : Math.pow(1 - (t - 0.12) / 0.88, 1.55);
+      s.m.material.opacity = s.peakOp * env;
     }
   }
 }

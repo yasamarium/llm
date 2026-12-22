@@ -23,7 +23,6 @@ import { buildRealF1Circuit, loadCustomMapGlb } from './circuits.js';
 import { TrafficAndRivals } from './traffic.js';
 import { MissionSystem } from './missions.js';
 import { getHandlingProfile, applyHandlingToController, computeGearAndRpm, stepFlyMode } from './handling.js';
-import { PoliceSystem } from './police.js';
 import { TELEPORT_SPOTS, createTrainerController, formatClockHour } from './trainer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +31,7 @@ const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigato
 // Three.js / PostFX / Loaders
 let scene, camera, renderer, composer = null, bloomPass = null, usePostFX = false;
 let sunLight, hemiLight, pmremGen, texLoader, gltfLoader, rgbeLoader;
-let texBank, audioEngine, worldFX, trafficSys, missionSys, policeSys, trainerApi;
+let texBank, audioEngine, worldFX, trafficSys, missionSys, trainerApi;
 const hdrCache = {};
 const trainerState = {
   flyMode: false,
@@ -42,7 +41,6 @@ const trainerState = {
   clockHour: 12.5,
   autoClock: false,
   clockActive: false,
-  neverWanted: false,
 };
 
 // Rapier3D WASM
@@ -246,8 +244,6 @@ async function switchMap(mapId, customUrl = null, customLabel = null) {
 
   activeMapInfo = info;
   minSafeWorldY = info.minSafeWorldY;
-  policeSys?.setBuildings(info.cityMeta?.buildingRects || []);
-  policeSys?.setStars(0);
   if (info.oceanPos) { worldFX.oceanMesh.position.copy(info.oceanPos); worldFX.oceanMesh.visible = true; }
   placeCarAt(info.spawnPos, info.spawnYaw);
 
@@ -481,7 +477,7 @@ function setQuality(q) {
 // ---------------------------------------------------------------------------
 // Dynamic Vector Minimap (Roads, Channel, Buildings, Speed Traps, Traffic, Rivals, Checkpoints!)
 // ---------------------------------------------------------------------------
-function renderMinimap(px, pz, yaw, blips, policeBlips = []) {
+function renderMinimap(px, pz, yaw, blips) {
   const canvas = $('minimapCanvas'); if (!canvas) return;
   const ctx = canvas.getContext('2d'), sz = canvas.width;
   ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, sz, sz);
@@ -539,8 +535,6 @@ function renderMinimap(px, pz, yaw, blips, policeBlips = []) {
     for (const tb of blips.trafficBlips || []) ctx.fillRect(cx + tb.x * scale - 1.2, cy + tb.z * scale - 1.2, 2.4, 2.4);
     // AI Rivals Blips
     for (const rb of blips.rivalBlips || []) { ctx.fillStyle = rb.color; ctx.beginPath(); ctx.arc(cx + rb.x * scale, cy + rb.z * scale, 3.2, 0, Math.PI * 2); ctx.fill(); }
-    // Flashing Police Cruiser Blips!
-    for (const pb of policeBlips) { ctx.fillStyle = pb.color; ctx.beginPath(); ctx.arc(cx + pb.x * scale, cy + pb.z * scale, 3.4, 0, Math.PI * 2); ctx.fill(); }
     drawPlayer(cx + px * scale, cy + pz * scale);
     return;
   }
@@ -775,7 +769,6 @@ function setupUI() {
     if ($('clockSlider')) $('clockSlider').value = String(trainerState.clockHour);
     if ($('clockVal')) $('clockVal').textContent = formatClockHour(trainerState.clockHour);
     if ($('btnAutoClock')) $('btnAutoClock').classList.toggle('active', trainerState.autoClock);
-    if ($('btnNeverWanted')) $('btnNeverWanted').classList.toggle('active', trainerState.neverWanted);
   };
 
   trainerApi = createTrainerController(trainerState, {
@@ -795,8 +788,8 @@ function setupUI() {
       $('moodBadge').textContent = formatClockHour(hr);
       setHeadlights(res.isDark || currentWeather === 'storm');
     },
-    setWanted: (n) => policeSys.setStars(n, n > 0 ? 'POLICE ALERT!' : 'STARS CLEARED'),
     addCash: (amt) => missionSys.addCash(amt, 'TRAINER BONUS'),
+    refillNitro: () => { nitroAmount = 1.0; },
     setWeather: (w) => setWeather(w),
   });
 
@@ -810,24 +803,8 @@ function setupUI() {
     trainerState.clockActive = trainerState.autoClock || trainerState.clockActive;
     syncTrainerUI();
   });
-  $('btnNeverWanted')?.addEventListener('click', () => {
-    trainerState.neverWanted = !trainerState.neverWanted;
-    policeSys.neverWanted = trainerState.neverWanted;
-    if (trainerState.neverWanted) policeSys.setStars(0);
-    syncTrainerUI();
-    showToast(trainerState.neverWanted ? 'Never Wanted ON' : 'Police Chase ON');
-  });
-  $('btnWantedPlus')?.addEventListener('click', () => {
-    if (!activeMapInfo?.cityMeta?.isCity) return showToast('Switch to Los Bay City for Police Chase!');
-    policeSys.neverWanted = false; trainerState.neverWanted = false; syncTrainerUI();
-    policeSys.setStars(Math.min(5, policeSys.stars + 1), 'POLICE ALERT!');
-  });
-  $('btnWantedFive')?.addEventListener('click', () => {
-    if (!activeMapInfo?.cityMeta?.isCity) return showToast('Switch to Los Bay City for Police Chase!');
-    policeSys.neverWanted = false; trainerState.neverWanted = false; syncTrainerUI();
-    policeSys.setStars(5, '5-STAR PURSUIT!');
-  });
-  $('btnWantedClear')?.addEventListener('click', () => policeSys.setStars(0, 'CLEARED'));
+  $('btnRefillNitro')?.addEventListener('click', () => { nitroAmount = 1.0; showToast('Nitro Refilled 100%!'); });
+  $('btnQuickReset')?.addEventListener('click', () => { resetCar(); closeG(); });
   $('btnAddCash')?.addEventListener('click', () => missionSys.addCash(5000, 'BONUS CASH'));
 
   if ($('teleportGrid')) {
@@ -1139,15 +1116,31 @@ function animate(now) {
   }
 
   const carPos = carRoot.position;
-  const sliding = (handbrake || (Math.abs(steerInput) > 0.5 && currentSpeedKmh > 78)) && currentSpeedKmh > 24;
-  if (sliding || (isOffRoad && currentSpeedKmh > 22) || (worldFX.raining && currentSpeedKmh > 65)) {
-    if (Math.random() < 0.72) {
+  // Real physics lateral slip speed & velocity for authentic drift smoke, skids & dust!
+  let velX = 0, velZ = 0, slipSpeed = 0;
+  if (rapierReady && chassisBody) {
+    const lv = chassisBody.linvel();
+    velX = lv.x; velZ = lv.z;
+    const rx = Math.cos(carYaw), rz = -Math.sin(carYaw);
+    slipSpeed = Math.abs(velX * rx + velZ * rz);
+  }
+  const launching = gas && anyGrounded && currentSpeedKmh > 6 && currentSpeedKmh < 42;
+  const sliding = anyGrounded && currentSpeedKmh > 20 && (handbrake || slipSpeed > 3.2 || (Math.abs(steerSmooth) > 0.48 && currentSpeedKmh > 68));
+  if (sliding || launching || (isOffRoad && currentSpeedKmh > 18) || (worldFX.raining && currentSpeedKmh > 52)) {
+    const emitChance = sliding ? 0.92 : (launching ? 0.65 : 0.72);
+    if (Math.random() < emitChance) {
       const pKind = isOffRoad ? 'dust' : (worldFX.raining ? 'spray' : 'smoke');
-      _v1.set(-0.85, -0.35, 1.35).applyMatrix4(carRoot.matrixWorld);
-      _v2.set(0.85, -0.35, 1.35).applyMatrix4(carRoot.matrixWorld);
-      worldFX.spawnPuff(_v1, pKind); worldFX.spawnPuff(_v2, pKind);
+      const pInt = sliding ? Math.min(1.35, 0.75 + slipSpeed * 0.08 + (handbrake ? 0.35 : 0)) : (launching ? 0.85 : 0.72);
+      _v1.set(-0.88, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
+      _v2.set(0.88, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
+      worldFX.spawnPuff(_v1, pKind, velX, velZ, pInt);
+      worldFX.spawnPuff(_v2, pKind, velX, velZ, pInt);
     }
     if (!isOffRoad && sliding) worldFX.dropSkidPair(carRoot.matrixWorld, carPos, carYaw, carPos.y - 0.52);
+  }
+  if (wantsNitro && Math.random() < 0.45) {
+    _v1.set((Math.random() < 0.5 ? -0.42 : 0.42), -0.18, 2.35).applyMatrix4(carRoot.matrixWorld);
+    worldFX.spawnPuff(_v1, 'exhaust', velX * 0.3, velZ * 0.3, 0.7);
   }
 
   // Wheel spin / steer & lights / nitro flames
@@ -1165,20 +1158,15 @@ function animate(now) {
     nitroFlameL.scale.set(1, 1, sc); nitroFlameR.scale.set(1, 1, sc);
   }
 
-  // Update world systems (city traffic lights, yachts, landmarks, service bays, police chase!)
+  // Update world systems (city traffic lights, yachts, landmarks, service bays!)
   const isCityMap = Boolean(activeMapInfo?.cityMeta?.isCity);
-  activeMapInfo?.update?.(dt, now, carPos, policeSys.stars, (bay) => {
+  activeMapInfo?.update?.(dt, now, carPos, (bay) => {
     nitroAmount = 1.0;
     audioEngine.playChime(587, 880);
     if (bay.kind === 'spray') {
       const nextPaint = PAINT_SWATCHES[Math.floor(Math.random() * PAINT_SWATCHES.length)].hex;
       applyPaint(nextPaint, currentFinishId);
-      if (policeSys.stars > 0) {
-        policeSys.setStars(0, 'PAY & SPRAY CLEARED');
-        showBanner('REPAIRED + CLEAN', 'Wanted Stars Cleared!');
-      } else {
-        showBanner('PAY & SPRAY', 'Fresh Paint + 100% Nitro!');
-      }
+      showBanner('PAY & SPRAY', 'Fresh Paint + 100% Nitro!');
     } else {
       showBanner('BAY FUEL', '100% Nitro Refilled!');
     }
@@ -1186,24 +1174,13 @@ function animate(now) {
   worldFX.update(dt, now, carPos, audioEngine);
 
   const blips = trafficSys.update(dt, now, carPos, currentSpeedKmh, lapCount, {
-    onNearMiss: (spd) => {
-      if (gameStarted) {
-        missionSys.onNearMiss(spd);
-        if (isCityMap && spd > 180) policeSys.addHeat(38, 'RECKLESS SPEED!');
-      }
-    },
+    onNearMiss: (spd) => { if (gameStarted) missionSys.onNearMiss(spd); },
     onCollision: (nx, nz, intensity) => {
       audioEngine.playCollision(intensity);
       if (rapierReady && chassisBody) chassisBody.applyImpulse({ x: nx * 5200 * intensity, y: 0, z: nz * 5200 * intensity }, true);
-      if (gameStarted && intensity > 0.25) {
-        showBanner('IMPACT', 'Watch the traffic!');
-        if (isCityMap) policeSys.addHeat(55, 'HIT & RUN!');
-      }
+      if (gameStarted && intensity > 0.25) showBanner('IMPACT', 'Watch the traffic!');
     },
   });
-
-  const policeState = policeSys.update(dt, now, carPos, currentSpeedKmh, isCityMap && gameStarted);
-  if (gameStarted && isCityMap && currentSpeedKmh > 225 && policeSys.stars === 0) policeSys.addHeat(dt * 18, 'EXCESSIVE SPEED!');
 
   if (gameStarted) {
     missionSys.update(dt, now, carPos, currentSpeedKmh, sliding && !isOffRoad, anyGrounded, isCityMap);
@@ -1276,7 +1253,6 @@ function animate(now) {
   audioEngine.update({
     active: gameStarted, speedKmh: currentSpeedKmh, throttle: gas ? 1 : 0,
     drifting: sliding, offRoad: isOffRoad, boosting: wantsNitro, raining: worldFX.raining,
-    sirenIntensity: policeState.sirenIntensity || 0,
   });
 
   if (gameStarted && !photoMode) {
@@ -1287,13 +1263,6 @@ function animate(now) {
     $('rpmFill').style.width = `${Math.round(gr.rpm * 100)}%`;
     $('nitroFill').style.width = `${Math.round(nitroAmount * 100)}%`;
     $('nitroPct').textContent = `${Math.round(nitroAmount * 100)}%`;
-    if ($('wantedBadge')) {
-      $('wantedBadge').classList.toggle('show', policeSys.stars > 0);
-      if (policeSys.stars > 0) {
-        $('wantedBadge').textContent = '★'.repeat(policeSys.stars) + '☆'.repeat(5 - policeSys.stars);
-        $('wantedBadge').classList.toggle('escape', Boolean(policeState.escaping));
-      }
-    }
 
     if (activeMapInfo?.cityMeta?.pts) {
       const m = activeMapInfo.cityMeta;
@@ -1312,7 +1281,7 @@ function animate(now) {
     }
 
     minimapTimer += dt;
-    if (minimapTimer >= 0.1) { minimapTimer = 0; renderMinimap(carPos.x, carPos.z, carYaw, blips, policeState.blips || []); }
+    if (minimapTimer >= 0.1) { minimapTimer = 0; renderMinimap(carPos.x, carPos.z, carYaw, blips); }
   }
 
   if (usePostFX && composer) composer.render();
@@ -1372,20 +1341,6 @@ async function boot() {
   worldFX.init();
   trafficSys = new TrafficAndRivals(scene, gltfLoader);
   missionSys = new MissionSystem(scene, showBanner, updateCashHUD, audioEngine);
-  policeSys = new PoliceSystem(scene, gltfLoader, {
-    onStarChange: (stars, reason) => {
-      if (stars > 0) { audioEngine.playChime(440, 620); showBanner(`${'★'.repeat(stars)} WANTED`, reason || 'Evade police or hit Pay & Spray!'); }
-      else showBanner('EVADED', reason || 'Wanted Level Cleared');
-    },
-    onBustOrEscape: (kind) => {
-      if (kind === 'escaped') { missionSys.addCash(500, 'ESCAPED POLICE!'); audioEngine.playChime(587, 880); }
-    },
-    onCollision: (nx, nz, intensity) => {
-      audioEngine.playCollision(intensity);
-      if (rapierReady && chassisBody) chassisBody.applyImpulse({ x: nx * 6400 * intensity, y: 0, z: nz * 6400 * intensity }, true);
-      showBanner('POLICE RAM', 'Hit Pay & Spray or boost away!');
-    },
-  });
 
   setLoadProgress(26, 'Booting Rapier3D Rust → WASM Physics...');
   try {
