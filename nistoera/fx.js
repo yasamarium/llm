@@ -57,21 +57,25 @@ export class WorldFX {
           vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
         }
-        float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<4;i++){ v += a*noise(p); p *= 2.06; a *= 0.5; } return v; }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for(int i=0;i<6;i++){ v += a*noise(p); p *= 2.04; a *= 0.5; } return v; }
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y, 0.0, 1.0);
-          vec3 col = mix(uHorizon, uTop, pow(h, 0.52));
+          vec3 col = mix(uHorizon, uTop, pow(h, 0.48));
           float sd = max(dot(d, normalize(uSunDir)), 0.0);
-          col += uSunCol * (pow(sd, 7.0)*0.24 + pow(sd, 90.0)*0.45 + pow(sd, 480.0)*1.4);
-          if(d.y > 0.03){
-            vec2 cuv = d.xz / (d.y + 0.16) * 1.45 + vec2(uTime*0.014, uTime*0.008);
+          // Warm Mie atmospheric sun scatter + crisp solar disc
+          col += uSunCol * (pow(sd, 5.0)*0.26 + pow(sd, 32.0)*0.22 + pow(sd, 120.0)*0.48 + pow(sd, 620.0)*1.75);
+          // Subtle horizon aerial haze band
+          col = mix(col, uHorizon * 1.06, exp(-h * 9.5) * 0.35);
+          if(d.y > 0.025){
+            vec2 cuv = d.xz / (d.y + 0.14) * 1.38 + vec2(uTime*0.014, uTime*0.008);
             float cl = fbm(cuv);
-            float dt = fbm(cuv*2.2 - vec2(uTime*0.01, 0.0));
-            float dens = smoothstep(0.56 - uCloudAmt*0.24, 0.84, cl*0.72 + dt*0.28) * smoothstep(0.03, 0.20, d.y);
-            float edge = smoothstep(0.45, 0.9, fbm(cuv + uSunDir.xz*0.12));
-            vec3 cCol = mix(uCloudShade, uCloudLit, clamp(0.45 + sd*0.55 - edge*0.25, 0.0, 1.0));
-            col = mix(col, cCol, dens * 0.84);
+            float dt = fbm(cuv*2.35 - vec2(uTime*0.011, 0.004*uTime));
+            float dens = smoothstep(0.56 - uCloudAmt*0.24, 0.86, cl*0.74 + dt*0.26) * smoothstep(0.025, 0.22, d.y);
+            float rim = clamp(1.0 - smoothstep(0.4, 0.88, fbm(cuv + uSunDir.xz*0.10)), 0.0, 1.0);
+            vec3 cCol = mix(uCloudShade, uCloudLit, clamp(0.42 + sd*0.58 + rim*0.22, 0.0, 1.0));
+            cCol += uSunCol * pow(sd, 8.0) * rim * 0.38;
+            col = mix(col, cCol, dens * 0.86);
           }
           if(uStars > 0.01 && d.y > 0.14){
             vec2 sp = floor(d.xz / (d.y + 0.06) * 85.0);
@@ -108,16 +112,21 @@ export class WorldFX {
           vec3 V = cameraPosition - vW;
           float dist = length(V);
           V /= max(dist, 0.001);
-          float w1 = sin(vW.x * 0.09 + vW.z * 0.06 + uTime * 1.1) * 0.04;
-          float w2 = cos(vW.z * 0.13 - vW.x * 0.07 - uTime * 0.85) * 0.03;
-          vec3 N = normalize(vec3(w1, 1.0, w2));
-          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-          vec3 base = vec3(0.02, 0.12, 0.24);
-          vec3 refl = mix(uSkyH, uSkyTop, clamp(reflect(-V, N).y * 0.85 + 0.1, 0.0, 1.0));
+          float w1 = sin(vW.x * 0.08 + vW.z * 0.05 + uTime * 1.2) * 0.045;
+          float w2 = cos(vW.z * 0.12 - vW.x * 0.065 - uTime * 0.9) * 0.035;
+          float w3 = sin((vW.x + vW.z) * 0.28 + uTime * 1.8) * 0.018;
+          vec3 N = normalize(vec3(w1 + w3, 1.0, w2 - w3));
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+          float shallow = clamp(1.0 - (vW.x - 314.0) / 140.0, 0.0, 1.0);
+          vec3 deepCol = vec3(0.015, 0.095, 0.22);
+          vec3 shoreCol = vec3(0.04, 0.26, 0.34);
+          vec3 base = mix(deepCol, shoreCol, shallow * 0.65);
+          vec3 refl = mix(uSkyH, uSkyTop, clamp(reflect(-V, N).y * 0.88 + 0.08, 0.0, 1.0));
           vec3 H = normalize(normalize(uSunDir) + V);
-          vec3 water = mix(base, refl, 0.32 + fres * 0.62) + uSunCol * pow(max(dot(N, H), 0.0), 160.0) * 1.1;
-          float fogF = smoothstep(180.0, 920.0, dist);
-          gl_FragColor = vec4(mix(water, uSkyH, fogF), 0.94);
+          float spec = pow(max(dot(N, H), 0.0), 220.0) * 1.65 + pow(max(dot(N, H), 0.0), 36.0) * 0.16;
+          vec3 water = mix(base, refl, 0.30 + fres * 0.66) + uSunCol * spec;
+          float fogF = smoothstep(200.0, 960.0, dist);
+          gl_FragColor = vec4(mix(water, uSkyH, fogF), 0.95);
         }
       `,
     });

@@ -234,10 +234,17 @@ export async function buildLosBayCity(ctx) {
   tGeom.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
   tGeom.computeVertexNormals();
 
+  const grassNor = texBank.pbr.grassNor ? texBank.pbr.grassNor.clone() : null;
+  if (grassNor) { grassNor.needsUpdate = true; grassNor.repeat.set(44, 44); }
+  const grassRough = texBank.pbr.grassRough ? texBank.pbr.grassRough.clone() : null;
+  if (grassRough) { grassRough.needsUpdate = true; grassRough.repeat.set(44, 44); }
   const grassMat = new THREE.MeshStandardMaterial({
     map: texBank.makeGrassTexture(44),
+    normalMap: grassNor,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: grassRough,
     vertexColors: true,
-    roughness: 0.95,
+    roughness: 0.92,
     metalness: 0.0,
   });
   const tMesh = new THREE.Mesh(tGeom, grassMat);
@@ -258,10 +265,17 @@ export async function buildLosBayCity(ctx) {
     ctx.registerBody(safeRb);
   }
 
-  // 2. Sidewalk Slab Base & Urban Concrete Apron (zero gaps, zero z-fighting!)
+  // 2. Sidewalk Slab Base & Urban Concrete Apron (Poly Haven normal/roughness!)
   const swTex = texBank.sidewalk.clone();
   swTex.needsUpdate = true; swTex.repeat.set(60, 60);
-  const swMat = new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.88, metalness: 0.02 });
+  const swNor = texBank.pbr.concreteNor ? texBank.pbr.concreteNor.clone() : null;
+  if (swNor) { swNor.needsUpdate = true; swNor.repeat.set(36, 36); }
+  const swRough = texBank.pbr.concreteRough ? texBank.pbr.concreteRough.clone() : null;
+  if (swRough) { swRough.needsUpdate = true; swRough.repeat.set(36, 36); }
+  const swMat = new THREE.MeshStandardMaterial({
+    map: swTex, normalMap: swNor, normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: swRough, roughness: 0.85, metalness: 0.04,
+  });
   const urbanApron = new THREE.Mesh(new THREE.BoxGeometry((HIGHWAY_RING + 26) * 2, 0.22, (HIGHWAY_RING + 26) * 2), swMat);
   urbanApron.position.set(-8, -0.05, 0);
   urbanApron.receiveShadow = true;
@@ -275,16 +289,24 @@ export async function buildLosBayCity(ctx) {
 
   const mkRoadMat = (tex, repY, yOff = 0) => {
     const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1, repY);
-    const bm = texBank.asphaltBump ? texBank.asphaltBump.clone() : null;
+    const nm = texBank.pbr.asphaltNor ? texBank.pbr.asphaltNor.clone() : null;
+    if (nm) { nm.needsUpdate = true; nm.repeat.set(2, repY); }
+    const rm = texBank.pbr.asphaltRough ? texBank.pbr.asphaltRough.clone() : null;
+    if (rm) { rm.needsUpdate = true; rm.repeat.set(2, repY); }
+    const bm = (!nm && texBank.asphaltBump) ? texBank.asphaltBump.clone() : null;
     if (bm) { bm.needsUpdate = true; bm.repeat.set(4, repY * 2); }
     return new THREE.MeshStandardMaterial({
-      map: t, bumpMap: bm, bumpScale: 0.045, roughness: 0.62, metalness: 0.08, polygonOffset: true, polygonOffsetFactor: -1 - yOff,
+      map: t, normalMap: nm, normalScale: new THREE.Vector2(0.65, 0.65),
+      roughnessMap: rm, bumpMap: bm, bumpScale: 0.045,
+      roughness: 0.72, metalness: 0.12, envMapIntensity: 1.05,
+      polygonOffset: true, polygonOffsetFactor: -1 - yOff,
     });
   };
   const matAveZ = mkRoadMat(roadTexZ, 26, 0);
   const matAveX = mkRoadMat(roadTexX, 26, 1);
   const matHwyZ = mkRoadMat(hwyTexZ, 28, 0);
   const matHwyX = mkRoadMat(hwyTexX, 28, 1);
+  const roadMats = [matAveZ, matAveX, matHwyZ, matHwyX];
 
   const addRoadStrip = (cx, cz, w, len, alongX, isHwy = false) => {
     const m = new THREE.Mesh(
@@ -370,18 +392,24 @@ export async function buildLosBayCity(ctx) {
   buildSteelBridge(group, wallX + 78, 0, HWY_W - 2, 160, concMat, steelMat, bridgeDeckMat, addStaticBox);
   buildSteelBridge(group, wallX + 68, -HIGHWAY_RING, ROAD_W, 140, concMat, steelMat, bridgeDeckMat, addStaticBox);
 
-  // Boardwalk Pier on SE Waterfront (textured wooden planks, flush with approach road!)
-  const pC = document.createElement('canvas'); pC.width = 256; pC.height = 256;
-  const pCtx = pC.getContext('2d');
-  pCtx.fillStyle = '#8b6a4a'; pCtx.fillRect(0, 0, 256, 256);
-  for (let x = 0; x < 256; x += 24) {
-    pCtx.fillStyle = x % 48 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,235,205,0.06)';
-    pCtx.fillRect(x, 0, 22, 256);
-    pCtx.fillStyle = 'rgba(30,18,10,0.45)'; pCtx.fillRect(x + 22, 0, 2, 256);
+  // Boardwalk Pier on SE Waterfront (Poly Haven real wood planks PBR diffuse + normal!)
+  let pierTex = null, pierNor = null;
+  if (texBank.pbr.woodDiff) {
+    pierTex = texBank.pbr.woodDiff.clone(); pierTex.needsUpdate = true; pierTex.repeat.set(6, 1.4);
+    if (texBank.pbr.woodNor) { pierNor = texBank.pbr.woodNor.clone(); pierNor.needsUpdate = true; pierNor.repeat.set(6, 1.4); }
+  } else {
+    const pC = document.createElement('canvas'); pC.width = 256; pC.height = 256;
+    const pCtx = pC.getContext('2d');
+    pCtx.fillStyle = '#8b6a4a'; pCtx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 24) {
+      pCtx.fillStyle = x % 48 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,235,205,0.06)';
+      pCtx.fillRect(x, 0, 22, 256);
+      pCtx.fillStyle = 'rgba(30,18,10,0.45)'; pCtx.fillRect(x + 22, 0, 2, 256);
+    }
+    pierTex = new THREE.CanvasTexture(pC); pierTex.colorSpace = THREE.SRGBColorSpace;
+    pierTex.wrapS = THREE.RepeatWrapping; pierTex.wrapT = THREE.RepeatWrapping; pierTex.repeat.set(6, 1);
   }
-  const pierTex = new THREE.CanvasTexture(pC); pierTex.colorSpace = THREE.SRGBColorSpace;
-  pierTex.wrapS = THREE.RepeatWrapping; pierTex.wrapT = THREE.RepeatWrapping; pierTex.repeat.set(6, 1);
-  const pierMat = new THREE.MeshStandardMaterial({ map: pierTex, roughness: 0.88 });
+  const pierMat = new THREE.MeshStandardMaterial({ map: pierTex, normalMap: pierNor, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.82 });
   const pier = new THREE.Mesh(new THREE.BoxGeometry(84, 0.65, 16), pierMat);
   pier.position.set(wallX + 42, -0.22, AVE_POS);
   pier.receiveShadow = true;
@@ -756,7 +784,14 @@ export async function buildLosBayCity(ctx) {
     loadGlb(`${PROPS_CDN}/palm_tree_small.glb`),
     loadGlb(`${PROPS_CDN}/bus_shelter.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/pavement-fountain.glb`),
-  ]).then(([palm, bus, fountain]) => {
+    loadGlb(`${KENNEY_CITY_CDN}/building-garage.glb`),
+    loadGlb(`${KENNEY_CITY_CDN}/building-small-a.glb`),
+    loadGlb(`${KENNEY_CITY_CDN}/building-small-b.glb`),
+    loadGlb(`${PROPS_CDN}/light_tower.glb`),
+    loadGlb(`${PROPS_CDN}/concrete_barrier.glb`),
+    loadGlb(`${PROPS_CDN}/flowering_bush.glb`),
+    loadGlb(`${PROPS_CDN}/street_trash_bin.glb`),
+  ]).then(([palm, bus, fountain, garage, bSmallA, bSmallB, lTower, barrier, bush, bin]) => {
     if (isCancelled(token)) return;
     if (palm) {
       for (let z = -HIGHWAY_RING + 10; z <= HIGHWAY_RING - 10; z += 36) {
@@ -777,10 +812,52 @@ export async function buildLosBayCity(ctx) {
       });
     }
     if (fountain) {
-      const f = fountain.clone(true);
-      f.position.set(-28, 0.06, -28);
-      f.scale.setScalar(4.2);
-      group.add(f);
+      [[-26, -26], [26, 26]].forEach(([fx, fz]) => {
+        const f = fountain.clone(true); f.position.set(fx, 0.16, fz); f.scale.setScalar(4.0); group.add(f);
+      });
+    }
+    // Crafted CC0 Low-Rise Buildings & Parking Garages framing downtown plazas
+    if (garage) {
+      [[-142, 26, Math.PI], [142, -26, 0]].forEach(([gx, gz, ry]) => {
+        const g = garage.clone(true); g.position.set(gx, 0.06, gz); g.rotation.y = ry; g.scale.setScalar(14); group.add(g);
+      });
+    }
+    if (bSmallA) {
+      [[142, 26, 0], [-142, -26, Math.PI], [34, -142, Math.PI / 2]].forEach(([bx, bz, ry]) => {
+        const b = bSmallA.clone(true); b.position.set(bx, 0.06, bz); b.rotation.y = ry; b.scale.setScalar(12); group.add(b);
+      });
+    }
+    if (bSmallB) {
+      [[-34, 142, 0], [142, -142, -Math.PI / 2]].forEach(([bx, bz, ry]) => {
+        const b = bSmallB.clone(true); b.position.set(bx, 0.06, bz); b.rotation.y = ry; b.scale.setScalar(12); group.add(b);
+      });
+    }
+    // Stadium Floodlight Towers at Stunt Park & Container Dockyard
+    if (lTower) {
+      [[-14, -76, 0.5], [14, -76, -0.5], [20, 272, 0.2], [132, 272, -0.2]].forEach(([lx, lz, ry]) => {
+        const t = lTower.clone(true); t.position.set(lx, 0, lz); t.rotation.y = ry; t.scale.setScalar(2.6); group.add(t);
+      });
+    }
+    // Concrete Crash Barriers along bridge approaches
+    if (barrier) {
+      for (const z of [-10, 10]) {
+        for (let x = HIGHWAY_RING + 18; x <= CITY_HALF - 50; x += 9) {
+          const c = barrier.clone(true); c.position.set(x, 0.06, z); c.rotation.y = Math.PI / 2; c.scale.setScalar(1.3); group.add(c);
+        }
+      }
+    }
+    // Lush flowering bushes & trash bins framing downtown pocket parks
+    if (bush) {
+      [[-26, -26], [26, -26], [-26, 26], [26, 26]].forEach(([px, pz]) => {
+        [[-8, 8], [8, 8], [-8, -8], [8, -8]].forEach(([dx, dz]) => {
+          const b = bush.clone(true); b.position.set(px + dx, 0.14, pz + dz); b.scale.setScalar(1.65); group.add(b);
+        });
+      });
+    }
+    if (bin) {
+      [[-ROAD_W / 2 - 2.2, -24], [ROAD_W / 2 + 2.2, 24], [-ROAD_W / 2 - 2.2, 58], [ROAD_W / 2 + 2.2, -58]].forEach(([bx, bz]) => {
+        const b = bin.clone(true); b.position.set(bx, 0.06, bz); b.scale.setScalar(1.2); group.add(b);
+      });
     }
   });
 
@@ -821,6 +898,7 @@ export async function buildLosBayCity(ctx) {
     cityMeta,
     buildingMats,
     lampMats,
+    roadMats,
     serviceBays: landmarks.serviceBays,
     oceanPos: new THREE.Vector3(CITY_HALF + 1600, -1.6, 0),
     spawnPos: new THREE.Vector3(0, 0.25, 16),

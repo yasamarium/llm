@@ -30,7 +30,8 @@ const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigato
 
 // Three.js / PostFX / Loaders
 let scene, camera, renderer, composer = null, bloomPass = null, usePostFX = false;
-let sunLight, hemiLight, pmremGen, texLoader, gltfLoader, rgbeLoader;
+let sunLight, rimLight, hemiLight, pmremGen, texLoader, gltfLoader, rgbeLoader;
+let autoDpr = 1.5;
 let texBank, audioEngine, worldFX, trafficSys, missionSys, trainerApi;
 const hdrCache = {};
 const trainerState = {
@@ -435,6 +436,15 @@ async function setWeather(mood) {
   worldFX.applyMood(currentWeather, sunLight, hemiLight, renderer, activeMapInfo?.buildingMats || [], activeMapInfo?.lampMats || []);
   setHeadlights(currentWeather === 'night' || currentWeather === 'storm' || currentWeather === 'fog');
 
+  // Wet Mirror-Sheen Asphalt during Rain Storm!
+  const isWet = currentWeather === 'storm';
+  for (const rm of activeMapInfo?.roadMats || []) {
+    rm.roughness = isWet ? 0.16 : 0.72;
+    rm.metalness = isWet ? 0.34 : 0.12;
+    rm.envMapIntensity = isWet ? 2.25 : 1.05;
+    rm.needsUpdate = true;
+  }
+
   const hdrKey = (currentWeather === 'fog' || currentWeather === 'haze') ? 'day' : currentWeather;
   if (!hdrCache[hdrKey]) {
     const tryHdr = (u) => new Promise((res, rej) => rgbeLoader.load(u, res, undefined, rej));
@@ -453,25 +463,17 @@ async function setWeather(mood) {
   scene.environment = hdrCache[hdrKey];
 }
 
-function setQuality(q) {
-  currentQuality = q;
+function applyAutoGraphics() {
   const dpr = window.devicePixelRatio || 1;
-  if (q === 'balanced') {
-    renderer.setPixelRatio(Math.min(dpr, 1.0)); renderer.shadowMap.enabled = false; usePostFX = false;
-  } else if (q === 'high') {
-    renderer.setPixelRatio(Math.min(dpr, 1.25)); renderer.shadowMap.enabled = true;
-    sunLight.shadow.mapSize.set(1024, 1024); usePostFX = !isTouchDevice && Boolean(composer);
-    if (bloomPass) bloomPass.strength = 0.14;
-  } else {
-    renderer.setPixelRatio(Math.min(dpr, isTouchDevice ? 1.35 : 1.75)); renderer.shadowMap.enabled = true;
-    sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
-    usePostFX = !isTouchDevice && Boolean(composer);
-    if (bloomPass) bloomPass.strength = 0.19;
-  }
+  autoDpr = Math.min(dpr, isTouchDevice ? 1.35 : 1.75);
+  renderer.setPixelRatio(autoDpr);
+  renderer.shadowMap.enabled = true;
+  sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
+  usePostFX = !isTouchDevice && Boolean(composer);
+  if (bloomPass) { bloomPass.strength = 0.17; bloomPass.radius = 0.44; bloomPass.threshold = 0.86; }
   if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-  document.querySelectorAll('[data-qual]').forEach((b) => b.classList.toggle('active', b.dataset.qual === q));
 }
 
 // ---------------------------------------------------------------------------
@@ -728,8 +730,6 @@ function setupUI() {
     showToast(b.dataset.radio === 'off' ? 'Radio Off' : `Radio: ${RADIO_STATIONS.find((s) => s.id === b.dataset.radio)?.label}`);
   }));
 
-  document.querySelectorAll('[data-qual]').forEach((b) => b.addEventListener('click', () => setQuality(b.dataset.qual)));
-
   // Custom GLB Car / Map
   $('btnLoadGlbUrl').addEventListener('click', async () => {
     const u = $('customGlbUrl').value.trim(); if (!/^https?:\/\//i.test(u)) return showToast('Enter valid https:// .glb URL');
@@ -968,7 +968,17 @@ function animate(now) {
   }
 
   fpsFrames++;
-  if (now - fpsTimer >= 1000) { $('fpsBadge').textContent = `${fpsFrames} FPS`; fpsFrames = 0; fpsTimer = now; }
+  if (now - fpsTimer >= 1000) {
+    const fpsNow = fpsFrames;
+    $('fpsBadge').textContent = `${fpsNow} FPS`;
+    // Smart adaptive DPR auto-tuning (replaces manual Graphics Quality buttons!)
+    if (gameStarted && !isTouchDevice) {
+      const maxDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      if (fpsNow < 26 && autoDpr > 1.0) { autoDpr = Math.max(1.0, autoDpr - 0.15); renderer.setPixelRatio(autoDpr); }
+      else if (fpsNow > 55 && autoDpr < maxDpr) { autoDpr = Math.min(maxDpr, autoDpr + 0.1); renderer.setPixelRatio(autoDpr); }
+    }
+    fpsFrames = 0; fpsTimer = now;
+  }
 
   const tune = missionSys.getTuningMultipliers();
   const hProf = getHandlingProfile(currentCarDef.id);
@@ -1319,15 +1329,19 @@ async function boot() {
     } catch { composer = null; }
   }
 
-  sunLight = new THREE.DirectionalLight(0xfff4dc, 2.65);
+  sunLight = new THREE.DirectionalLight(0xfff4dc, 2.75);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
-  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 210;
-  sunLight.shadow.camera.left = -36; sunLight.shadow.camera.right = 36;
-  sunLight.shadow.camera.top = 36; sunLight.shadow.camera.bottom = -36;
-  sunLight.shadow.bias = -0.0008; sunLight.shadow.normalBias = 0.05;
+  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 220;
+  sunLight.shadow.camera.left = -42; sunLight.shadow.camera.right = 42;
+  sunLight.shadow.camera.top = 42; sunLight.shadow.camera.bottom = -42;
+  sunLight.shadow.bias = -0.0005; sunLight.shadow.normalBias = 0.035;
   scene.add(sunLight, sunLight.target);
-  hemiLight = new THREE.HemisphereLight(0xc4e2ff, 0x524c3e, 0.88); scene.add(hemiLight);
+  // Cool sky fill / rim light for cinematic car & skyscraper silhouette separation!
+  rimLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
+  rimLight.position.set(-70, 55, 85);
+  scene.add(rimLight);
+  hemiLight = new THREE.HemisphereLight(0xc4e2ff, 0x524c3e, 0.92); scene.add(hemiLight);
 
   texLoader = new THREE.TextureLoader(); texLoader.setCrossOrigin('anonymous');
   gltfLoader = new GLTFLoader();
@@ -1361,7 +1375,7 @@ async function boot() {
   setLoadProgress(74, 'Streaming Volumetric HDRI & Ferrari 458 (.GLB)...');
   await Promise.allSettled([setWeather('day'), loadCarModel(CAR_CATALOG[0])]);
 
-  setQuality(currentQuality); setupUI();
+  applyAutoGraphics(); setupUI();
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);

@@ -58,7 +58,14 @@ export class TextureBank {
   constructor(texLoader, isLowPower = false) {
     this.texLoader = texLoader;
     this.aniso = isLowPower ? 4 : 8;
-    this.pbr = { ready: false, asphaltDiff: null, gravelDiff: null, grassDiff: null, concreteDiff: null };
+    this.pbr = {
+      ready: false,
+      asphaltDiff: null, asphaltNor: null, asphaltRough: null,
+      gravelDiff: null,
+      grassDiff: null, grassNor: null, grassRough: null,
+      concreteDiff: null, concreteNor: null, concreteRough: null,
+      woodDiff: null, woodNor: null,
+    };
     this.pineCard = null;
     this.leafCard = null;
     this.bark = null;
@@ -85,15 +92,36 @@ export class TextureBank {
     });
   }
 
-  async loadRemotePBR(timeoutMs = 2400) {
+  async loadRemotePBR(timeoutMs = 3600) {
     if (this.pbr.ready) return this.pbr;
     const p = Promise.all([
       this._loadSafe(PBR_TEX_URLS.asphaltDiff, true),
+      this._loadSafe(PBR_TEX_URLS.asphaltNor, false),
+      this._loadSafe(PBR_TEX_URLS.asphaltRough, false),
       this._loadSafe(PBR_TEX_URLS.gravelDiff, true),
       this._loadSafe(PBR_TEX_URLS.grassDiff, true),
+      this._loadSafe(PBR_TEX_URLS.grassNor, false),
+      this._loadSafe(PBR_TEX_URLS.grassRough, false),
       this._loadSafe(PBR_TEX_URLS.concreteDiff, true),
-    ]).then(([asphaltDiff, gravelDiff, grassDiff, concreteDiff]) => {
-      this.pbr = { ready: true, asphaltDiff, gravelDiff, grassDiff, concreteDiff };
+      this._loadSafe(PBR_TEX_URLS.concreteNor, false),
+      this._loadSafe(PBR_TEX_URLS.concreteRough, false),
+      this._loadSafe(PBR_TEX_URLS.woodDiff, true),
+      this._loadSafe(PBR_TEX_URLS.woodNor, false),
+    ]).then(([
+      asphaltDiff, asphaltNor, asphaltRough,
+      gravelDiff,
+      grassDiff, grassNor, grassRough,
+      concreteDiff, concreteNor, concreteRough,
+      woodDiff, woodNor,
+    ]) => {
+      this.pbr = {
+        ready: true,
+        asphaltDiff, asphaltNor, asphaltRough,
+        gravelDiff,
+        grassDiff, grassNor, grassRough,
+        concreteDiff, concreteNor, concreteRough,
+        woodDiff, woodNor,
+      };
       return this.pbr;
     });
     return Promise.race([p, new Promise((r) => setTimeout(() => r(this.pbr), timeoutMs))]);
