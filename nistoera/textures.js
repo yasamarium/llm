@@ -79,6 +79,7 @@ export class TextureBank {
     this.crosswalk = null;
     this.asphaltBump = null;
     this.smokePuff = null;
+    this.smokePuffs = [];
   }
 
   _loadSafe(url, srgb = true) {
@@ -138,25 +139,37 @@ export class TextureBank {
     this.sunFlare = this._makeSunFlareTex();
     this.contactShadow = this._makeContactShadowTex();
     this.asphaltBump = this._makeAsphaltBumpTex();
-    this.smokePuff = this._makeSmokePuffTex();
+    this.smokePuffs = [0, 1, 2].map((seed) => this._makeSmokePuffTex(seed));
+    this.smokePuff = this.smokePuffs[0];
   }
 
-  _makeSmokePuffTex() {
-    // Soft multi-lobe wispy organic cloud puff (ZERO blocky sphere edges!)
-    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  _makeSmokePuffTex(seed = 0) {
+    // Multi-lobe turbulent volumetric smoke puff w/ shadowed underside & wispy edges
+    const c = document.createElement('canvas'); c.width = 160; c.height = 160;
     const ctx = c.getContext('2d');
-    const blobs = [
-      [64, 64, 46, 0.42], [44, 58, 30, 0.28], [84, 56, 32, 0.26],
-      [58, 42, 28, 0.24], [72, 82, 30, 0.22], [48, 80, 26, 0.20],
-    ];
-    for (const [bx, by, br, alpha] of blobs) {
-      const g = ctx.createRadialGradient(bx, by, 2, bx, by, br);
-      g.addColorStop(0.0, `rgba(255,255,255,${alpha})`);
-      g.addColorStop(0.45, `rgba(245,247,250,${alpha * 0.58})`);
-      g.addColorStop(0.78, `rgba(230,235,242,${alpha * 0.16})`);
-      g.addColorStop(1.0, 'rgba(230,235,242,0.0)');
+    const rnd = (n) => { const s = Math.sin(seed * 91.7 + n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+    // Soft outer billowing halo
+    const og = ctx.createRadialGradient(80, 78, 8, 80, 80, 74);
+    og.addColorStop(0.0, 'rgba(255,255,255,0.52)');
+    og.addColorStop(0.42, 'rgba(242,245,250,0.28)');
+    og.addColorStop(0.75, 'rgba(218,224,234,0.09)');
+    og.addColorStop(1.0, 'rgba(218,224,234,0.0)');
+    ctx.fillStyle = og; ctx.fillRect(0, 0, 160, 160);
+    // 14 overlapping irregular cloud lobes (bright crown, subtle shaded bottom!)
+    for (let i = 0; i < 14; i++) {
+      const a = rnd(i * 3.1) * Math.PI * 2;
+      const dist = 10 + rnd(i * 5.7) * 34;
+      const bx = 80 + Math.cos(a) * dist;
+      const by = 80 + Math.sin(a) * dist;
+      const br = 22 + rnd(i * 7.3) * 26;
+      const shade = by > 86 ? 210 : 252;
+      const alpha = 0.22 + rnd(i * 9.1) * 0.24;
+      const g = ctx.createRadialGradient(bx, by - 4, 2, bx, by, br);
+      g.addColorStop(0.0, `rgba(${shade},${shade + 2},${Math.min(255, shade + 6)},${alpha})`);
+      g.addColorStop(0.55, `rgba(${shade - 10},${shade - 8},${shade - 2},${alpha * 0.45})`);
+      g.addColorStop(1.0, `rgba(210,216,226,0.0)`);
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillRect(0, 0, 160, 160);
     }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return t;

@@ -297,7 +297,13 @@ export async function buildRealF1Circuit(mapDef, ctx) {
     const off = railOff + 10 + Math.random() * 110;
     const tx = pts[idx].x + rights[idx].x * side * off, tz = pts[idx].z + rights[idx].z * side * off;
     if (nearestTrack(tx, tz).dist < railOff + 7) continue;
-    tData.push([tx, sampleTerrainY(tx, tz), tz, 0.85 + Math.random() * 0.65]);
+    const ty = sampleTerrainY(tx, tz);
+    tData.push([tx, ty, tz, 0.85 + Math.random() * 0.65]);
+    if (world && off < railOff + 22) {
+      const tb = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(tx, ty + 4.0, tz));
+      world.createCollider(RAPIER.ColliderDesc.cylinder(4.0, 0.48).setFriction(0.3).setRestitution(0.22), tb);
+      ctx.registerBody(tb);
+    }
   }
   texBank.buildForest(tData, mapDef.treeColor, group, mapDef.id === 'mc-1929');
 

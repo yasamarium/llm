@@ -1,7 +1,7 @@
 // nistoera/fx.js — Volumetric Cloud Sky, Ocean, 3D Rain Storm, Lightning, Smoke/Dust & Tire Skids
 import * as THREE from 'three';
 
-const MAX_SKIDS = 200;
+const MAX_SKIDS = 320;
 const RAIN_COUNT = 1100;
 
 export class WorldFX {
@@ -135,11 +135,12 @@ export class WorldFX {
     this.oceanMesh.visible = false;
     this.scene.add(this.oceanMesh);
 
-    // Realistic Billboarding Volumetric-Style Smoke / Dust / Spray Sprite Pool (128 soft puffs!)
-    for (let i = 0; i < 128; i++) {
+    // Realistic Layered Volumetric Tire Smoke / Dust / Spray Sprite Pool (220 varied organic puffs!)
+    const puffs = (this.texBank.smokePuffs && this.texBank.smokePuffs.length) ? this.texBank.smokePuffs : [this.texBank.smokePuff];
+    for (let i = 0; i < 220; i++) {
       const mat = new THREE.SpriteMaterial({
-        map: this.texBank.smokePuff,
-        color: 0xf1f5f9,
+        map: puffs[i % puffs.length],
+        color: 0xf8fafc,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -150,11 +151,11 @@ export class WorldFX {
       this.smokePool.push(sp);
     }
 
-    // Tire Skid Marks Ribbon Pool
-    const skGeom = new THREE.PlaneGeometry(0.38, 1.35);
+    // Thick Dark Twin Tire Skid Marks Ribbon Pool
+    const skGeom = new THREE.PlaneGeometry(0.48, 1.55);
     skGeom.rotateX(-Math.PI / 2);
     this.skidInst = new THREE.InstancedMesh(skGeom, new THREE.MeshBasicMaterial({
-      color: 0x0c0d10, transparent: true, opacity: 0.44, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+      color: 0x0a0b0e, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     }), MAX_SKIDS);
     this.skidInst.frustumCulled = false;
     this.clearSkids();
@@ -302,41 +303,48 @@ export class WorldFX {
     return { isDark: night > 0.4 };
   }
 
-  spawnPuff(pos, kind = 'smoke', vx = 0, vz = 0, intensity = 1.0) {
+  spawnPuff(pos, kind = 'smoke', vx = 0, vz = 0, intensity = 1.0, isCore = false) {
     if (!this.smokePool.length) return;
     const m = this.smokePool.pop();
     m.position.copy(pos);
-    m.position.x += (Math.random() - 0.5) * 0.28;
-    m.position.z += (Math.random() - 0.5) * 0.28;
+    m.position.x += (Math.random() - 0.5) * (isCore ? 0.18 : 0.42);
+    m.position.z += (Math.random() - 0.5) * (isCore ? 0.18 : 0.42);
     const isDust = kind === 'dust', isSpray = kind === 'spray', isExhaust = kind === 'exhaust';
     if (isDust) {
-      m.material.color.setHex(Math.random() < 0.5 ? 0xc2ab84 : 0xa8926d);
-      m.material.opacity = 0.42 * intensity;
+      m.material.color.setHex(Math.random() < 0.5 ? 0xc8af86 : 0xa38b66);
+      m.material.opacity = Math.min(0.68, (isCore ? 0.56 : 0.38) * intensity);
     } else if (isSpray) {
-      m.material.color.setHex(0xd6e6f5);
-      m.material.opacity = 0.30 * intensity;
+      m.material.color.setHex(0xdbeafe);
+      m.material.opacity = Math.min(0.48, (isCore ? 0.38 : 0.24) * intensity);
     } else if (isExhaust) {
-      m.material.color.setHex(0x9ca3af);
-      m.material.opacity = 0.26 * intensity;
+      m.material.color.setHex(0x94a3b8);
+      m.material.opacity = 0.28 * intensity;
     } else {
-      m.material.color.setHex(Math.random() < 0.5 ? 0xf8fafc : 0xe2e8f0);
-      m.material.opacity = 0.52 * intensity;
+      // Dense ivory-white inner tire vapor + cool light-grey outer curl!
+      m.material.color.setHex(isCore ? 0xffffff : (Math.random() < 0.5 ? 0xeef2f6 : 0xdde3ec));
+      m.material.opacity = Math.min(0.76, (isCore ? 0.66 : 0.36) * intensity);
     }
     m.material.rotation = Math.random() * Math.PI * 2;
-    const startSz = isExhaust ? 0.55 : (isDust ? 0.95 : 0.85);
+    const startSz = isExhaust ? 0.5 : (isCore ? 0.72 : (isDust ? 1.15 : 1.08));
     m.scale.set(startSz, startSz, 1);
     m.visible = true;
-    const maxLife = isExhaust ? 0.45 : (isDust ? 1.35 : 1.15);
+    const maxLife = isExhaust ? 0.42 : (isCore ? 0.85 : (isDust ? 1.75 : 1.65));
     this.activeSmoke.push({
       m, life: maxLife, max: maxLife,
-      vx: vx * 0.22 + (Math.random() - 0.5) * 1.15,
-      vy: (isExhaust ? 0.45 : (isDust ? 1.15 : 0.92)) + Math.random() * 0.45,
-      vz: vz * 0.22 + (Math.random() - 0.5) * 1.15,
-      spin: (Math.random() - 0.5) * 1.9,
+      vx: vx * (isCore ? 0.14 : 0.28) + (Math.random() - 0.5) * (isCore ? 0.85 : 2.1),
+      vy: (isExhaust ? 0.5 : (isCore ? 0.72 : 1.15)) + Math.random() * 0.55,
+      vz: vz * (isCore ? 0.14 : 0.28) + (Math.random() - 0.5) * (isCore ? 0.85 : 2.1),
+      spin: (Math.random() - 0.5) * (isCore ? 2.4 : 1.6),
       baseSz: startSz,
-      endSz: isExhaust ? 1.8 : (isDust ? 4.4 : 4.1) * Math.min(1.4, Math.max(0.75, intensity)),
+      endSz: (isExhaust ? 1.7 : (isCore ? 3.2 : (isDust ? 5.6 : 5.2))) * Math.min(1.45, Math.max(0.8, intensity)),
       peakOp: m.material.opacity,
     });
+  }
+
+  spawnSmokeBurst(pos, kind, vx, vz, intensity = 1.0) {
+    // Grounded dense inner contact puff + billowing outer drifting cloud!
+    this.spawnPuff(pos, kind, vx, vz, intensity, true);
+    this.spawnPuff(pos, kind, vx, vz, intensity, false);
   }
 
   dropSkidPair(carMat, carPos, carYaw, groundY) {

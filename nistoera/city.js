@@ -357,13 +357,23 @@ export async function buildLosBayCity(ctx) {
     }
   }
 
-  // 4. Cycling Traffic Lights at Inner Intersections (AI traffic stops on red!)
+  // Fast solid cylinder collider helper (smooth round glance-off — cars CANNOT pass through trees/poles!)
+  const addSolidPole = (x, baseY, z, radius, height) => {
+    if (!world) return;
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, baseY + height / 2, z));
+    world.createCollider(RAPIER.ColliderDesc.cylinder(height / 2, radius).setFriction(0.28).setRestitution(0.24), body);
+    ctx.registerBody(body);
+  };
+
+  // 4. Cycling Traffic Lights at Inner Intersections (AI traffic stops on red + SOLID poles!)
   const lightSpots = [[-AVE_POS, -AVE_POS], [0, -AVE_POS], [AVE_POS, -AVE_POS], [-AVE_POS, 0], [0, 0], [AVE_POS, 0], [-AVE_POS, AVE_POS], [0, AVE_POS], [AVE_POS, AVE_POS]];
   lightSpots.forEach(([ix, iz], idx) => {
     const cornerOff = ROAD_W / 2 + 2.2;
     const phase = idx % 2;
     trafficLights.push(buildTrafficLightRig(group, ix + cornerOff, iz + cornerOff, 0, phase));
+    addSolidPole(ix + cornerOff, 0, iz + cornerOff, 0.28, 6.4);
     trafficLights.push(buildTrafficLightRig(group, ix - cornerOff, iz - cornerOff, Math.PI, phase));
+    addSolidPole(ix - cornerOff, 0, iz - cornerOff, 0.28, 6.4);
   });
 
   // 5. Seawall, Golden Waterfront Beach, Boardwalk Pier & Floating Yachts
@@ -634,6 +644,7 @@ export async function buildLosBayCity(ctx) {
     post.position.set(px, 3.6, pz); group.add(post);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 6, 6), lampBulbMat);
     bulb.position.set(px, 7.3, pz); group.add(bulb);
+    addSolidPole(px, 0, pz, 0.22, 7.2);
   };
   const lampCount = isTouchDevice ? 32 : 52;
   for (let i = 0; i < lampCount; i++) {
@@ -657,14 +668,18 @@ export async function buildLosBayCity(ctx) {
     const bench = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.9), benchMat);
     bench.position.set(px, 0.42, pz + 7.5); group.add(bench);
     parkTrees.push([px - 5.5, 0, pz - 5.5, 0.78], [px + 5.5, 0, pz - 5.5, 0.72]);
+    addSolidPole(px - 5.5, 0, pz - 5.5, 0.36, 6.5);
+    addSolidPole(px + 5.5, 0, pz - 5.5, 0.36, 6.5);
   });
   texBank.buildForest(parkTrees, 0x3f8236, group, true);
 
-  // 11. Realistic Alpha-Cutout Forest on Surrounding Hills & Boulevard Trees
+  // 11. Realistic Alpha-Cutout Forest on Surrounding Hills & Boulevard Trees (ALL SOLID!)
   const streetTrees = [];
   for (let z = -HIGHWAY_RING + 24; z <= HIGHWAY_RING - 24; z += 28) {
     if (Math.abs(z) < 22 || Math.abs(Math.abs(z) - AVE_POS) < 22) continue;
     streetTrees.push([-ROAD_W / 2 - 2.6, 0, z, 0.92], [ROAD_W / 2 + 2.6, 0, z, 0.96]);
+    addSolidPole(-ROAD_W / 2 - 2.6, 0, z, 0.42, 7.5);
+    addSolidPole(ROAD_W / 2 + 2.6, 0, z, 0.42, 7.5);
   }
   texBank.buildForest(streetTrees, 0x3c7638, group, true);
 
@@ -678,7 +693,9 @@ export async function buildLosBayCity(ctx) {
     if (tx >= -430 && tx <= -252 && tz >= -268 && tz <= 252) continue; // keep airport clear
     if (tx >= -60 && tx <= 215 && tz >= 245 && tz <= 395) continue; // keep dockyard clear
     if (tx >= -278 && tx <= -202 && tz >= -385 && tz <= -230) continue; // keep observatory & ramp clear
-    hillTrees.push([tx, sampleH(tx, tz) - 0.35, tz, 0.9 + (i % 7) * 0.12]);
+    const ty = sampleH(tx, tz) - 0.35;
+    hillTrees.push([tx, ty, tz, 0.9 + (i % 7) * 0.12]);
+    addSolidPole(tx, ty, tz, 0.48, 8.2);
   }
   texBank.buildForest(hillTrees, 0x26542d, group, false);
 
@@ -800,6 +817,7 @@ export async function buildLosBayCity(ctx) {
         c.scale.setScalar(2.4);
         c.rotation.y = z * 0.13;
         group.add(c);
+        addSolidPole(CITY_HALF - 40, 0, z, 0.36, 6.2);
       }
     }
     if (bus) {
@@ -814,6 +832,7 @@ export async function buildLosBayCity(ctx) {
     if (fountain) {
       [[-26, -26], [26, 26]].forEach(([fx, fz]) => {
         const f = fountain.clone(true); f.position.set(fx, 0.16, fz); f.scale.setScalar(4.0); group.add(f);
+        addSolidPole(fx, 0, fz, 2.3, 3.6);
       });
     }
     // Crafted CC0 Low-Rise Buildings & Parking Garages framing downtown plazas
@@ -832,10 +851,11 @@ export async function buildLosBayCity(ctx) {
         const b = bSmallB.clone(true); b.position.set(bx, 0.06, bz); b.rotation.y = ry; b.scale.setScalar(12); group.add(b);
       });
     }
-    // Stadium Floodlight Towers at Stunt Park & Container Dockyard
+    // Stadium Floodlight Towers at Stunt Park & Container Dockyard (SOLID!)
     if (lTower) {
       [[-14, -76, 0.5], [14, -76, -0.5], [20, 272, 0.2], [132, 272, -0.2]].forEach(([lx, lz, ry]) => {
         const t = lTower.clone(true); t.position.set(lx, 0, lz); t.rotation.y = ry; t.scale.setScalar(2.6); group.add(t);
+        addSolidPole(lx, 0, lz, 1.3, 9.0);
       });
     }
     // Concrete Crash Barriers along bridge approaches

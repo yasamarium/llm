@@ -1028,27 +1028,38 @@ function animate(now) {
       groundedWheels = 0;
       for (let wi = 0; wi < 4; wi++) if (vehicleController.wheelIsInContact(wi)) groundedWheels++;
 
-      const maxSteer = Math.max(hProf.steerHigh * 0.88, hProf.steerLow - speedKmh * 0.0014);
+      // Authentic Powered Drifting / Donut / Powerslide Handling!
+      const isDriftHeld = handbrake && speedKmh > 14;
+      const isPoweredDrift = isDriftHeld && gas;
+      const maxSteer = Math.max(hProf.steerHigh * 0.92, (isDriftHeld ? hProf.steerLow * 1.18 : hProf.steerLow) - speedKmh * 0.0012);
       vehicleController.setWheelSteering(0, steerSmooth * maxSteer);
       vehicleController.setWheelSteering(1, steerSmooth * maxSteer);
 
       let engineForce = 0;
-      if (gas && speedKmh < (wantsNitro ? maxSpd + 85 : maxSpd)) engineForce = -baseForce * boostMult;
+      if (gas && speedKmh < (wantsNitro ? maxSpd + 85 : maxSpd)) engineForce = -baseForce * (isPoweredDrift ? boostMult * 1.12 : boostMult);
       else if (brake && speedMs < 2.2) engineForce = baseForce * 0.65;
 
-      const brakeForce = ((brake && speedMs > 2.2) ? 480 : (handbrake ? 580 : 0)) * tune.brakes;
-      vehicleController.setWheelEngineForce(0, engineForce * hProf.frontBias);
-      vehicleController.setWheelEngineForce(1, engineForce * hProf.frontBias);
-      vehicleController.setWheelEngineForce(2, engineForce * hProf.rearBias);
-      vehicleController.setWheelEngineForce(3, engineForce * hProf.rearBias);
+      // When GAS + SPACE held together, rear brakes release so rear wheels SPIN & power huge smoky drifts!
+      const brakeForce = ((brake && speedMs > 2.2) ? 480 : ((handbrake && !gas) ? 540 : 0)) * tune.brakes;
+      vehicleController.setWheelEngineForce(0, engineForce * (isPoweredDrift ? 0.16 : hProf.frontBias));
+      vehicleController.setWheelEngineForce(1, engineForce * (isPoweredDrift ? 0.16 : hProf.frontBias));
+      vehicleController.setWheelEngineForce(2, engineForce * (isPoweredDrift ? 0.84 : hProf.rearBias));
+      vehicleController.setWheelEngineForce(3, engineForce * (isPoweredDrift ? 0.84 : hProf.rearBias));
       vehicleController.setWheelBrake(0, handbrake ? 0 : brakeForce * hProf.brakeBiasF);
       vehicleController.setWheelBrake(1, handbrake ? 0 : brakeForce * hProf.brakeBiasF);
-      vehicleController.setWheelBrake(2, brakeForce * (handbrake ? 1.2 : (1 - hProf.brakeBiasF * 0.5)));
-      vehicleController.setWheelBrake(3, brakeForce * (handbrake ? 1.2 : (1 - hProf.brakeBiasF * 0.5)));
-      vehicleController.setWheelFrictionSlip(0, hProf.frontGrip * gripScale);
-      vehicleController.setWheelFrictionSlip(1, hProf.frontGrip * gripScale);
-      vehicleController.setWheelFrictionSlip(2, (handbrake ? hProf.driftSlip : hProf.rearGrip) * gripScale);
-      vehicleController.setWheelFrictionSlip(3, (handbrake ? hProf.driftSlip : hProf.rearGrip) * gripScale);
+      vehicleController.setWheelBrake(2, brakeForce * (handbrake ? 1.05 : (1 - hProf.brakeBiasF * 0.5)));
+      vehicleController.setWheelBrake(3, brakeForce * (handbrake ? 1.05 : (1 - hProf.brakeBiasF * 0.5)));
+      // Sharp front bite + loose sliding rear lateral stiffness = silky, controllable 30-55° drifts!
+      const fGrip = (isDriftHeld ? hProf.frontGrip * 1.18 : hProf.frontGrip) * gripScale;
+      const rGrip = (isDriftHeld ? Math.min(0.88, hProf.driftSlip * 0.72) : hProf.rearGrip) * gripScale;
+      vehicleController.setWheelFrictionSlip(0, fGrip);
+      vehicleController.setWheelFrictionSlip(1, fGrip);
+      vehicleController.setWheelFrictionSlip(2, rGrip);
+      vehicleController.setWheelFrictionSlip(3, rGrip);
+      vehicleController.setWheelSideFrictionStiffness(0, isDriftHeld ? hProf.sideStiffF * 1.24 : hProf.sideStiffF);
+      vehicleController.setWheelSideFrictionStiffness(1, isDriftHeld ? hProf.sideStiffF * 1.24 : hProf.sideStiffF);
+      vehicleController.setWheelSideFrictionStiffness(2, isDriftHeld ? 0.62 : hProf.sideStiffR);
+      vehicleController.setWheelSideFrictionStiffness(3, isDriftHeld ? 0.62 : hProf.sideStiffR);
 
       if (groundedWheels > 0) {
         // Clamped smooth downforce — NEVER crushes suspension into pogo bounce at 250+ km/h!
@@ -1060,15 +1071,16 @@ function animate(now) {
           _v4.set(0, 0, -1).applyQuaternion(_q1); _v4.y = 0;
           if (_v4.lengthSq() > 1e-4) {
             _v4.normalize();
-            const pushN = (wantsNitro ? 8400 : 4900) * tune.engine * boostSlider * FIXED_DT;
+            const pushN = (wantsNitro ? 8400 : (isPoweredDrift ? 4200 : 4900)) * tune.engine * boostSlider * FIXED_DT;
             chassisBody.applyImpulse({ x: _v4.x * pushN, y: 0, z: _v4.z * pushN }, true);
           }
         }
       }
       const av = chassisBody.angvel();
-      chassisBody.setAngvel({ x: av.x * 0.72, y: av.y * 0.96, z: av.z * 0.72 }, true);
-      if (Math.abs(steerSmooth) > 0.03 && speedKmh > 8 && !handbrake) {
-        const yAssist = steerSmooth * Math.min(1, speedKmh / 24) * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * 0.78;
+      chassisBody.setAngvel({ x: av.x * 0.72, y: av.y * (isDriftHeld ? 0.94 : 0.96), z: av.z * 0.72 }, true);
+      if (Math.abs(steerSmooth) > 0.03 && speedKmh > 8) {
+        const mult = isDriftHeld ? 1.55 : 0.78;
+        const yAssist = steerSmooth * Math.min(1, speedKmh / 22) * (speedMs >= 0 ? 1 : -1) * hProf.yawTorque * mult;
         chassisBody.applyTorqueImpulse({ x: 0, y: yAssist * FIXED_DT, z: 0 }, true);
       }
       const rCur = chassisBody.rotation();
@@ -1134,17 +1146,20 @@ function animate(now) {
     const rx = Math.cos(carYaw), rz = -Math.sin(carYaw);
     slipSpeed = Math.abs(velX * rx + velZ * rz);
   }
-  const launching = gas && anyGrounded && currentSpeedKmh > 6 && currentSpeedKmh < 42;
-  const sliding = anyGrounded && currentSpeedKmh > 20 && (handbrake || slipSpeed > 3.2 || (Math.abs(steerSmooth) > 0.48 && currentSpeedKmh > 68));
-  if (sliding || launching || (isOffRoad && currentSpeedKmh > 18) || (worldFX.raining && currentSpeedKmh > 52)) {
-    const emitChance = sliding ? 0.92 : (launching ? 0.65 : 0.72);
-    if (Math.random() < emitChance) {
-      const pKind = isOffRoad ? 'dust' : (worldFX.raining ? 'spray' : 'smoke');
-      const pInt = sliding ? Math.min(1.35, 0.75 + slipSpeed * 0.08 + (handbrake ? 0.35 : 0)) : (launching ? 0.85 : 0.72);
-      _v1.set(-0.88, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
-      _v2.set(0.88, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
-      worldFX.spawnPuff(_v1, pKind, velX, velZ, pInt);
-      worldFX.spawnPuff(_v2, pKind, velX, velZ, pInt);
+  const launching = gas && anyGrounded && currentSpeedKmh > 4 && currentSpeedKmh < 42;
+  const sliding = anyGrounded && currentSpeedKmh > 14 && (handbrake || slipSpeed > 2.6 || (Math.abs(steerSmooth) > 0.42 && currentSpeedKmh > 58));
+  if (sliding || launching || (isOffRoad && currentSpeedKmh > 18) || (worldFX.raining && currentSpeedKmh > 48)) {
+    const pKind = isOffRoad ? 'dust' : (worldFX.raining ? 'spray' : 'smoke');
+    const pInt = sliding ? Math.min(1.45, 0.88 + slipSpeed * 0.09 + (handbrake ? 0.35 : 0)) : (launching ? 0.9 : 0.75);
+    _v1.set(-0.90, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
+    _v2.set(0.90, -0.34, 1.38).applyMatrix4(carRoot.matrixWorld);
+    if (sliding) {
+      // Dense billowing twin-layer rubber vapor (inner white core + outer curling cloud!)
+      worldFX.spawnSmokeBurst(_v1, pKind, velX, velZ, pInt);
+      worldFX.spawnSmokeBurst(_v2, pKind, velX, velZ, pInt);
+    } else if (Math.random() < 0.78) {
+      worldFX.spawnPuff(_v1, pKind, velX, velZ, pInt, false);
+      worldFX.spawnPuff(_v2, pKind, velX, velZ, pInt, false);
     }
     if (!isOffRoad && sliding) worldFX.dropSkidPair(carRoot.matrixWorld, carPos, carYaw, carPos.y - 0.52);
   }
