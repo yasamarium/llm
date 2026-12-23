@@ -725,9 +725,12 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 /* TUNSA AI Agent Cards — Static Site Deploy, Edit Key, Audio Player & YouTube Results */
 .agent-slot { margin-top: 8px; }
 .agent-slot:empty { display: none; margin-top: 0; }
+.msg-bubble:has(.agent-card) { width: auto; max-width: min(440px, 78%); }
 .agent-card {
-  width: min(390px, 100%);
+  width: 396px;
   max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: 14px;
   background: rgba(12, 11, 10, 0.72);
   border: 1px solid rgba(255, 232, 214, 0.11);
@@ -758,7 +761,7 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 .site-badge.is-update {
   color: #f4b28f; background: rgba(224, 106, 70, 0.16); border-color: rgba(224, 106, 70, 0.32);
 }
-.site-files-cnt { font-family: var(--mono); font-size: 10px; color: var(--text-mute); min-width: 0; }
+.site-files-cnt { font-family: var(--mono); font-size: 10px; color: var(--text-mute); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .site-title { font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
 .site-url-row {
   display: flex; align-items: center; gap: 6px;
@@ -870,7 +873,7 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 .yt-sub { font-size: 10.5px; color: var(--text-mute); }
 
 @media (max-width: 520px) {
-  .agent-card { width: 100%; }
+  .agent-card { width: min(360px, calc(100vw - 92px)); }
   .yt-thumb-wrap { width: 74px; height: 42px; }
 }
 
@@ -1062,7 +1065,7 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 .recipe-img { width: 100%; height: 148px; object-fit: cover; border-radius: 10px; background: #141210; }
 .poke-img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 4px; }
 .pk-stats { display: flex; flex-direction: column; gap: 4px; }
-.pk-stat { display: grid; grid-template-columns: 54px 1fr 28px; align-items: center; gap: 7px; font-family: var(--mono); font-size: 9.5px; color: var(--text-mute); }
+.pk-stat { display: grid; grid-template-columns: 74px 1fr 28px; align-items: center; gap: 7px; font-family: var(--mono); font-size: 9.5px; color: var(--text-mute); white-space: nowrap; }
 .pk-stat strong { text-align: right; color: var(--text); }
 .pk-bar { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .pk-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e06a46, #d9a04e); }
