@@ -112,6 +112,8 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
   float: right;
   transform: translateY(4px);
   line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .msg-bubble.media-only .msg-meta {
   position: absolute;

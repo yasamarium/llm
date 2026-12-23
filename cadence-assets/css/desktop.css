@@ -206,7 +206,7 @@
 /* Filter Chips */
 .filter-chips {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   padding: 10px 12px 8px;
   overflow-x: auto;
   flex-shrink: 0;
@@ -214,9 +214,9 @@
 .filter-chips::-webkit-scrollbar { height: 0; }
 .f-chip {
   height: 27px;
-  padding: 0 11px;
+  padding: 0 9px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--text-dim);
   background: var(--bg-elev);
