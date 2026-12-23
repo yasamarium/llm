@@ -183,15 +183,35 @@ export function openTempMailModal({ address, inboxToken }) {
       bodyEl.querySelectorAll("[data-tm-id]").forEach((row) => {
         row.onclick = async () => {
           const id = row.dataset.tmId;
-          statusEl.textContent = "Opening email…";
+          const cachedMsg = messages.find((x) => String(x.id) === String(id)) || null;
+          // Open reader immediately using cached body/excerpt (0ms!), then hydrate full body from server!
+          if (cachedMsg) {
+            selected = {
+              id: cachedMsg.id,
+              from: cachedMsg.from,
+              to: curAddr,
+              subject: cachedMsg.subject,
+              date: cachedMsg.date,
+              htmlBody: cachedMsg.htmlBody || cachedMsg.excerpt || "",
+              textBody: cachedMsg.textBody || cachedMsg.excerpt || "",
+              otp: cachedMsg.otp || null,
+            };
+            renderView();
+          }
+          statusEl.textContent = "Loading full email…";
           try {
             const res = await api.tempMailMessage(curTok, id);
             if (!alive()) return;
-            selected = res.message;
-            statusEl.textContent = `${messages.length} ${messages.length === 1 ? "message" : "messages"}`;
-            renderView();
+            if (res?.message && (res.message.htmlBody || res.message.textBody)) {
+              selected = res.message;
+              if (cachedMsg) Object.assign(cachedMsg, { htmlBody: res.message.htmlBody, textBody: res.message.textBody, otp: res.message.otp });
+              renderView();
+            }
+            statusEl.textContent = `${messages.length} ${messages.length === 1 ? "message" : "messages"} · live`;
           } catch (err) {
-            statusEl.textContent = err.message || "Failed to load email";
+            if (!alive()) return;
+            statusEl.textContent = cachedMsg ? "Showing preview · tap refresh to retry" : (err.message || "Failed to load email");
+            if (!cachedMsg) toast(err.message || "Failed to open email");
           }
         };
       });

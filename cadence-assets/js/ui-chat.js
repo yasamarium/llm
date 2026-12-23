@@ -186,17 +186,34 @@ function toggleTrackPlayback(row, btn, url) {
 
 export function renderRichText(raw, query = "") {
   let s = esc(raw || "");
-  // Triple-backtick code blocks
-  s = s.replace(/```([\s\S]*?)```/g, (_, code) => `<pre>${code.trim()}</pre>`);
-  // Inline code
-  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  // Protect code blocks first so URLs inside code stay untouched
+  const slots = [];
+  const stash = (html) => { const k = `\u0000S${slots.length}\u0000`; slots.push(html); return k; };
+  s = s.replace(/```([\s\S]*?)```/g, (_, code) => stash(`<pre>${code.trim()}</pre>`));
+  s = s.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code>${code}</code>`));
+  // Markdown links [label](https://...)
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)<>]+)\)/gi, (_, lbl, url) => {
+    const clean = url.replace(/[.,;:!?*]+$/, "");
+    return stash(`<a href="${clean}" target="_blank" rel="noopener noreferrer">${lbl}</a>`);
+  });
   // Bold & italic
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|\s)\*([^*\n]+)\*/g, "$1<em>$2</em>");
-  // Auto-link URLs
-  s = s.replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  // Auto-link bare URLs cleanly without swallowing trailing punctuation or markdown chars!
+  s = s.replace(/(https?:\/\/[^\s<>"']+)/gi, (rawUrl) => {
+    let clean = rawUrl;
+    let trail = "";
+    while (/[.,;:!?*\]&)]$/.test(clean)) {
+      if (clean.endsWith(")") && (clean.match(/\(/g) || []).length >= (clean.match(/\)/g) || []).length) break;
+      trail = clean.slice(-1) + trail;
+      clean = clean.slice(0, -1);
+    }
+    return stash(`<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`) + trail;
+  });
   // @mentions
   s = s.replace(/(^|\s)(@[a-zA-Z0-9._-]{2,28})/g, `$1<span class="msg-mention">$2</span>`);
+  // Restore stashed code/links
+  s = s.replace(/\u0000S(\d+)\u0000/g, (_, i) => slots[Number(i)] || "");
   // Search highlight
   if (query && query.trim().length > 0) {
     const qEsc = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
