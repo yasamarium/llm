@@ -3,10 +3,11 @@ import {
   state, ICONS, hydrateIcons, esc, avatarHtml, formatChatListTime, formatLastSeen,
   dmId, saveAuth, loadSavedAuth, saveDraft, markChatReadLocal, toast, formatBytes, formatDur,
   isOwnerEntity, isVerifiedEntity, verifiedBadgeHtml, buildInviteUrl, extractInviteCode, copyTextSafe,
+  cacheGet, cacheSet, loadChatMsgsCache, saveChatMsgsCache, mergeMessageLists, clearUserCache,
 } from "./state.js";
 import { api, CadenceLiveClient } from "./api.js";
 import { cadenceUploadFile, VoiceRecorder, compressAvatar } from "./media.js";
-import { renderMessages } from "./ui-chat.js";
+import { renderMessages, renderRichText } from "./ui-chat.js";
 import {
   openProfileModal, openNewChatModal, openCreateGroupModal, openPollModal,
   openStatusComposer, openStoryViewer, openLightbox, openEmojiPicker,
@@ -109,9 +110,52 @@ function renderStatusStrip() {
   });
 }
 
+function sanitizeConvos(list) {
+  if (!Array.isArray(list)) return [];
+  const myU = (state.user?.username || "").toLowerCase();
+  const out = [];
+  const seen = new Set();
+  for (const raw of list) {
+    if (!raw || !raw.id) continue;
+    const id = String(raw.id);
+    const handle = String(raw.handle || "").toLowerCase();
+    // Never allow fake mixed usernames like ai_tunsa_<user> or saved_<user> as DM contacts!
+    if (id.startsWith("ai_tunsa_") || handle.startsWith("ai_tunsa_")) {
+      if (id !== `ai_tunsa_${myU}`) continue;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push({
+          ...raw,
+          id,
+          type: "ai",
+          handle: "tunsa",
+          name: "TUNSA AI",
+          pfp: "/icons/tunsa-ai.svg",
+          verified: true,
+          unread: 0,
+        });
+      }
+      continue;
+    }
+    if (id.startsWith("saved_") || handle.startsWith("saved_")) {
+      if (id !== `saved_${myU}`) continue;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push({ ...raw, id, type: "saved", handle: "saved", name: "Saved Messages", unread: 0 });
+      }
+      continue;
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      out.push(raw);
+    }
+  }
+  return out;
+}
+
 function getAllChatsMerged() {
   const byId = new Map();
-  for (const c of state.conversations) byId.set(c.id, c);
+  for (const c of sanitizeConvos(state.conversations)) byId.set(c.id, c);
   for (const g of state.groups) {
     if (!byId.has(g.id)) {
       byId.set(g.id, {
@@ -146,17 +190,30 @@ function getAllChatsMerged() {
     }
   }
   const aiId = `ai_tunsa_${(state.user?.username || "").toLowerCase()}`;
-  if (!byId.has(aiId)) {
-    byId.set(aiId, {
-      id: aiId, type: "ai", handle: "tunsa", name: "TUNSA AI", pfp: "/icons/tunsa-ai.svg", verified: true, unread: 0, lastMessage: null,
-    });
-  }
+  const prevAi = byId.get(aiId);
+  byId.set(aiId, {
+    ...(prevAi || {}),
+    id: aiId,
+    type: "ai",
+    handle: "tunsa",
+    name: "TUNSA AI",
+    pfp: "/icons/tunsa-ai.svg",
+    verified: true,
+    unread: 0,
+    lastMessage: prevAi?.lastMessage || null,
+  });
   const savedId = `saved_${(state.user?.username || "").toLowerCase()}`;
-  if (!byId.has(savedId)) {
-    byId.set(savedId, {
-      id: savedId, type: "saved", handle: "saved", name: "Saved Messages", pfp: null, unread: 0, lastMessage: null,
-    });
-  }
+  const prevSaved = byId.get(savedId);
+  byId.set(savedId, {
+    ...(prevSaved || {}),
+    id: savedId,
+    type: "saved",
+    handle: "saved",
+    name: "Saved Messages",
+    pfp: null,
+    unread: 0,
+    lastMessage: prevSaved?.lastMessage || null,
+  });
   return Array.from(byId.values());
 }
 
@@ -531,19 +588,30 @@ async function openChat(chat) {
   updateChatHeader();
   renderSidebar();
 
-  if (state.messages[chat.id]) {
+  // Cache-first 0ms load! Paint cached messages synchronously before network call.
+  const cachedDisk = loadChatMsgsCache(chat.id);
+  const existingMem = Array.isArray(state.messages[chat.id]) ? state.messages[chat.id] : [];
+  const mergedLocal = mergeMessageLists(cachedDisk, existingMem);
+  if (mergedLocal.length > 0) {
+    state.messages[chat.id] = mergedLocal;
     renderCurrentMessages(true);
   } else {
-    $("messagesInner").innerHTML = `<div class="side-empty">Loading...</div>`;
+    state.messages[chat.id] = [];
+    if (chat.type === "ai") renderCurrentMessages(true);
+    else $("messagesInner").innerHTML = `<div class="side-empty">Loading...</div>`;
   }
 
   try {
     const res = await api.getMessages(chat.id);
     if (Array.isArray(res.messages)) {
-      state.messages[chat.id] = res.messages;
+      const merged = mergeMessageLists(state.messages[chat.id] || [], res.messages);
+      state.messages[chat.id] = merged;
+      saveChatMsgsCache(chat.id, merged);
       if (state.activeChatId === chat.id) {
         updateChatHeader();
-        renderCurrentMessages(true);
+        // Avoid hard redraw if an AI response is actively streaming in this chat
+        const isStreamingNow = merged.some((m) => m._thinking || m._streaming);
+        if (!isStreamingNow) renderCurrentMessages(false);
       }
     }
     const nowRead = Date.now();
@@ -596,6 +664,7 @@ async function sendPayload(chatId, extra = {}) {
 
   if (!state.messages[chatId]) state.messages[chatId] = [];
   state.messages[chatId].push(msg);
+  saveChatMsgsCache(chatId, state.messages[chatId]);
   if (chatId === state.activeChatId) renderCurrentMessages(true);
   updateConvoPreview(chatId, msg);
   playChime("out");
@@ -608,7 +677,10 @@ async function sendPayload(chatId, extra = {}) {
       const idx = state.messages[chatId].findIndex((x) => x.id === cid);
       if (idx >= 0) state.messages[chatId][idx] = { ...res.message, _pending: false };
       else state.messages[chatId].push(res.message);
-      if (chatId === state.activeChatId) renderCurrentMessages(false);
+      saveChatMsgsCache(chatId, state.messages[chatId]);
+      if (chatId === state.activeChatId && !state.messages[chatId].some((m) => m._streaming)) {
+        renderCurrentMessages(false);
+      }
     }
   } catch (err) {
     if (!sentWs) toast(err.message);
@@ -620,31 +692,40 @@ async function sendPayload(chatId, extra = {}) {
   }
 }
 
+// Surgical 60 FPS in-place DOM typewriter (ZERO full-list innerHTML rebuild, ZERO flicker!)
 function animateTunsaReveal(chatId, msgObj, fullText) {
   const words = fullText.split(/(\s+)/);
   let i = 0;
   let built = "";
-  const chunk = words.length > 160 ? 4 : words.length > 70 ? 2 : 1;
+  const chunk = words.length > 180 ? 5 : words.length > 80 ? 3 : 2;
   msgObj._thinking = false;
   msgObj._streaming = true;
   msgObj.text = "";
-  const sc = $("chatScroll");
 
+  // Initial render once to mount the single [data-stream-id] span
+  if (chatId === state.activeChatId) renderCurrentMessages(true);
+
+  const sc = $("chatScroll");
   const tick = () => {
     for (let k = 0; k < chunk && i < words.length; k++, i++) built += words[i];
     msgObj.text = built;
+
     if (chatId === state.activeChatId) {
-      renderCurrentMessages(false);
-      if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 180) {
-        sc.scrollTop = sc.scrollHeight;
+      const span = document.querySelector(`[data-stream-id="${CSS.escape(msgObj.id)}"]`);
+      if (span) {
+        span.innerHTML = renderRichText(built) + (i < words.length ? `<span class="tunsa-caret"></span>` : "");
+        if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 220) {
+          sc.scrollTop = sc.scrollHeight;
+        }
       }
     }
+
     if (i < words.length) {
-      setTimeout(tick, 22);
+      requestAnimationFrame(() => setTimeout(tick, 18));
     } else {
       msgObj._streaming = false;
       msgObj.text = fullText;
-      if (chatId === state.activeChatId) renderCurrentMessages(false);
+      saveChatMsgsCache(chatId, state.messages[chatId] || []);
       updateConvoPreview(chatId, msgObj);
     }
   };
@@ -674,6 +755,7 @@ async function triggerTunsaAi(chatId, promptMsg) {
     const res = await api.tunsaReply({
       chatId,
       prompt: promptMsg.text || "",
+      userMsg: { ...promptMsg, _pending: false },
       replyTo: chatId.startsWith("ai_tunsa_") ? null : {
         id: promptMsg.id,
         sender: promptMsg.sender,
@@ -687,6 +769,7 @@ async function triggerTunsaAi(chatId, promptMsg) {
     const idx = list.findIndex((x) => x.id === tempId);
     const liveObj = { ...aiMsg, _thinking: false, _streaming: true, text: "" };
     if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
+    saveChatMsgsCache(chatId, list);
     animateTunsaReveal(chatId, liveObj, aiMsg.text);
   } catch (err) {
     const list = state.messages[chatId] || [];
@@ -980,9 +1063,10 @@ function handleLiveEvent(ev) {
     if (!state.messages[cid]) state.messages[cid] = [];
     if (state.messages[cid].some((m) => m.id === ev.message.id)) return;
     state.messages[cid].push(ev.message);
+    saveChatMsgsCache(cid, state.messages[cid]);
     updateConvoPreview(cid, ev.message);
     if (cid === state.activeChatId) {
-      renderCurrentMessages(false);
+      if (!state.messages[cid].some((m) => m._streaming)) renderCurrentMessages(false);
       markChatReadLocal(cid, Date.now());
       live.send({ type: "message:read", chatId: cid });
       api.markRead(cid).catch(() => {});
@@ -1042,12 +1126,30 @@ function handleLiveEvent(ev) {
   }
 }
 
+function hydrateFromCache() {
+  const uKey = (state.user?.username || "").toLowerCase();
+  const cConvos = cacheGet(`convos:${uKey}`, null);
+  const cGroups = cacheGet(`groups:${uKey}`, null);
+  const cStatuses = cacheGet("statuses", null);
+  const cPrefs = cacheGet(`prefs:${uKey}`, null);
+  const cUsers = cacheGet("users", null);
+  if (Array.isArray(cConvos)) state.conversations = clampUnreadList(sanitizeConvos(cConvos));
+  if (Array.isArray(cGroups)) state.groups = cGroups;
+  if (Array.isArray(cStatuses)) state.statuses = cStatuses;
+  if (cPrefs && typeof cPrefs === "object") state.prefs = cPrefs;
+  if (Array.isArray(cUsers)) state.users = cUsers;
+  renderStatusStrip();
+  renderSidebar();
+}
+
 async function refreshWorkspace() {
+  const uKey = (state.user?.username || "").toLowerCase();
   const [cRes, gRes, sRes, pRes, uRes] = await Promise.allSettled([
     api.getConversations(), api.getGroups(), api.getStatuses(), api.getPrefs(), api.searchUsers(""),
   ]);
   if (pRes.status === "fulfilled" && pRes.value.prefs) {
     state.prefs = pRes.value.prefs;
+    cacheSet(`prefs:${uKey}`, state.prefs);
     if (pRes.value.prefs.readAt && typeof pRes.value.prefs.readAt === "object") {
       for (const [k, v] of Object.entries(pRes.value.prefs.readAt)) {
         state.localReadAt[k] = Math.max(Number(state.localReadAt[k] || 0), Number(v || 0));
@@ -1055,10 +1157,22 @@ async function refreshWorkspace() {
       try { localStorage.setItem("cadence_read_at_v1", JSON.stringify(state.localReadAt)); } catch {}
     }
   }
-  if (cRes.status === "fulfilled" && Array.isArray(cRes.value.conversations)) state.conversations = clampUnreadList(cRes.value.conversations);
-  if (gRes.status === "fulfilled" && Array.isArray(gRes.value.groups)) state.groups = gRes.value.groups;
-  if (sRes.status === "fulfilled" && Array.isArray(sRes.value.statuses)) state.statuses = sRes.value.statuses;
-  if (uRes.status === "fulfilled" && Array.isArray(uRes.value.users)) state.users = uRes.value.users;
+  if (cRes.status === "fulfilled" && Array.isArray(cRes.value.conversations)) {
+    state.conversations = clampUnreadList(sanitizeConvos(cRes.value.conversations));
+    cacheSet(`convos:${uKey}`, state.conversations);
+  }
+  if (gRes.status === "fulfilled" && Array.isArray(gRes.value.groups)) {
+    state.groups = gRes.value.groups;
+    cacheSet(`groups:${uKey}`, state.groups);
+  }
+  if (sRes.status === "fulfilled" && Array.isArray(sRes.value.statuses)) {
+    state.statuses = sRes.value.statuses;
+    cacheSet("statuses", state.statuses);
+  }
+  if (uRes.status === "fulfilled" && Array.isArray(uRes.value.users)) {
+    state.users = uRes.value.users;
+    cacheSet("users", state.users);
+  }
   renderStatusStrip();
   renderSidebar();
 }
@@ -1075,15 +1189,23 @@ function startBackgroundLoops() {
       const since = list.length ? Math.max(...list.map((m) => m.timestamp || 0)) : 0;
       const r = await api.sync(state.activeChatId, since).catch(() => null);
       if (Array.isArray(r?.newMessages) && r.newMessages.length) {
-        let added = false;
-        for (const m of r.newMessages) {
-          if (!list.some((x) => x.id === m.id)) { list.push(m); added = true; updateConvoPreview(state.activeChatId, m); }
+        const merged = mergeMessageLists(list, r.newMessages);
+        const added = merged.length > list.length;
+        state.messages[state.activeChatId] = merged;
+        saveChatMsgsCache(state.activeChatId, merged);
+        if (added && !merged.some((m) => m._thinking || m._streaming)) {
+          renderCurrentMessages(false);
+          playChime("in");
         }
-        if (added) { renderCurrentMessages(false); playChime("in"); }
       }
     }
     const cRes = await api.getConversations().catch(() => null);
-    if (Array.isArray(cRes?.conversations)) { state.conversations = clampUnreadList(cRes.conversations); renderSidebar(); }
+    if (Array.isArray(cRes?.conversations)) {
+      const uKey = (state.user?.username || "").toLowerCase();
+      state.conversations = clampUnreadList(sanitizeConvos(cRes.conversations));
+      cacheSet(`convos:${uKey}`, state.conversations);
+      renderSidebar();
+    }
   }, 3500);
 
   presenceTimer = setInterval(async () => {
@@ -1124,6 +1246,8 @@ function enterApp() {
   $("cadenceApp").classList.remove("hidden");
   applyAppearance(state.settings);
   updateProfileSlots();
+  // Cache-first 0ms boot! Show cached UI instantly, then sync silently from server.
+  hydrateFromCache();
   refreshWorkspace().then(() => handlePendingInviteJoin());
   live.connect();
   startBackgroundLoops();
@@ -1132,6 +1256,7 @@ function enterApp() {
 function logout() {
   live.disconnect();
   clearInterval(pollTimer); clearInterval(presenceTimer);
+  clearUserCache();
   saveAuth(null, null);
   state.conversations = []; state.messages = {}; state.activeChatId = null; state.activeChat = null;
   $("cadenceApp").classList.add("hidden");
@@ -1182,8 +1307,9 @@ function bindUI() {
       }
       if (nav === "tunsa") {
         document.querySelectorAll("[data-nav]").forEach((x) => x.classList.toggle("active", x.dataset.nav === "tunsa"));
-        const aiChat = getAllChatsMerged().find((c) => c.type === "ai");
-        if (aiChat) openChat(aiChat);
+        const aiId = `ai_tunsa_${(state.user?.username || "user").toLowerCase()}`;
+        const existing = getAllChatsMerged().find((c) => c.id === aiId || c.type === "ai");
+        openChat(existing || { id: aiId, type: "ai", handle: "tunsa", name: "TUNSA AI", pfp: "/icons/tunsa-ai.svg", verified: true, unread: 0, lastMessage: null });
         return;
       }
       state.navTab = nav;

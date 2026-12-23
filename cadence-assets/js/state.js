@@ -315,6 +315,103 @@ export function markChatReadLocal(chatId, ts = Date.now()) {
   try { localStorage.setItem("cadence_read_at_v1", JSON.stringify(state.localReadAt)); } catch {}
 }
 
+// ---------------------------------------------------------------------------
+// Cache-First Local Persistence (0ms instant UI -> background server merge!)
+// ---------------------------------------------------------------------------
+const CACHE_PREFIX = "cadence_c_v1:";
+const MAX_CACHED_MSGS = 180;
+
+export function cacheGet(key, fallback = null) {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function cacheSet(key, val) {
+  const fullKey = CACHE_PREFIX + key;
+  try {
+    localStorage.setItem(fullKey, JSON.stringify(val));
+  } catch {
+    // Quota guard: evict oldest message caches and retry once
+    try {
+      const msgKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CACHE_PREFIX + "msgs:")) msgKeys.push(k);
+      }
+      for (const k of msgKeys.slice(0, Math.max(1, Math.floor(msgKeys.length / 2)))) {
+        localStorage.removeItem(k);
+      }
+      localStorage.setItem(fullKey, JSON.stringify(val));
+    } catch {}
+  }
+}
+
+export function loadChatMsgsCache(chatId) {
+  if (!chatId) return [];
+  const arr = cacheGet(`msgs:${chatId}`, []);
+  return Array.isArray(arr) ? arr : [];
+}
+
+export function saveChatMsgsCache(chatId, msgs) {
+  if (!chatId || !Array.isArray(msgs)) return;
+  const clean = msgs
+    .filter((m) => m && m.id && !m._thinking)
+    .slice(-MAX_CACHED_MSGS)
+    .map((m) => {
+      if (m._streaming) {
+        const copy = { ...m };
+        delete copy._streaming;
+        return copy;
+      }
+      return m;
+    });
+  cacheSet(`msgs:${chatId}`, clean);
+}
+
+// Merge server + local messages cleanly so cold serverless containers NEVER wipe history!
+export function mergeMessageLists(localList = [], serverList = []) {
+  const byId = new Map();
+  for (const m of localList) {
+    if (m && m.id) byId.set(m.id, m);
+  }
+  for (const sm of serverList) {
+    if (!sm || !sm.id) continue;
+    const lm = byId.get(sm.id);
+    if (!lm) {
+      byId.set(sm.id, sm);
+    } else if (lm._thinking || lm._streaming) {
+      // Never clobber an active smooth reveal animation!
+      continue;
+    } else {
+      byId.set(sm.id, {
+        ...lm,
+        ...sm,
+        // Preserve locally deleted/edited/read state if newer
+        text: (lm.editedAt || 0) > (sm.editedAt || 0) ? lm.text : sm.text,
+        editedAt: Math.max(Number(lm.editedAt || 0), Number(sm.editedAt || 0)) || null,
+        status: (lm.status === "read" || sm.status === "read") ? "read" : sm.status,
+        _pending: false,
+      });
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+}
+
+export function clearUserCache() {
+  try {
+    const rm = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) rm.push(k);
+    }
+    rm.forEach((k) => localStorage.removeItem(k));
+  } catch {}
+}
+
 export function toast(msg, ms = 2200) {
   const stack = document.getElementById("toastStack");
   if (!stack) return;

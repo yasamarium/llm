@@ -5,6 +5,8 @@ import {
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 const activeAudio = { el: null, btn: null, bars: [], speed: 1 };
+let lastRenderedChatId = null;
+const settledMsgIds = new Set();
 
 export function renderRichText(raw, query = "") {
   let s = esc(raw || "");
@@ -99,7 +101,12 @@ function buildMediaHtml(msg, myUser) {
 
 export function renderMessages(container, msgs, handlers) {
   const myUser = (state.user?.username || "").toLowerCase();
-  const isGroup = state.activeChat && state.activeChat.type !== "direct" && state.activeChat.type !== "saved";
+  const curChatId = state.activeChatId || "";
+  if (curChatId !== lastRenderedChatId) {
+    settledMsgIds.clear();
+    lastRenderedChatId = curChatId;
+  }
+  const isGroup = state.activeChat && state.activeChat.type !== "direct" && state.activeChat.type !== "saved" && state.activeChat.type !== "ai";
   const q = state.chatSearchQuery || "";
   const visible = msgs.filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)));
 
@@ -141,12 +148,15 @@ export function renderMessages(container, msgs, handlers) {
     const samePrev = prev && (prev.sender || "").toLowerCase() === sender && (m.timestamp - prev.timestamp) < 300000 && formatDateSep(prev.timestamp) === dayStr;
     const sameNext = next && (next.sender || "").toLowerCase() === sender && (next.timestamp - m.timestamp) < 300000 && formatDateSep(next.timestamp) === dayStr;
 
+    const isSettled = settledMsgIds.has(m.id);
     const cls = [
       "msg-row",
       isOut ? "out" : "in",
       samePrev ? "" : "first-in-group",
       sameNext ? "" : "last-in-group",
+      isSettled ? "settled" : "",
     ].filter(Boolean).join(" ");
+    settledMsgIds.add(m.id);
 
     const showAv = !isOut && !sameNext;
     const avSlot = isOut ? "" : `<div class="msg-av-slot">${showAv ? avatarHtml({ username: m.sender, displayName: m.senderName, pfp: m.senderPfp }, 28) : ""}</div>`;
@@ -160,7 +170,7 @@ export function renderMessages(container, msgs, handlers) {
       : (isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : "");
     const textInner = m._thinking
       ? `<div class="tunsa-thinking"><div class="tunsa-bars"><i></i><i></i><i></i><i></i></div><span>Thinking</span></div>`
-      : `${m.text && !m.poll ? `<span class="msg-text">${renderRichText(m.text, q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
+      : `${(m.text || m._streaming) && !m.poll ? `<span class="msg-text" data-stream-id="${esc(m.id)}">${renderRichText(m.text || "", q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
 
     const bodyHtml = m.deletedForAll
       ? `<span>Message deleted</span>`
@@ -185,7 +195,7 @@ export function renderMessages(container, msgs, handlers) {
         }).join("")}</div>`
       : "";
 
-    const metaHtml = m._thinking ? "" : `<span class="msg-meta">${m.pinned ? "📌" : ""}${m.editedAt ? "edited " : ""}${formatTime(m.timestamp)}${isOut ? ` ${ticksHtml(m)}` : ""}</span>`;
+    const metaHtml = m._thinking ? "" : `<span class="msg-meta" data-meta-id="${esc(m.id)}">${m.pinned ? "📌" : ""}${m.editedAt ? "edited " : ""}${formatTime(m.timestamp)}${isOut ? ` ${ticksHtml(m)}` : ""}</span>`;
     const hoverBar = (m.deletedForAll || m._thinking || m._streaming) ? "" : `<div class="msg-hover-bar">
       ${QUICK_REACTIONS.slice(0, 3).map((e) => `<button type="button" class="mh-btn" data-react-msg="${esc(m.id)}" data-react-emoji="${e}">${e}</button>`).join("")}
       <button type="button" class="mh-btn" data-act="reply" data-mid="${esc(m.id)}" title="Reply">${ICONS.reply}</button>

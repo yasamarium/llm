@@ -9,6 +9,7 @@
   animation: msgIn 0.16s var(--ease);
   touch-action: pan-y;
 }
+.msg-row.settled { animation: none !important; }
 .msg-row.first-in-group { margin-top: 8px; }
 .msg-row.out { justify-content: flex-end; }
 .msg-row.in { justify-content: flex-start; }

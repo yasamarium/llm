@@ -2043,9 +2043,35 @@ export default async function handler(req, res) {
           });
         }),
         ...Array.from(userActiveChats).map(async (dmId) => {
-          const parts = dmId.replace("dm_", "").split("__");
+          // NEVER treat AI/Saved threads as direct user handles (prevents fake @ai_tunsa_<user>!)
+          if (dmId === `ai_tunsa_${username}`) {
+            const msgs = await loadChatMessages(dmId);
+            if (msgs && msgs.length > 0) {
+              const lastMsg = msgs[msgs.length - 1];
+              convos.push({
+                id: dmId,
+                type: "ai",
+                handle: "tunsa",
+                name: "TUNSA AI",
+                pfp: "/icons/tunsa-ai.svg",
+                verified: true,
+                lastMessage: {
+                  id: lastMsg.id,
+                  text: lastMsg.text,
+                  sender: lastMsg.sender,
+                  time: lastMsg.timestamp,
+                  status: "read",
+                  mediaType: lastMsg.mediaType,
+                },
+                unread: 0,
+              });
+            }
+            return;
+          }
+          if (!dmId.startsWith("dm_")) return;
+          const parts = dmId.slice(3).split("__");
           const otherUname = parts.find(p => p !== username) || parts[0];
-          if (EXCLUDED_USERNAMES.has(otherUname)) return;
+          if (!otherUname || EXCLUDED_USERNAMES.has(otherUname) || otherUname.startsWith("ai_tunsa_") || otherUname.startsWith("saved_")) return;
 
           const other = users.find(u => u.username.toLowerCase() === otherUname) || {
             username: otherUname,
@@ -2264,9 +2290,11 @@ export default async function handler(req, res) {
       syncToRelay(newMsg, chatId).catch(() => {});
       senderUser.lastSeen = Date.now();
 
-      // Track active chats on user objects for instant 0ms retrieval
-      if (!Array.isArray(senderUser.chats)) senderUser.chats = [];
-      if (!senderUser.chats.includes(chatId)) senderUser.chats.push(chatId);
+      // Track only real DM/group chats on user objects (never mix ai_tunsa_ / saved_ into DMs!)
+      if (chatId.startsWith("dm_") || chatId.startsWith("grp_")) {
+        if (!Array.isArray(senderUser.chats)) senderUser.chats = [];
+        if (!senderUser.chats.includes(chatId)) senderUser.chats.push(chatId);
+      }
 
       if (recipient) {
         const cleanRecipient = recipient.toLowerCase();
