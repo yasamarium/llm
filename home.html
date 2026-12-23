@@ -1,1439 +1,260 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-accent="indigo">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>AS Messages • Live Cloud Messaging</title>
-    <link rel="icon" type="image/svg+xml" href="/icons/as-messages.svg">
+  <meta name="theme-color" content="#000000">
+  <title>Cadence Messenger</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/as-cadence.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-<meta name="description" content="Next-generation real-time messaging on AS Cloud. Secure direct messaging, voice notes, media sharing, and channel communities.">
-  <link rel="stylesheet" href="home.css">
-  <link rel="stylesheet" href="minimal-black.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/cadence/css/tokens.css">
+  <link rel="stylesheet" href="/cadence/css/desktop.css">
+  <link rel="stylesheet" href="/cadence/css/components.css">
+  <link rel="stylesheet" href="/cadence/css/mobile.css">
   <script src="/gate.js"></script>
 </head>
 <body>
-  <div id="msgApp" class="msg-app">
-    <!-- Hidden state elements preserved for JS compatibility -->
-    <div style="display: none;" aria-hidden="true">
-      <span id="relayStatusText">AS Cloud Relay Active</span>
-      <span id="navDisplayName">You</span>
-      <span id="navUsername">@user</span>
-    </div>
+  <div id="cadenceApp" class="cadence-shell hidden" data-view="list">
+    <!-- Column 1: Desktop Slim Icon Rail -->
+    <nav class="c-rail" aria-label="Navigation">
+      <a href="/" class="rail-brand" title="AS Cloud">
+        <img src="/icons/as-cadence.svg" alt="Cadence">
+        <span id="connDot" class="rail-conn-dot" title="Relay status"></span>
+      </a>
+      <div class="rail-nav">
+        <button type="button" class="rail-btn active" data-nav="chats" title="Chats">
+          <span data-icon="chat"></span>
+          <span id="railUnreadBadge" class="rail-badge hidden">0</span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="groups" title="Groups">
+          <span data-icon="users"></span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="status" title="Status">
+          <span data-icon="story"></span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="saved" title="Saved">
+          <span data-icon="bookmark"></span>
+        </button>
+        <button type="button" class="rail-btn" data-nav="starred" title="Starred">
+          <span data-icon="star"></span>
+        </button>
+        <button type="button" class="rail-btn" id="railCmdBtn" title="Quick Jump (Ctrl+K)">
+          <span data-icon="command"></span>
+        </button>
+      </div>
+      <div class="rail-bottom">
+        <button type="button" class="rail-btn" id="railSettingsBtn" title="Settings">
+          <span data-icon="settings"></span>
+        </button>
+        <button type="button" id="railProfileBtn" title="Profile"></button>
+      </div>
+    </nav>
 
-    <!-- Main Messaging Workspace Layout -->
-    <div class="msg-workspace" id="msgWorkspace">
-      <!-- WhatsApp Left Rail Navigation (Desktop) -->
-      <nav class="wa-left-rail" id="waLeftRail">
-        <div class="wa-rail-top">
-          <a href="/" class="wa-rail-item wa-brand-logo" title="Back to AI Assistant">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="#0a84ff"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg>
-          </a>
-          <button class="wa-rail-item active" data-view="chats" title="Chats" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-          </button>
-          <button class="wa-rail-item" data-view="status" title="Status" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-          <button class="wa-rail-item" data-view="channels" title="Channels" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-          <button class="wa-rail-item" data-view="communities" title="Communities" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </button>
-          <a href="/telegram" class="wa-rail-item" title="Telegram Profile Checker" style="color:#2AABEE;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22 50l48-20-8 44-16-12-8 8v-12l24-18-30 14z" transform="scale(0.42) translate(3, 3)"/></svg>
-          </a>
-          <a href="/updates" class="wa-rail-item" title="Channel Updates" style="color:#38bdf8;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-          </a>
-          <a href="/game" class="wa-rail-item" title="Square Era (3D Voxel Game)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          </a>
+    <!-- Column 2: Chats / Groups / Status / Starred Sidebar -->
+    <aside class="c-sidebar" id="cSidebar">
+      <header class="side-head">
+        <h1 class="side-title" id="sideTitle">Cadence</h1>
+        <div class="side-actions">
+          <button type="button" class="btn-icon" id="newGroupBtn" title="New Group"><span data-icon="groupPlus"></span></button>
+          <button type="button" class="btn-icon" id="newChatBtn" title="New Chat"><span data-icon="compose"></span></button>
+          <button type="button" class="btn-icon" id="sideSettingsBtn" title="Settings"><span data-icon="settings"></span></button>
         </div>
-        <div class="wa-rail-bottom">
-          <button id="railSupportBtn" class="wa-rail-item wa-rail-support-btn" type="button" title="Support Email (Temporarily Unavailable)" onclick="window.openHomeSupportModal && window.openHomeSupportModal()" style="display: none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-          </button>
-          <button id="userProfileChip" class="wa-rail-profile" type="button" title="Profile Settings">
-            <div id="navUserAvatarSlot"></div>
-          </button>
-        </div>
-      </nav>
+      </header>
 
-      <!-- Left Sidebar: Conversations & User Discovery -->
-      <aside class="msg-sidebar" id="msgSidebar">
-        <!-- Chats Header (WhatsApp Style) -->
-        <div class="wa-sidebar-header">
-          <h1 class="wa-sidebar-title">Chats</h1>
-          <div class="wa-header-actions">
-            <button id="openNewChatBtn" class="wa-new-chat-btn" type="button" title="New chat">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
+      <div class="side-search-wrap">
+        <label class="side-search">
+          <span data-icon="search" class="icon-sm"></span>
+          <input type="text" id="sideSearchInput" placeholder="Search" autocomplete="off">
+          <span class="side-kbd">⌘K</span>
+        </label>
+      </div>
+
+      <div class="status-strip" id="statusStrip"></div>
+
+      <div class="filter-chips" id="filterChips">
+        <button type="button" class="f-chip active" data-filter="all">All</button>
+        <button type="button" class="f-chip" data-filter="unread">Unread</button>
+        <button type="button" class="f-chip" data-filter="groups">Groups</button>
+        <button type="button" class="f-chip" data-filter="direct">DMs</button>
+        <button type="button" class="f-chip" data-filter="archived">Archived</button>
+      </div>
+
+      <div class="convo-list" id="convoList"></div>
+    </aside>
+
+    <!-- Column 3: Active Chat Canvas -->
+    <main class="c-main" id="cMain">
+      <div class="empty-stage" id="emptyStage">
+        <div class="empty-logo"><img src="/icons/as-cadence.svg" alt="Cadence"></div>
+        <div class="empty-title">Cadence Messenger</div>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-accent" id="emptyNewChatBtn">New Chat</button>
+          <button type="button" class="btn btn-ghost" id="emptyNewGroupBtn">New Group</button>
+        </div>
+      </div>
+
+      <div id="activeChatView" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+        <header class="chat-header">
+          <div class="chat-head-left">
+            <button type="button" class="mobile-back" id="mobileBackBtn" aria-label="Back">
+              <span data-icon="back"></span>
             </button>
-            <button id="sidebarMenuBtn" class="wa-icon-btn" type="button" title="Menu">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="12" cy="5" r="2"></circle>
-                <circle cx="12" cy="12" r="2"></circle>
-                <circle cx="12" cy="19" r="2"></circle>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- WhatsApp Search Box -->
-        <div class="wa-search-wrap">
-          <div class="wa-search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" id="chatSearchInput" placeholder="Search or start a new chat" autocomplete="off">
-          </div>
-        </div>
-
-        <!-- WhatsApp Filter Chips -->
-        <div class="wa-filter-chips">
-          <button class="wa-filter-chip filter-tab active" data-filter="all" type="button">All</button>
-          <button class="wa-filter-chip filter-tab" data-filter="unread" type="button">Unread</button>
-          <button class="wa-filter-chip filter-tab" data-filter="favourites" type="button">Favourites</button>
-          <button class="wa-filter-chip filter-tab" data-filter="channels" type="button">Groups</button>
-        </div>
-
-        <!-- Pull to Refresh on Conversations -->
-        <div class="ios-ptr-container" id="convoPtr">
-          <div class="ios-ptr-spinner">
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-            <span class="ios-spinner-blade"></span>
-          </div>
-        </div>
-        <!-- Conversation Item List -->
-        <div class="conversation-list" id="conversationList">
-          <!-- Dynamic conversation items populated via home.js -->
-        </div>
-      </aside>
-
-      <!-- Right Column: Active Conversation Workspace -->
-      <main class="msg-chat-pane" id="msgChatPane">
-        <!-- Active Chat Header -->
-        <div class="chat-header" id="chatHeader">
-          <button id="mobileBackBtn" class="mobile-back-btn" type="button" title="Back to Chats">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-
-          <div class="chat-header-profile" id="chatHeaderProfile" title="Click to view contact profile and joining date">
-            <div class="header-pfp-wrapper" id="chatHeaderPfpSlot">
-              <div id="activeContactAvatarSlot"></div>
-            </div>
-            <div class="header-details">
-              <div class="header-title-row">
-                <span id="activeContactName" class="header-contact-name">Loading...</span>
-                <span id="activeVerifiedBadge" class="verified-glyph" style="display:none;" title="Verified Account">
-                  <svg class="verified-badge-svg" width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M22.5 12.5c0-1.58-.88-2.95-2.18-3.69.46-1.54.2-3.21-.81-4.32-1.01-1.01-2.68-1.27-4.22-.81-.74-1.3-2.11-2.18-3.69-2.18s-2.95.88-3.69 2.18c-1.54-.46-3.21-.2-4.22.81-1.01 1.01-1.27 2.68-.81 4.22-1.3.74-2.18 2.11-2.18 3.69s.88 2.95 2.18 3.69c-.46 1.54-.2 3.21.81 4.32 1.01 1.01 2.68 1.27 4.22.81.74 1.3 2.11 2.18 3.69 2.18s2.95-.88 3.69-2.18c1.54.46 3.21.2 4.22-.81 1.01-1.01 1.27-2.68.81-4.32 1.3-.74 2.18-2.11 2.18-3.69z" fill="#0095f6"/>
-                    <path d="M10.2 16.2l-3.5-3.5 1.4-1.4 2.1 2.1 5.3-5.3 1.4 1.4-6.7 6.7z" fill="#ffffff"/>
-                  </svg>
-                </span>
-                <span id="activeOwnerBadge" class="owner-tag-badge" style="display: none;">
-                  <svg class="owner-crown-icon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
-                  </svg>
-                  <span class="owner-text">Owner</span>
-                  <span class="exclusive-pill">Exclusive</span>
-                </span>
-              </div>
-              <div class="header-subtitle-row">
-                <span id="activeContactHandle" class="header-contact-handle">@username</span>
+            <div class="chat-head-profile" id="chatHeadProfile">
+              <div id="chatHeadAvatar"></div>
+              <div class="chat-head-text">
+                <div class="chat-head-name-row">
+                  <span class="chat-head-name" id="chatHeadName">—</span>
+                  <span id="chatHeadBadges"></span>
+                </div>
+                <span class="chat-head-sub" id="chatHeadSub">—</span>
               </div>
             </div>
           </div>
+          <div class="chat-head-actions">
+            <button type="button" class="btn-icon" id="chatSearchBtn" title="Search"><span data-icon="search"></span></button>
+            <button type="button" class="btn-icon" id="chatInfoBtn" title="Details"><span data-icon="panel"></span></button>
+          </div>
+        </header>
 
-          <div class="chat-header-actions">
-            <button id="openContactInfoBtn" class="header-action-btn" type="button" title="View Profile & Join Date">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="12" y1="16" x2="12" y2="12"/>
-                <line x1="12" y1="8" x2="12.01" y2="8"/>
-              </svg>
-            </button>
+        <div class="pin-bar hidden" id="pinBar">
+          <span class="pin-bar-accent"></span>
+          <span class="pin-bar-text" id="pinBarText"></span>
+          <button type="button" class="btn-icon" id="pinCloseBtn" title="Unpin"><span data-icon="x" class="icon-sm"></span></button>
+        </div>
+
+        <div class="chat-search-bar hidden" id="chatSearchBar">
+          <span data-icon="search" class="icon-sm"></span>
+          <input type="text" id="chatSearchInput" placeholder="Search in chat" autocomplete="off">
+          <span class="search-count" id="chatSearchCount"></span>
+          <button type="button" class="btn-icon" id="chatSearchPrev"><span data-icon="chevUp" class="icon-sm"></span></button>
+          <button type="button" class="btn-icon" id="chatSearchNext"><span data-icon="chevDown" class="icon-sm"></span></button>
+          <button type="button" class="btn-icon" id="chatSearchClose"><span data-icon="x" class="icon-sm"></span></button>
+        </div>
+
+        <div class="chat-scroll wp-dots" id="chatScroll">
+          <div class="messages-inner" id="messagesInner"></div>
+          <div class="typing-row hidden" id="typingRow">
+            <div class="typing-bubble"><i></i><i></i><i></i></div>
           </div>
         </div>
 
-        <!-- Messages History Stream -->
-        <div class="chat-messages-container" id="chatMessagesContainer">
-          <!-- Pull to Refresh on Messages History -->
-          <div class="ios-ptr-container" id="chatPtr">
-            <div class="ios-ptr-spinner">
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-              <span class="ios-spinner-blade"></span>
-            </div>
-          </div>
-          <div class="messages-flow" id="messagesFlow">
-            <!-- Dynamic message bubbles rendered by home.js -->
-          </div>
-          <!-- Typing Indicator Bubble in Active Chat -->
-          <div class="typing-bubble-row" id="remoteTypingIndicator" style="display: none;">
-            <div class="remote-typing-bubble">
-              <span class="typing-dot"></span>
-              <span class="typing-dot"></span>
-              <span class="typing-dot"></span>
-            </div>
-            <span class="remote-typing-text" id="remoteTypingText">typing...</span>
-          </div>
-        </div>
-
-        <!-- Scroll to bottom float button -->
-        <button id="scrollBottomBtn" class="scroll-bottom-btn" type="button" title="Scroll to latest">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
+        <button type="button" class="scroll-fab hidden" id="scrollFab" title="Latest">
+          <span data-icon="chevDown"></span>
+          <span class="scroll-fab-badge hidden" id="scrollFabBadge">0</span>
         </button>
 
-        <!-- Bottom Input Bar (Composer) -->
-        <div class="chat-input-bar">
-          <!-- Message Reply Banner (WhatsApp / Telegram style) -->
-          <div class="composer-reply-banner" id="composerReplyBanner" style="display: none;">
-            <div class="reply-banner-accent"></div>
-            <div class="reply-banner-info">
-              <div class="reply-banner-sender-row">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
-                </svg>
-                <span class="reply-banner-title" id="replyBannerTitle">Replying to @user</span>
+        <footer class="composer-wrap">
+          <div class="composer-inner">
+            <div class="upload-queue hidden" id="uploadQueue"></div>
+
+            <div class="composer-ctx hidden" id="composerCtx">
+              <span class="composer-ctx-bar"></span>
+              <div class="composer-ctx-body">
+                <div class="composer-ctx-title" id="composerCtxTitle"></div>
+                <div class="composer-ctx-sub" id="composerCtxSub"></div>
               </div>
-              <span class="reply-banner-snippet" id="replyBannerSnippet">Quoted message preview</span>
+              <button type="button" class="btn-icon" id="composerCtxClose"><span data-icon="x" class="icon-sm"></span></button>
             </div>
-            <button class="reply-banner-close-btn" id="closeReplyBannerBtn" type="button" title="Cancel reply">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          </div>
 
-          <!-- Blocked Notice Banner (shown when current direct chat is blocked) -->
-          <div class="composer-blocked-banner" id="composerBlockedBanner" style="display: none;">
-            <div class="blocked-banner-text">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff453a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              </svg>
-              <span id="composerBlockedText">You have blocked this contact. Unblock to send messages.</span>
+            <div class="composer-ctx hidden" id="blockedBanner">
+              <span class="composer-ctx-bar" style="background:var(--red);"></span>
+              <div class="composer-ctx-body"><div class="composer-ctx-sub" id="blockedBannerText">Blocked</div></div>
+              <button type="button" class="btn btn-ghost" id="blockedUnblockBtn" style="height:30px;padding:0 12px;font-size:12px;">Unblock</button>
             </div>
-            <button class="blocked-unblock-btn" id="composerUnblockBtn" type="button">Unblock</button>
-          </div>
 
-          <!-- Voice Note Recording Banner (Hidden by default) -->
-          <div class="recording-live-bar" id="recordingLiveBar" style="display: none;">
-            <div class="rec-dot-pulse"></div>
-            <span class="rec-time" id="recordingTime">0:00</span>
-            <span class="rec-status-msg">Recording voice note...</span>
-            <div class="rec-actions">
-              <button id="cancelRecordBtn" class="rec-cancel-btn" type="button">Cancel</button>
-              <button id="sendRecordBtn" class="rec-send-btn" type="button">Send Voice Note</button>
+            <div class="rec-bar hidden" id="recBar">
+              <span class="rec-dot"></span>
+              <span class="rec-timer" id="recTimer">0:00</span>
+              <div class="rec-wave" id="recWave"></div>
+              <button type="button" class="btn btn-ghost" id="recCancelBtn" style="height:30px;padding:0 10px;font-size:12px;">Cancel</button>
+              <button type="button" class="composer-send" id="recSendBtn" title="Send"><span data-icon="send" class="icon-sm"></span></button>
+            </div>
+
+            <div class="composer-bar" id="composerBar">
+              <input type="file" id="mediaInput" multiple class="hidden">
+              <button type="button" class="btn-icon" id="attachBtn" title="Attach"><span data-icon="attach"></span></button>
+              <button type="button" class="btn-icon" id="pollBtn" title="Poll"><span data-icon="poll"></span></button>
+              <button type="button" class="btn-icon" id="emojiBtn" title="Emoji"><span data-icon="smile"></span></button>
+              <textarea id="composerInput" class="composer-input" rows="1" placeholder="Message"></textarea>
+              <button type="button" class="btn-icon" id="micBtn" title="Voice Note"><span data-icon="mic"></span></button>
+              <button type="button" class="composer-send hidden" id="sendBtn" title="Send"><span data-icon="send" class="icon-sm"></span></button>
             </div>
           </div>
-
-          <!-- Normal Composer Bar -->
-          <div class="composer-capsule" id="composerCapsule">
-            <input type="file" id="mediaFileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" style="display: none;">
-            
-            <button id="attachMediaBtn" class="composer-action-btn" type="button" title="Attach Media / Photo">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-              </svg>
-            </button>
-
-            <textarea id="messageTextInput" class="composer-textarea" rows="1" placeholder="Type a message or paste a link..." autocomplete="off"></textarea>
-
-            <button id="voiceRecordBtn" class="composer-action-btn" type="button" title="Record Audio Voice Note">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                <line x1="12" y1="19" x2="12" y2="22"/>
-              </svg>
-            </button>
-
-            <button id="sendMessageBtn" class="composer-send-btn" type="button" title="Send Message (Enter)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="19" x2="12" y2="5"/>
-                <polyline points="5 12 12 5 19 12"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </main>
-    </div>
-
-    <!-- Modal 1: User Profile Settings (Change Username & PFP) -->
-    <div class="modal-overlay" id="profileModal" style="display: none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title">Edit Profile</h3>
-            <p class="modal-sub">Set your unique username and profile picture</p>
-          </div>
-          <button id="closeProfileModalBtn" class="modal-close-btn" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <div class="pfp-uploader-center">
-            <div class="pfp-preview-container" id="profilePfpPreviewContainer">
-              <div id="editPfpSlot"></div>
-              <button id="uploadPfpTrigger" class="pfp-camera-badge" type="button" title="Upload Custom Photo">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                  <circle cx="12" cy="13" r="4"/>
-                </svg>
-              </button>
-            </div>
-            <input type="file" id="pfpFileInput" accept="image/*" style="display: none;">
-            <div class="pfp-controls-row">
-              <span class="pfp-hint">Upload custom photo or use your name initial</span>
-              <button id="removePfpBtn" class="pfp-remove-btn" type="button" style="display: none;">Remove photo</button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="inputUsername">Username (Unique Handle)</label>
-            <div class="input-with-prefix">
-              <span class="input-prefix">@</span>
-              <input type="text" id="inputUsername" placeholder="your_handle" maxlength="24" autocomplete="off">
-            </div>
-            <span class="input-tip">Others can search and message you using this username</span>
-          </div>
-
-          <div class="form-group">
-            <label for="inputDisplayName">Display Name</label>
-            <input type="text" id="inputDisplayName" class="form-input" placeholder="Your Name" maxlength="32" autocomplete="off">
-          </div>
-
-          <div class="form-group">
-            <label for="inputBio">Bio / Status</label>
-            <input type="text" id="inputBio" class="form-input" placeholder="Available on AS Cloud" maxlength="60" autocomplete="off">
-          </div>
-
-          <div class="form-divider"></div>
-
-          <div class="form-group">
-            <label>Change Password (Optional)</label>
-            <input type="password" id="inputOldPassword" class="form-input" placeholder="Current Password" autocomplete="current-password" style="margin-bottom: 6px;">
-            <input type="password" id="inputNewPassword" class="form-input" placeholder="New Password (at least 6 characters)" autocomplete="new-password">
-          </div>
-
-          <div class="form-divider"></div>
-
-          <!-- 24/7 AI Platform Support -->
-          <div class="settings-support-item status-overlay-container" onclick="window.openHomeSupportModal && window.openHomeSupportModal()">
-            <div class="settings-support-left status-dim-layer">
-              <div class="settings-support-glyph">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-              </div>
-              <div class="settings-support-text">
-                <div class="settings-support-title">24/7 AI Platform Support</div>
-                <div class="settings-support-desc">Instant automated support via tanuqna@proton.me</div>
-              </div>
-            </div>
-            <a href="mailto:tanuqna@proton.me?subject=AS%20Cloud%20Support%20Request" class="settings-support-pill-btn status-dim-layer" onclick="event.stopPropagation()">Email Support →</a>
-            <div class="status-overlay-cover" style="padding: 8px 12px; flex-direction: row; justify-content: space-between;">
-              <span style="font-size: 12px; font-weight: 700; color: #fff;">Support Email</span>
-              <span class="status-overlay-pill unavailable" style="font-size: 10px; padding: 3px 9px;">Temporarily Unavailable</span>
-            </div>
-          </div>
-
-          <!-- 24/7 AI Platform Support -->
-          <div class="settings-support-item status-overlay-container" onclick="window.openHomeSupportModal && window.openHomeSupportModal()">
-            <div class="settings-support-left status-dim-layer">
-              <div class="settings-support-glyph">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-              </div>
-              <div class="settings-support-text">
-                <div class="settings-support-title">24/7 AI Platform Support</div>
-                <div class="settings-support-desc">Instant automated support via tanuqna@proton.me</div>
-              </div>
-            </div>
-            <a href="mailto:tanuqna@proton.me?subject=AS%20Cloud%20Support%20Request" class="settings-support-pill-btn status-dim-layer" onclick="event.stopPropagation()">Email Support →</a>
-            <div class="status-overlay-cover" style="padding: 8px 12px; flex-direction: row; justify-content: space-between;">
-              <span style="font-size: 12px; font-weight: 700; color: #fff;">Support Email</span>
-              <span class="status-overlay-pill unavailable" style="font-size: 10px; padding: 3px 9px;">Temporarily Unavailable</span>
-            </div>
-          </div>
-
-          <!-- Blocked Accounts Settings Section -->
-          <div class="settings-blocklist-section">
-            <div class="settings-blocklist-header">
-              <div class="settings-blocklist-title">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff453a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-                </svg>
-                <span>Blocked Accounts</span>
-              </div>
-              <span class="settings-blocklist-sub">Users you have blocked cannot message you</span>
-            </div>
-            <div class="settings-blocklist-container" id="settingsBlocklistContainer">
-              <div class="blocklist-empty-msg">No blocked users</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
-          <button id="logoutBtn" class="modal-danger-btn" type="button" title="Log out from this device">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            <span>Log Out</span>
-          </button>
-          <button id="saveProfileBtn" class="modal-primary-btn" type="button">Save Changes</button>
-        </div>
+        </footer>
       </div>
-    </div>
+    </main>
 
-    <!-- Modal 2: New Message by Username -->
-    <div class="modal-overlay" id="newChatModal" style="display: none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title">New Conversation</h3>
-            <p class="modal-sub">Start a chat by entering any username</p>
-          </div>
-          <button id="closeNewChatModalBtn" class="modal-close-btn" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
+    <!-- Column 4: Right Info Inspector (Desktop slide / Mobile full pane) -->
+    <aside class="c-info" id="cInfo">
+      <header class="info-head">
+        <button type="button" class="mobile-back" id="infoBackBtn"><span data-icon="back"></span></button>
+        <span class="info-head-title" id="infoHeadTitle">Info</span>
+        <button type="button" class="btn-icon" id="infoCloseBtn" title="Close"><span data-icon="x"></span></button>
+      </header>
+      <div class="info-scroll" id="infoScroll"></div>
+    </aside>
 
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="newChatHandleInput">Search Users by Name or @username</label>
-            <div class="input-with-prefix">
-              <span class="input-prefix">@</span>
-              <input type="text" id="newChatHandleInput" placeholder="Type name or username..." autocomplete="off">
-            </div>
-          </div>
-
-          <div class="quick-contacts-section">
-            <span class="quick-contacts-label">Registered Network Users:</span>
-            <div class="quick-contacts-list" id="quickContactsList">
-              <!-- Live users rendered from msg-db-users via /api/msg -->
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button id="startChatByHandleBtn" class="modal-primary-btn" type="button">Start Chat</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: Contact Info & Profile Sheet -->
-    <div class="modal-overlay" id="contactInfoModal" style="display: none;">
-      <div class="modal-card ios-sheet-card">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title">Contact Info</h3>
-          </div>
-          <button id="closeContactInfoBtn" class="modal-close-btn" type="button" title="Close">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-
-        <div class="contact-sheet-body">
-          <div class="contact-sheet-hero">
-            <div class="contact-sheet-avatar-wrap">
-              <div id="contactSheetAvatarSlot"></div>
-            </div>
-            <div class="contact-sheet-hero-text">
-              <div class="contact-sheet-name-row">
-                <h2 class="contact-sheet-name" id="contactSheetName">User Name</h2>
-                <span id="contactSheetVerified" class="verified-glyph" style="display: none;" title="Verified Account">
-                  <svg class="verified-badge-svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
-                    <path d="M22.5 12.5c0-1.58-.88-2.95-2.18-3.69.46-1.54.2-3.21-.81-4.32-1.01-1.01-2.68-1.27-4.22-.81-.74-1.3-2.11-2.18-3.69-2.18s-2.95.88-3.69 2.18c-1.54-.46-3.21-.2-4.22.81-1.01 1.01-1.27 2.68-.81 4.22-1.3.74-2.18 2.11-2.18 3.69s.88 2.95 2.18 3.69c-.46 1.54-.2 3.21.81 4.32 1.01 1.01 2.68 1.27 4.22.81.74 1.3 2.11 2.18 3.69 2.18s2.95-.88 3.69-2.18c1.54.46 3.21.2 4.22-.81 1.01-1.01 1.27-2.68.81-4.32 1.3-.74 2.18-2.11 2.18-3.69z" fill="#0095f6"/>
-                    <path d="M10.2 16.2l-3.5-3.5 1.4-1.4 2.1 2.1 5.3-5.3 1.4 1.4-6.7 6.7z" fill="#ffffff"/>
-                  </svg>
-                </span>
-                <span id="contactSheetOwnerBadge" class="owner-tag-badge" style="display: none;">
-                  <svg class="owner-crown-icon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
-                  </svg>
-                  <span class="owner-text">Owner</span>
-                  <span class="exclusive-pill">Exclusive</span>
-                </span>
-              </div>
-              <div class="contact-sheet-handle-row">
-                <span class="contact-sheet-handle" id="contactSheetHandle">@username</span>
-                <button class="copy-handle-btn" id="copyContactHandleBtn" type="button" title="Copy Username">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                  <span id="copyHandleText">Copy</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="contact-sheet-cards">
-            <!-- Joining Date Card -->
-            <div class="sheet-meta-card">
-              <div class="sheet-meta-icon init-blue">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-              </div>
-              <div class="sheet-meta-info">
-                <span class="sheet-meta-label">Joining Date</span>
-                <span class="sheet-meta-val" id="contactSheetJoinDate">September 2026</span>
-              </div>
-            </div>
-
-            <!-- About / Bio Card -->
-            <div class="sheet-meta-card">
-              <div class="sheet-meta-icon init-purple">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-              </div>
-              <div class="sheet-meta-info">
-                <span class="sheet-meta-label">About</span>
-                <span class="sheet-meta-val" id="contactSheetBio">Available on AS Messages</span>
-              </div>
-            </div>
-
-            <!-- Security Info Card -->
-            <div class="sheet-meta-card">
-              <div class="sheet-meta-icon init-pink">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </div>
-              <div class="sheet-meta-info">
-                <span class="sheet-meta-label">Security & Cloud</span>
-                <span class="sheet-meta-val">Verified on AS Cloud Database</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="contact-sheet-actions" id="contactSheetActions">
-            <!-- Populated dynamically via JS -->
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: Media Attachment Preview with Optional Caption -->
-    <div class="modal-overlay" id="mediaPreviewModal" style="display: none;">
-      <div class="modal-card media-preview-card">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title">Send Media</h3>
-            <p class="modal-sub">Preview attachment and add an optional caption</p>
-          </div>
-          <button id="cancelMediaPreviewBtn" class="modal-close-btn" type="button" title="Cancel">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-        <div class="media-preview-body">
-          <div class="media-preview-display-zone" id="mediaPreviewDisplayZone">
-            <img id="mediaPreviewImage" class="media-preview-img" src="" alt="Media Preview" style="display: none;">
-            <div id="mediaPreviewFileInfo" class="media-preview-file-box" style="display: none;">
-              <div class="media-file-icon">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                </svg>
-              </div>
-              <div class="media-file-meta">
-                <span class="media-file-name" id="mediaPreviewFileName">document.pdf</span>
-                <span class="media-file-size" id="mediaPreviewFileSize">0 KB</span>
-              </div>
-            </div>
-          </div>
-          <div class="media-caption-container">
-            <input type="text" id="mediaPreviewCaption" class="media-caption-input" placeholder="Add a caption... (optional)" autocomplete="off">
-          </div>
-        </div>
-        <div class="modal-footer media-preview-footer">
-          <button id="discardMediaBtn" class="modal-danger-btn" type="button">Discard</button>
-          <button id="sendMediaPreviewBtn" class="modal-primary-btn" type="button">
-            <span id="sendMediaBtnText">Send Media</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Fullscreen Media Lightbox -->
-    <div class="media-lightbox-overlay" id="mediaLightbox" style="display: none;">
-      <button id="closeLightboxBtn" class="lightbox-close-btn" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    <!-- Mobile Glass Bottom Navigation -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav">
+      <button type="button" class="mob-tab active" data-nav="chats">
+        <span data-icon="chat"></span><span>Chats</span>
+        <span id="mobUnreadBadge" class="mob-tab-badge hidden">0</span>
       </button>
-      <div class="lightbox-content-box">
-        <img id="lightboxImage" src="" alt="Fullscreen Media">
-        <div class="lightbox-caption" id="lightboxCaption"></div>
+      <button type="button" class="mob-tab" data-nav="groups"><span data-icon="users"></span><span>Groups</span></button>
+      <button type="button" class="mob-tab" data-nav="status"><span data-icon="story"></span><span>Status</span></button>
+      <button type="button" class="mob-tab" id="mobProfileTab"><span data-icon="user"></span><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <!-- Auth Overlay -->
+  <div id="authOverlay" class="auth-overlay hidden">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="auth-logo"><img src="/icons/as-cadence.svg" alt="Cadence"></div>
+        <h2 class="auth-title">Cadence Messenger</h2>
       </div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Create Account</button>
+      </div>
+      <div id="authErr" class="auth-err hidden"></div>
+      <form id="authForm" class="auth-form">
+        <div id="authNameWrap" class="hidden">
+          <label class="field-label">Display Name</label>
+          <input type="text" id="authDisplayName" class="field-input" placeholder="Alex Rivera" autocomplete="name">
+        </div>
+        <div>
+          <label class="field-label">Username</label>
+          <input type="text" id="authUsername" class="field-input" placeholder="username" autocomplete="username" required>
+        </div>
+        <div>
+          <label class="field-label">Password</label>
+          <input type="password" id="authPassword" class="field-input" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:4px;">Sign In</button>
+      </form>
     </div>
   </div>
 
-
-    <!-- Modal 0: Instagram-Style Authentication (Log In / Sign Up with Password) -->
-    <div class="auth-overlay" id="authOverlay" style="display: none;">
-      <div class="auth-card">
-        <!-- VIEW 1: INVITE-ONLY GATE (Shifted before login) -->
-        <div id="homeInviteGateView">
-          <div class="auth-brand">
-            <div class="auth-glyph invite-glyph">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-            </div>
-            <h2 class="auth-title">Invite-Only Access</h2>
-            <p class="auth-sub">This service is private. Please enter your permanent membership code or invitation key to continue.</p>
-            <div class="invite-badge">
-              <span class="invite-pulse-dot"></span>
-              <span>Private Community Gate</span>
-            </div>
-          </div>
-
-          <div class="auth-tabs" style="margin-top: 6px;">
-            <button class="auth-tab active" id="homeTabChoiceMembership" type="button">Membership Code</button>
-            <button class="auth-tab" id="homeTabChoiceInvite" type="button">Invite Key</button>
-          </div>
-
-          <div class="auth-error-banner" id="homeInviteErrorBanner" style="display: none;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            <span id="homeInviteErrorText">Error message</span>
-          </div>
-
-          <div class="invite-gate-success" id="homeInviteSuccessBanner" style="display: none;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
-            <span id="homeInviteSuccessText">Access Verified! Opening login portal...</span>
-          </div>
-
-          <!-- Membership Form -->
-          <form id="homeInviteMembershipForm" class="auth-form" onsubmit="return false;">
-            <div class="form-group">
-              <label for="homeInviteMembershipCode">Permanent Membership Code</label>
-              <div class="input-with-icon">
-                <input type="password" id="homeInviteMembershipCode" class="auth-input" placeholder="Enter membership code" autocomplete="off" required>
-                <button type="button" class="toggle-password-btn" data-target="homeInviteMembershipCode" aria-label="Toggle code visibility">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <span class="auth-field-hint">Enter your exclusive member verification passcode.</span>
-            </div>
-            <button type="button" id="homeInviteMembershipBtn" class="auth-primary-btn invite-brand-btn">
-              Unlock Access →
-            </button>
-          </form>
-
-          <!-- Invite Key Form -->
-          <form id="homeInviteKeyForm" class="auth-form" style="display: none;" onsubmit="return false;">
-            <div class="form-group">
-              <label for="homeInviteKeyInput">Invitation Key</label>
-              <div class="input-with-icon">
-                <input type="text" id="homeInviteKeyInput" class="auth-input" placeholder="Enter invite key (e.g. AS-INV-XXXX)" autocomplete="off" required>
-              </div>
-              <span class="auth-field-hint">Enter single-use invite ticket issued by an administrator.</span>
-            </div>
-            <button type="button" id="homeInviteKeyBtn" class="auth-primary-btn invite-brand-btn">
-              Verify Invitation Key →
-            </button>
-          </form>
-
-          <div class="invite-footer-sec">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>End-to-end encrypted • Private invite-only access</span>
-          </div>
-        </div>
-
-        <!-- VIEW 2: MAIN PORTAL (Unlocks after gate clearance) -->
-        <div id="homeMainPortalView" style="display: none;">
-        <div class="auth-brand">
-          <div class="auth-glyph">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-            </svg>
-          </div>
-          <h2 class="auth-title">AS Messages</h2>
-          <p class="auth-sub">Connect with friends on AS Cloud</p>
-        </div>
-
-        <!-- Auth Tabs (Instagram Style) -->
-        <div class="auth-tabs">
-          <button class="auth-tab active" id="tabLogin" type="button">Log In</button>
-          <button class="auth-tab" id="tabSignup" type="button">Sign Up</button>
-          <button class="auth-tab" id="tabEmail" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Email
-          </button>
-          <button class="auth-tab" id="tabTelegram" type="button" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;">
-            <span><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 3px;">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>Telegram</span>
-            <span class="status-mini-tag">Coming Soon</span>
-          </button>
-          <button class="auth-tab" id="tabWhatsApp" type="button">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: -2px; margin-right: 4px; color: #22c55e;">
-              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-            </svg>
-            WhatsApp
-          </button>
-        </div>
-
-        <!-- Error Banner -->
-        <div class="auth-error-banner" id="authErrorBanner" style="display: none;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <span id="authErrorText">Invalid credentials</span>
-        </div>
-
-        <!-- Log In Form -->
-        <form id="loginForm" class="auth-form" onsubmit="return false;">
-          <div class="form-group">
-            <label for="loginUsername">Username</label>
-            <div class="input-with-prefix">
-              <span class="input-prefix">@</span>
-              <input type="text" id="loginUsername" placeholder="your_username" autocomplete="username" required>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="loginPassword">Password</label>
-            <div class="input-with-action">
-              <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" autocomplete="current-password" required>
-              <button type="button" class="input-action-btn toggle-password-btn" data-target="loginPassword" aria-label="Toggle Password Visibility">
-                <svg class="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <button id="loginSubmitBtn" class="auth-primary-btn" type="submit">Log In</button>
-
-          <div class="auth-switch-row">
-            <span>Don't have an account?</span>
-            <button type="button" class="auth-link-btn" id="switchToSignupBtn">Sign Up</button>
-          </div>
-
-          <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-          <div class="auth-alt-row" style="display: flex; gap: 8px;">
-            <button type="button" class="auth-email-btn" id="quickEmailLoginBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
-              Email Code
-            </button>
-            <button type="button" class="auth-telegram-btn" id="quickTgLoginBtn" style="flex-direction:column;gap:3px;padding:8px 8px;">
-              <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-              </svg>Telegram</span>
-              <span class="status-mini-tag">Coming Soon</span>
-            </button>
-            <button type="button" class="auth-wa-btn" id="quickWaLoginBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-              </svg>
-              WhatsApp
-            </button>
-          </div>
-        </form>
-
-        <!-- Sign Up Form -->
-        <form id="signupForm" class="auth-form" style="display: none;" onsubmit="return false;">
-          <div class="auth-avatar-row">
-            <div class="auth-avatar-wrap" id="signupAvatarWrap">
-              <div id="signupAvatarSlot" class="initial-avatar avatar-xl init-blue">?</div>
-              <button type="button" id="signupAvatarUploadBtn" class="auth-avatar-camera" title="Upload Custom Photo">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
-                </svg>
-              </button>
-            </div>
-            <input type="file" id="signupAvatarFileInput" accept="image/*" style="display: none;">
-            <div class="auth-avatar-hint">Tap camera to upload a photo, or your name initial will be used.</div>
-          </div>
-
-          <div class="form-group">
-            <label for="signupUsername">Choose @username</label>
-            <div class="input-with-prefix">
-              <span class="input-prefix">@</span>
-              <input type="text" id="signupUsername" placeholder="choose_handle" maxlength="24" autocomplete="username" required>
-            </div>
-            <span class="input-tip">Letters, numbers, underscores (3-24 characters)</span>
-          </div>
-
-          <div class="form-group">
-            <label for="signupDisplayName">Display Name</label>
-            <input type="text" id="signupDisplayName" class="form-input" placeholder="Your Name" maxlength="32" autocomplete="name">
-          </div>
-
-          <div class="form-group">
-            <label for="signupPassword">Password</label>
-            <div class="input-with-action">
-              <input type="password" id="signupPassword" class="form-input" placeholder="At least 6 characters" autocomplete="new-password" required minlength="6">
-              <button type="button" class="input-action-btn toggle-password-btn" data-target="signupPassword" aria-label="Toggle Password Visibility">
-                <svg class="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="signupBio">Bio / Status</label>
-            <input type="text" id="signupBio" class="form-input" placeholder="Available on AS Cloud" maxlength="60">
-          </div>
-
-          <button id="signupSubmitBtn" class="auth-primary-btn" type="submit">Create Account</button>
-
-          <div class="auth-switch-row">
-            <span>Already have an account?</span>
-            <button type="button" class="auth-link-btn" id="switchToLoginBtn">Log In</button>
-          </div>
-
-          <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
-          <div class="auth-alt-row" style="display: flex; gap: 8px;">
-            <button type="button" class="auth-email-btn" id="quickEmailSignupBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
-              Email Code
-            </button>
-            <button type="button" class="auth-telegram-btn" id="quickTgSignupBtn" style="flex-direction:column;gap:3px;padding:8px 8px;">
-              <span style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-              </svg>Telegram</span>
-              <span class="status-mini-tag">Coming Soon</span>
-            </button>
-            <button type="button" class="auth-wa-btn" id="quickWaSignupBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-              </svg>
-              WhatsApp
-            </button>
-          </div>
-        </form>
-
-        <!-- Telegram Instant Verification Form -->
-        <div id="telegramForm" class="auth-form" style="display: none;">
-          <div class="status-overlay-container">
-            <div class="status-dim-layer">
-          <!-- Step 1: Enter Username -->
-          <div id="tgStepInput">
-            <div class="tg-intro-box">
-              <div class="tg-badge-pill">⚡ Instant Passwordless Login</div>
-              <p class="tg-intro-text">
-                Enter your desired handle. You'll get a direct link to send a quick verification code to our linked account on Telegram. An instant reaction emoji confirms your identity and logs you in immediately!
-              </p>
-            </div>
-
-            <div class="form-group" style="margin-top: 10px;">
-              <label for="tgUsername">Enter @username</label>
-              <div class="input-with-prefix">
-                <span class="input-prefix">@</span>
-                <input type="text" id="tgUsername" placeholder="your_handle" maxlength="24" autocomplete="username">
-              </div>
-              <span class="input-tip">Works for both new and existing accounts</span>
-            </div>
-
-            <button id="tgStartBtn" class="auth-primary-btn tg-brand-btn" type="button" style="margin-top: 10px;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-              </svg>
-              Get Verification Link
-            </button>
-          </div>
-
-          <!-- Step 2: Verification In Progress -->
-          <div id="tgStepVerify" style="display: none;">
-            <div class="tg-verify-card">
-              <div class="tg-pulse-header">
-                <div class="tg-pulse-ring"></div>
-                <span class="tg-live-status" id="tgLiveStatus">Listening for your message...</span>
-              </div>
-
-              <div class="tg-instruction">
-                Send this verification code to linked account <a href="https://t.me/skyformie" target="_blank" rel="noopener noreferrer" class="tg-account-tag">@skyformie</a>:
-              </div>
-
-              <div class="tg-code-box">
-                <span id="tgDisplayCode" class="tg-code-val">AS-00000</span>
-                <button type="button" id="tgCopyCodeBtn" class="tg-copy-btn" title="Copy Code">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                  </svg>
-                  <span id="tgCopyBtnText">Copy</span>
-                </button>
-              </div>
-
-              <div class="tg-reaction-note">
-                <span class="tg-react-icon">👍</span>
-                <span>The linked account will react with <strong>👍</strong> as soon as the code arrives to instantly log you in!</span>
-              </div>
-
-              <a id="tgDirectLinkBtn" href="https://t.me/skyformie" target="_blank" rel="noopener noreferrer" class="auth-primary-btn tg-brand-btn tg-direct-btn">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-                </svg>
-                Open in Telegram &amp; Send Code
-              </a>
-
-              <div class="tg-secondary-actions">
-                <button type="button" id="tgBackBtn" class="auth-link-btn">← Use different username</button>
-              </div>
-            </div>
-          </div>
-            </div>
-            <div class="status-overlay-cover">
-              <span class="status-overlay-pill coming-soon">Coming Soon</span>
-              <h4 class="status-overlay-title">Telegram Verification</h4>
-              <p class="status-overlay-desc">Telegram instant verification is coming soon. Please use Email verification or Password login.</p>
-            </div>
-          </div>
-
-          <div class="auth-switch-row" style="margin-top: 10px;">
-            <span>Prefer standard password?</span>
-            <button type="button" class="auth-link-btn" id="switchToLoginFromTgBtn">Log In</button>
-          </div>
-        </div>
-
-        <!-- WhatsApp Instant Verification Form -->
-        <div id="whatsappForm" class="auth-form" style="display: none;">
-          <!-- Step 1: Enter Phone Number -->
-          <div id="waStepInput">
-            <div class="wa-intro-box">
-              <div class="wa-badge-pill">⚡ Instant WhatsApp OTP</div>
-              <p class="wa-intro-text">
-                Enter your WhatsApp phone number. We'll send a 6-digit verification code directly to your WhatsApp to log in or create your account without a password.
-              </p>
-            </div>
-
-            <div class="form-group" style="margin-top: 10px;">
-              <label for="waPhone">WhatsApp Phone Number</label>
-              <div class="input-with-prefix">
-                <span class="input-prefix">📞</span>
-                <input type="tel" id="waPhone" placeholder="+91 98765 43210" autocomplete="tel">
-              </div>
-              <span class="input-tip">Include country code (e.g. +91 for India, +1 for US/Canada)</span>
-            </div>
-
-            <div class="form-group">
-              <label for="waHandle">Choose @username (Optional)</label>
-              <div class="input-with-prefix">
-                <span class="input-prefix">@</span>
-                <input type="text" id="waHandle" placeholder="your_handle" maxlength="24" autocomplete="username">
-              </div>
-            </div>
-
-            <button id="waStartBtn" class="auth-primary-btn wa-brand-btn" type="button" style="margin-top: 10px;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.61.19 1.16.17 1.6.1.49-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/>
-              </svg>
-              Send WhatsApp Code
-            </button>
-          </div>
-
-          <!-- Step 2: Enter 6-Digit OTP -->
-          <div id="waStepVerify" style="display: none;">
-            <div class="wa-verify-card">
-              <div class="wa-pulse-header">
-                <div class="wa-pulse-ring"></div>
-                <span class="wa-live-status" id="waLiveStatus">Verification code sent to WhatsApp</span>
-              </div>
-
-              <div class="wa-instruction">
-                Enter the 6-digit code sent to <strong id="waTargetDisplay" style="color: #4ade80;">your WhatsApp</strong>:
-              </div>
-
-              <div class="form-group" style="margin: 6px 0;">
-                <input type="text" id="waCodeInput" class="email-code-input" placeholder="000000" maxlength="12" inputmode="numeric" autocomplete="one-time-code">
-              </div>
-
-              <button id="waVerifyBtn" class="auth-primary-btn wa-brand-btn" type="button">
-                Verify &amp; Log In
-              </button>
-
-              <div class="wa-secondary-actions" style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;">
-                <button type="button" id="waResendBtn" class="auth-link-btn">Resend Code</button>
-                <span style="opacity: 0.3;">•</span>
-                <button type="button" id="waBackBtn" class="auth-link-btn">Use different number</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="auth-switch-row" style="margin-top: 10px;">
-            <span>Prefer standard password?</span>
-            <button type="button" class="auth-link-btn" id="switchToLoginFromWaBtn">Log In</button>
-          </div>
-        </div>
-
-        <!-- Email Instant Verification Form -->
-        <div id="emailForm" class="auth-form" style="display: none;">
-          <!-- Step 1: Enter Email -->
-          <div id="emailStepInput">
-            <div class="email-intro-box">
-              <div class="email-badge-pill">✉️ Instant Email Verification</div>
-              <p class="email-intro-text">
-                Enter your email address. We'll send an instant 6-digit verification code to your inbox to log in or create your account without a password.
-              </p>
-            </div>
-
-            <div class="form-group" style="margin-top: 10px;">
-              <label for="homeEmailInput">Email Address</label>
-              <div class="input-with-prefix">
-                <span class="input-prefix">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                </span>
-                <input type="email" id="homeEmailInput" placeholder="name@example.com" autocomplete="email" required>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="homeEmailUsername">Choose @username (Optional)</label>
-              <div class="input-with-prefix">
-                <span class="input-prefix">@</span>
-                <input type="text" id="homeEmailUsername" placeholder="your_handle" maxlength="24" autocomplete="username">
-              </div>
-            </div>
-
-            <button id="emailSendBtn" class="auth-primary-btn email-brand-btn" type="button" style="margin-top: 10px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-              </svg>
-              Send Verification Code
-            </button>
-          </div>
-
-          <!-- Step 2: Verification Code Entry -->
-          <div id="emailStepVerify" style="display: none;">
-            <div class="email-verify-card">
-              <div class="email-pulse-header">
-                <div class="email-pulse-ring"></div>
-                <span class="email-live-status" id="homeEmailLiveStatus">Verification code dispatched</span>
-              </div>
-
-              <div class="email-instruction">
-                Enter the 6-digit code sent to <strong id="homeEmailTargetDisplay" style="color: #c4b5fd;">your email</strong>:
-              </div>
-
-              <div class="form-group" style="margin: 6px 0;">
-                <input type="text" id="homeEmailCodeInput" class="email-code-input" placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
-              </div>
-
-              <button id="emailVerifyBtn" class="auth-primary-btn email-brand-btn" type="button">
-                Verify &amp; Sign In
-              </button>
-
-              <div class="email-secondary-actions">
-                <button type="button" id="homeEmailResendBtn" class="auth-link-btn">Resend Code</button>
-                <span style="opacity: 0.3;">•</span>
-                <button type="button" id="homeEmailBackBtn" class="auth-link-btn">Use different email</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="auth-switch-row" style="margin-top: 10px;">
-            <span>Prefer standard password?</span>
-            <button type="button" class="auth-link-btn" id="switchToLoginFromEmailBtn">Log In</button>
-          </div>
-        </div>
-
-          <div class="auth-switch-row" style="margin-top: 10px;">
-            <span>Prefer standard password?</span>
-            <button type="button" class="auth-link-btn" id="switchToLoginFromTgBtn">Log In</button>
-          </div>
-        </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Two-Step Confirmation Modal (Block / Unblock Safety Guard) -->
-    <div id="twoStepConfirmModal" class="modal-overlay" style="display: none;">
-      <div class="modal-card two-step-confirm-card" role="dialog" aria-modal="true" aria-labelledby="twoStepTitle">
-        <div class="two-step-header">
-          <span class="two-step-badge" id="twoStepBadge">Step 1 of 2</span>
-          <button id="closeTwoStepModalBtn" class="modal-close-btn" type="button" aria-label="Close dialog">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-        <div class="two-step-body">
-          <div class="two-step-icon-wrap" id="twoStepIconWrap"></div>
-          <h3 class="two-step-title" id="twoStepTitle">Action Verification</h3>
-          <p class="two-step-desc" id="twoStepDesc"></p>
-        </div>
-        <div class="two-step-footer">
-          <button id="twoStepCancelBtn" class="modal-btn secondary-btn" type="button">Cancel</button>
-          <button id="twoStepPrimaryBtn" class="modal-btn primary-btn" type="button">Continue</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Owner Cannot Be Blocked Alert Modal -->
-    <div class="modal-overlay" id="ownerBlockAlertModal" style="display: none;">
-      <div class="modal-card owner-block-card" role="dialog" aria-modal="true" aria-labelledby="ownerBlockTitle">
-        <div class="owner-block-icon-wrap">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
-          </svg>
-        </div>
-        <h3 class="owner-block-title" id="ownerBlockTitle">Action Restricted</h3>
-        <p class="owner-block-desc">
-          <strong>@as</strong> is the System Owner & Administrator.<br>The owner account has exclusive protection and cannot be blocked.
-        </p>
-        <div class="owner-block-footer">
-          <button class="modal-primary-btn owner-block-close-btn" id="closeOwnerBlockAlertBtn" type="button">Understood</button>
-        </div>
-      </div>
-    </div>
-
-
-    <!-- Native Long-Press Context Menu & Tapback Reactions Overlay -->
-    <div id="iosMessageContextMenu" class="ios-context-overlay" style="display: none;">
-      <div class="ios-context-backdrop" id="iosContextBackdrop"></div>
-      <div class="ios-context-wrapper" id="iosContextWrapper">
-        <!-- Floating Tapback Reactions Bar -->
-        <div class="ios-tapback-bar" id="iosTapbackBar" role="toolbar" aria-label="Tapback reactions">
-          <button class="tapback-btn" data-reaction="heart" type="button" title="Love">
-            <svg class="tapback-svg" width="22" height="22" viewBox="0 0 24 24" fill="#ff2d55">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-            </svg>
-          </button>
-          <button class="tapback-btn" data-reaction="thumbsup" type="button" title="Like">
-            <svg class="tapback-svg" width="22" height="22" viewBox="0 0 24 24" fill="#34c759">
-              <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
-            </svg>
-          </button>
-          <button class="tapback-btn" data-reaction="thumbsdown" type="button" title="Dislike">
-            <svg class="tapback-svg" width="22" height="22" viewBox="0 0 24 24" fill="#ff9500">
-              <path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/>
-            </svg>
-          </button>
-          <button class="tapback-btn" data-reaction="haha" type="button" title="Laugh">
-            <span class="tapback-text-glyph">HA<br>HA</span>
-          </button>
-          <button class="tapback-btn" data-reaction="exclaim" type="button" title="Exclamation">
-            <span class="tapback-text-glyph exclam-glyph">!!</span>
-          </button>
-          <button class="tapback-btn" data-reaction="question" type="button" title="Question">
-            <span class="tapback-text-glyph question-glyph">?</span>
-          </button>
-        </div>
-
-        <!-- Target Message Snapshot Preview -->
-        <div class="ios-context-preview" id="iosContextPreview"></div>
-
-        <!-- Frosted Glass Action Menu -->
-        <div class="ios-action-menu" id="iosActionMenu">
-          <button class="ios-menu-item" id="ctxReplyBtn" type="button">
-            <span>Reply</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 17 4 12 9 7"/>
-              <path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
-            </svg>
-          </button>
-          <button class="ios-menu-item" id="ctxCopyBtn" type="button">
-            <span>Copy Text</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
-              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-            </svg>
-          </button>
-          <button class="ios-menu-item" id="ctxInfoBtn" type="button">
-            <span>Details</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="16" x2="12" y2="12"/>
-              <line x1="12" y1="8" x2="12.01" y2="8"/>
-            </svg>
-          </button>
-          <button class="ios-menu-item item-destructive" id="ctxDeleteBtn" type="button" style="display: none;">
-            <span>Delete</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Native Offline Screen with Animated Walking Cat Searching for Internet -->
-  <div id="iosOfflineOverlay" class="ios-offline-overlay" aria-hidden="true" style="display: none;">
-    <div class="ios-offline-backdrop"></div>
-
-    <!-- Floating Compact Status Card -->
-    <div class="ios-offline-card">
-      <div class="offline-badge-row">
-        <span class="offline-badge-pill">
-          <span class="offline-pulse-dot"></span>
-          <span class="offline-badge-text">Offline • Cat Radar Active</span>
-        </span>
-      </div>
-
-      <h2 class="offline-title">Searching for Signal...</h2>
-      <p class="offline-description">
-        Internet connection lost. Cat is actively roaming to find signal packets and restore connectivity.
-      </p>
-
-      <div class="offline-actions">
-        <button id="offlineRetryBtn" class="offline-retry-btn" type="button">
-          <svg class="offline-retry-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-          <span class="retry-btn-label">Check Connection</span>
-        </button>
-      </div>
-
-      <div class="offline-footer-meta">
-        <span id="offlineTimerNotice">Auto-reconnecting when online</span>
-      </div>
-    </div>
-
-    <!-- Roaming Walking Cat (Continuously walks & wanders randomly across screen) -->
-    <div id="offlineRoamingCat" class="offline-roaming-cat cat-is-walking" aria-hidden="true">
-      <svg class="walking-cat-svg" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- Cat Fur Shading Gradient -->
-    <linearGradient id="furGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22222b"/>
-      <stop offset="45%" stop-color="#14141a"/>
-      <stop offset="100%" stop-color="#09090c"/>
-    </linearGradient>
-
-    <!-- Far Leg Darker Gradient -->
-    <linearGradient id="furFarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#16161d"/>
-      <stop offset="100%" stop-color="#060608"/>
-    </linearGradient>
-
-    <!-- Signal Glow Filter -->
-    <filter id="catSignalGlow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="1.8" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-
-  <!-- Ground Shadow (Tracks and squashes with gait) -->
-  <ellipse class="cat-walk-shadow" cx="72" cy="112" rx="44" ry="5.5" fill="#000000" opacity="0.6"/>
-
-  <!-- Wi-Fi Radar Arcs Searching Ahead of Cat -->
-  <g class="cat-wifi-scanner" transform="translate(122, 14)">
-    <path class="scanner-arc arc-1" d="M 6 12 A 10 10 0 0 1 18 2" stroke="#ff453a" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <path class="scanner-arc arc-2" d="M 12 18 A 18 18 0 0 1 28 4" stroke="#ff453a" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <path class="scanner-arc arc-3" d="M 18 24 A 26 26 0 0 1 38 6" stroke="#ff453a" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <circle class="scanner-diode" cx="2" cy="18" r="2.8" fill="#ff453a" filter="url(#catSignalGlow)"/>
-  </g>
-
-  <!-- Far Legs (Rendered behind body) -->
-  <g class="legs-far">
-    <!-- Far Back Leg -->
-    <g class="leg-joint leg-back-far">
-      <path d="M 46 54 C 44 68, 35 78, 38 90 C 40 98, 42 104, 38 109 C 36 111, 44 112, 46 110 C 49 104, 46 95, 47 84 C 52 74, 55 64, 52 54 Z" fill="url(#furFarGrad)"/>
-    </g>
-
-    <!-- Far Front Leg -->
-    <g class="leg-joint leg-front-far">
-      <path d="M 98 62 C 96 74, 94 86, 96 96 C 97 102, 98 107, 95 109 C 93 111, 100 112, 102 110 C 104 105, 103 96, 103 86 C 105 76, 107 68, 104 62 Z" fill="url(#furFarGrad)"/>
-    </g>
-  </g>
-
-  <!-- Cat Torso Assembly (Bobs with walking rhythm) -->
-  <g class="cat-walk-torso">
-    <!-- Tail (Graceful waving whip) -->
-    <g class="cat-walk-tail">
-      <path d="M 36 50 C 22 46, 10 32, 14 18 C 16 10, 24 8, 27 14 C 29 20, 21 28, 24 38 C 26 44, 32 47, 36 50 Z" fill="url(#furGrad)"/>
-    </g>
-
-    <!-- Torso Spine & Belly -->
-    <path class="cat-torso-mass" d="M 38 52 C 34 46, 44 38, 58 40 C 74 42, 90 44, 104 48 C 114 52, 116 62, 112 70 C 106 74, 98 73, 90 73 C 74 73, 62 76, 48 72 C 38 68, 35 58, 38 52 Z" fill="url(#furGrad)"/>
-    <!-- Subtle Spine Arch Highlight -->
-    <path d="M 45 44 C 60 42, 85 45, 106 50 C 100 48, 75 44, 45 44 Z" stroke="#333342" stroke-width="1.5" stroke-linecap="round"/>
-
-    <!-- Collar & Antenna Rod -->
-    <rect x="106" y="47" width="6" height="15" rx="3" fill="#2d2d38" transform="rotate(-15 106 47)"/>
-    <line x1="112" y1="46" x2="124" y2="28" stroke="#4a4a5a" stroke-width="1.8" stroke-linecap="round"/>
-    <circle cx="124" cy="28" r="2.5" fill="#0a84ff" filter="url(#catSignalGlow)"/>
-
-    <!-- Head & Neck -->
-    <g class="cat-walk-head">
-      <!-- Neck connection -->
-      <path d="M 104 48 C 110 42, 116 38, 122 36 C 126 44, 122 56, 112 60 Z" fill="url(#furGrad)"/>
-      <!-- Ears -->
-      <polygon points="116,28 122,10 130,25" fill="#181820"/>
-      <polygon points="119,26 123,14 128,24" fill="#3a2234"/>
-      <polygon points="126,26 134,8 140,24" fill="#121218"/>
-      <polygon points="128,25 134,12 138,23" fill="#3a2234"/>
-
-      <!-- Head Skull -->
-      <circle cx="128" cy="34" r="14" fill="url(#furGrad)"/>
-      <!-- Snout -->
-      <path d="M 136 34 C 142 36, 144 42, 138 45 C 132 47, 126 44, 124 40 Z" fill="#15151c"/>
-      <polygon points="142,38 144,38 143,40" fill="#ff7da7"/>
-
-      <!-- Glowing Cyan-Green Eye -->
-      <ellipse cx="132" cy="32" rx="3.5" ry="4.5" fill="#050508"/>
-      <ellipse cx="132" cy="32" rx="3.2" ry="4.2" fill="#30d158" filter="url(#catSignalGlow)"/>
-      <ellipse cx="132.5" cy="32" rx="1.2" ry="3.2" fill="#050508"/>
-      <circle cx="131" cy="30.5" r="0.9" fill="#ffffff" opacity="0.95"/>
-
-      <!-- Whiskers -->
-      <line x1="138" y1="39" x2="154" y2="36" stroke="#555566" stroke-width="0.8" stroke-linecap="round"/>
-      <line x1="138" y1="41" x2="155" y2="42" stroke="#555566" stroke-width="0.8" stroke-linecap="round"/>
-      <line x1="137" y1="43" x2="152" y2="48" stroke="#555566" stroke-width="0.8" stroke-linecap="round"/>
-    </g>
-  </g>
-
-  <!-- Near Legs (Rendered in foreground) -->
-  <g class="legs-near">
-    <!-- Near Back Leg (Hip thigh mass + articulated lower leg) -->
-    <g class="leg-joint leg-back-near">
-      <path d="M 38 48 C 28 58, 28 72, 36 82 C 40 88, 38 98, 34 108 C 32 111, 40 112, 43 109 C 47 101, 46 91, 44 82 C 48 72, 54 62, 50 48 Z" fill="url(#furGrad)"/>
-    </g>
-
-    <!-- Near Front Leg (Shoulder mass + articulated lower leg) -->
-    <g class="leg-joint leg-front-near">
-      <path d="M 104 56 C 100 68, 102 78, 104 90 C 105 98, 107 104, 103 108 C 101 111, 109 112, 111 109 C 114 104, 112 95, 111 84 C 112 74, 114 65, 110 56 Z" fill="url(#furGrad)"/>
-    </g>
-  </g>
-</svg>
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-card">
+      <span data-icon="upload" style="width:36px;height:36px;color:var(--accent-hover);"></span>
+      <span>Drop to send</span>
     </div>
   </div>
 
-    <!-- Modal: 24/7 AI Platform Support -->
-    <div class="modal-overlay" id="homeSupportModal" style="display: none;">
-      <div class="modal-card" style="max-width: 420px;">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-              <span style="color: #34d399;">🎧</span> 24/7 AI Platform Support
-            </h3>
-            <p class="modal-sub">Instant automated help &amp; assistance desk</p>
-          </div>
-          <button id="closeHomeSupportModalBtn" class="modal-close-btn" type="button" onclick="window.closeHomeSupportModal && window.closeHomeSupportModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
+  <!-- Dynamic Layers (Modals, Emoji, Context Menu, Lightbox, Stories, Toasts) -->
+  <div id="modalRoot"></div>
+  <div id="popoverRoot"></div>
+  <div id="toastStack" class="toast-stack"></div>
 
-        <div class="modal-body status-overlay-container" style="display: flex; flex-direction: column; gap: 14px;">
-          <div class="status-dim-layer" style="display: flex; flex-direction: column; gap: 14px;">
-          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: rgba(255,255,255,0.82); line-height: 1.45;">
-            <strong style="color: #34d399;">Instant 24/7 AI Responder:</strong> Send an email to our linked address <strong>tanuqna@proton.me</strong> to receive an immediate response answering questions about login, real-time messaging, or invite access.
-          </div>
-
-          <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div>
-                <div style="font-size: 10px; color: #8e92a2; font-weight: 700; text-transform: uppercase;">Official Support Mail</div>
-                <div style="font-size: 14px; font-weight: 700; color: #fff; font-family: monospace;">tanuqna@proton.me</div>
-              </div>
-              <button type="button" id="copyHomeSupportBtn" class="auth-link-btn" style="font-size: 12px; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 6px;">Copy</button>
-            </div>
-
-            <a id="homeDirectSupportEmailRedirectBtn" href="mailto:tanuqna@proton.me?subject=AS%20Cloud%20Support%20Request" class="auth-primary-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); text-decoration: none; text-align: center; justify-content: center;" target="_blank" rel="noopener noreferrer">
-              Open in Mail App (tanuqna@proton.me) →
-            </a>
-          </div>
-
-          <div style="text-align: center; color: #64748b; font-size: 11px;">
-            Protected by AS Cloud Cryptographic Vault
-          </div>
-          </div>
-          <div class="status-overlay-cover">
-            <span class="status-overlay-pill unavailable">Temporarily Unavailable</span>
-            <h4 class="status-overlay-title">Support Email Unavailable</h4>
-            <p class="status-overlay-desc">Support email service is temporarily unavailable. Please check back later.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: 24/7 AI Platform Support -->
-    <div class="modal-overlay" id="homeSupportModal" style="display: none;">
-      <div class="modal-card" style="max-width: 420px;">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-              <span style="color: #34d399;">🎧</span> 24/7 AI Platform Support
-            </h3>
-            <p class="modal-sub">Instant automated help &amp; assistance desk</p>
-          </div>
-          <button id="closeHomeSupportModalBtn" class="modal-close-btn" type="button" onclick="window.closeHomeSupportModal && window.closeHomeSupportModal()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-
-        <div class="modal-body status-overlay-container" style="display: flex; flex-direction: column; gap: 14px;">
-          <div class="status-dim-layer" style="display: flex; flex-direction: column; gap: 14px;">
-          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: rgba(255,255,255,0.82); line-height: 1.45;">
-            <strong style="color: #34d399;">Instant 24/7 AI Responder:</strong> Send an email to our linked address <strong>tanuqna@proton.me</strong> to receive an immediate response answering questions about login, real-time messaging, or invite access.
-          </div>
-
-          <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div>
-                <div style="font-size: 10px; color: #8e92a2; font-weight: 700; text-transform: uppercase;">Official Support Mail</div>
-                <div style="font-size: 14px; font-weight: 700; color: #fff; font-family: monospace;">tanuqna@proton.me</div>
-              </div>
-              <button type="button" id="copyHomeSupportBtn" class="auth-link-btn" style="font-size: 12px; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 6px;">Copy</button>
-            </div>
-
-            <a id="homeDirectSupportEmailRedirectBtn" href="mailto:tanuqna@proton.me?subject=AS%20Cloud%20Support%20Request" class="auth-primary-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); text-decoration: none; text-align: center; justify-content: center;" target="_blank" rel="noopener noreferrer">
-              Open in Mail App (tanuqna@proton.me) →
-            </a>
-          </div>
-
-          <div style="text-align: center; color: #64748b; font-size: 11px;">
-            Protected by AS Cloud Cryptographic Vault
-          </div>
-          </div>
-          <div class="status-overlay-cover">
-            <span class="status-overlay-pill unavailable">Temporarily Unavailable</span>
-            <h4 class="status-overlay-title">Support Email Unavailable</h4>
-            <p class="status-overlay-desc">Support email service is temporarily unavailable. Please check back later.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  <script src="home.js?v=wa2"></script>
+  <script type="module" src="/cadence/js/app.js"></script>
 </body>
 </html>

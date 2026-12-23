@@ -5,6 +5,8 @@ import path from "path";
 import os from "os";
 import crypto from "crypto";
 import { EventEmitter } from "events";
+import { handleCadenceAction } from "../lib/cadence.js";
+import { uploadBufferToRelease } from "./upload.js";
 
 const REALTIME_BUS = new EventEmitter();
 REALTIME_BUS.setMaxListeners(2000);
@@ -1793,7 +1795,7 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: "Unauthorized. Please log in." });
       }
 
-      const { displayName, pfp, bio, oldPassword, newPassword } = req.body || {};
+      const { displayName, pfp, bio, banner, statusText, statusEmoji, statusMode, oldPassword, newPassword } = req.body || {};
       const users = await loadUsers(true);
       const user = users.find(u => u.username.toLowerCase() === verifiedUsername);
       if (!user) {
@@ -1826,7 +1828,13 @@ export default async function handler(req, res) {
           user.pfp = pfp;
         }
       }
-      if (bio !== undefined) user.bio = bio.trim();
+      if (bio !== undefined) user.bio = String(bio).trim().slice(0, 180);
+      if (banner !== undefined) user.banner = banner || null;
+      if (statusText !== undefined) user.statusText = String(statusText).trim().slice(0, 80);
+      if (statusEmoji !== undefined) user.statusEmoji = String(statusEmoji).trim().slice(0, 8);
+      if (statusMode !== undefined && ["online", "away", "busy", "invisible"].includes(String(statusMode))) {
+        user.statusMode = String(statusMode);
+      }
       user.lastSeen = Date.now();
 
       await saveUsers(users);
@@ -2156,16 +2164,19 @@ export default async function handler(req, res) {
         text = "",
         mediaType = null,
         mediaUrl = null,
+        mediaMeta = null,
         duration = null,
         replyTo = null,
+        forwardedFrom = null,
+        poll = null,
       } = req.body || {};
 
       const chatId = normalizeChatId(rawChatId);
       if (!chatId || !sender) {
         return res.status(400).json({ error: "chatId and sender are required." });
       }
-      if (!text.trim() && !mediaUrl) {
-        return res.status(400).json({ error: "Message must contain text or media." });
+      if (!text.trim() && !mediaUrl && !poll) {
+        return res.status(400).json({ error: "Message must contain text, media, or a poll." });
       }
 
       const users = await loadUsers();
@@ -2204,7 +2215,19 @@ export default async function handler(req, res) {
         text: text.trim(),
         mediaType,
         mediaUrl,
+        mediaMeta,
         duration,
+        forwardedFrom,
+        poll: (poll && poll.question && Array.isArray(poll.options)) ? {
+          question: String(poll.question).slice(0, 180),
+          multi: Boolean(poll.multi),
+          options: poll.options.slice(0, 8).map((o) => ({ text: String(typeof o === "string" ? o : o.text).slice(0, 80), votes: [] })),
+        } : null,
+        reactions: {},
+        editedAt: null,
+        deletedForAll: false,
+        deletedFor: [],
+        pinned: false,
         replyTo: (replyTo && replyTo.id) ? {
           id: replyTo.id,
           sender: replyTo.sender,
@@ -2485,6 +2508,23 @@ export default async function handler(req, res) {
         apiKey: user.apiKey,
         createdAt: user.apiKeyCreatedAt,
         message: "API Key successfully rotated.",
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. Cadence Messenger Actions (Relay, Chunked Media, Groups, Statuses, Polls, Reactions)
+    // -------------------------------------------------------------------------
+    const CADENCE_ACTIONS = new Set([
+      "cadence_config", "set_cadence_relay", "media_ticket", "media_serve", "media_upload_direct",
+      "get_presence", "heartbeat",
+      "get_groups", "create_group", "update_group", "group_member", "join_group", "leave_group",
+      "get_statuses", "post_status", "view_status", "delete_status",
+      "edit_message", "delete_message", "react_message", "pin_message", "vote_poll",
+      "get_prefs", "update_prefs",
+    ]);
+    if (CADENCE_ACTIONS.has(action)) {
+      return await handleCadenceAction(req, res, action, {
+        url, verifySessionToken, token, loadUsers, saveUsers, loadChatMessages, persistChatNow, uploadBufferToRelease,
       });
     }
 

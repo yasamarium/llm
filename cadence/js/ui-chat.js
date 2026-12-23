@@ -1,0 +1,342 @@
+// cadence/js/ui-chat.js — High-Performance Grouped Message Renderer, Voice Player, Polls, Swipe-to-Reply & Hover Actions
+import {
+  state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur,
+} from "./state.js";
+
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+const activeAudio = { el: null, btn: null, bars: [], speed: 1 };
+
+export function renderRichText(raw, query = "") {
+  let s = esc(raw || "");
+  // Triple-backtick code blocks
+  s = s.replace(/```([\s\S]*?)```/g, (_, code) => `<pre>${code.trim()}</pre>`);
+  // Inline code
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  // Bold & italic
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|\s)\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  // Auto-link URLs
+  s = s.replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  // @mentions
+  s = s.replace(/(^|\s)(@[a-zA-Z0-9._-]{2,28})/g, `$1<span class="msg-mention">$2</span>`);
+  // Search highlight
+  if (query && query.trim().length > 0) {
+    const qEsc = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    s = s.replace(new RegExp(`(${qEsc})(?![^<]*>)`, "gi"), `<mark class="hl">$1</mark>`);
+  }
+  return s;
+}
+
+function ticksHtml(msg) {
+  if (msg._pending) return ICONS.clock;
+  if (msg.status === "read" || (Array.isArray(msg.readBy) && msg.readBy.length > 1)) {
+    return `<span class="tick-read">${ICONS.checks}</span>`;
+  }
+  if (msg.status === "delivered") return ICONS.checks;
+  return ICONS.check;
+}
+
+function buildVoiceHtml(msg) {
+  const wf = Array.isArray(msg.mediaMeta?.waveform) && msg.mediaMeta.waveform.length
+    ? msg.mediaMeta.waveform
+    : Array.from({ length: 28 }, (_, i) => 0.25 + ((Math.sin(i * 1.1 + (msg.timestamp || 0) % 7) + 1) * 0.34));
+  const bars = wf.map((v, i) => `<span class="voice-bar" data-idx="${i}" style="height:${Math.max(4, Math.round(v * 24))}px"></span>`).join("");
+  return `<div class="voice-player" data-audio-url="${esc(msg.mediaUrl)}">
+    <button type="button" class="voice-play-btn" aria-label="Play">${ICONS.play}</button>
+    <div class="voice-bars">${bars}</div>
+    <div class="voice-meta">
+      <span class="voice-dur">${formatDur(msg.duration || msg.mediaMeta?.duration || 0)}</span>
+      <button type="button" class="voice-spd">1x</button>
+    </div>
+  </div>`;
+}
+
+function buildPollHtml(msg, myUser) {
+  const p = msg.poll;
+  if (!p) return "";
+  const total = p.options.reduce((sum, o) => sum + (o.votes?.length || 0), 0);
+  const opts = p.options.map((o, idx) => {
+    const votes = o.votes || [];
+    const voted = votes.includes(myUser);
+    const pct = total > 0 ? Math.round((votes.length / total) * 100) : 0;
+    return `<button type="button" class="poll-opt${voted ? " voted" : ""}" data-poll-msg="${esc(msg.id)}" data-poll-opt="${idx}">
+      <span class="poll-fill" style="width:${pct}%"></span>
+      <span class="poll-opt-label">${esc(o.text)}</span>
+      <span class="poll-opt-pct">${total > 0 ? `${pct}%` : ""}</span>
+    </button>`;
+  }).join("");
+  return `<div class="poll-card">
+    <div class="poll-q">${esc(p.question)}</div>
+    ${opts}
+    <div class="poll-foot">${total} ${total === 1 ? "vote" : "votes"}${p.multi ? " · Multi" : ""}</div>
+  </div>`;
+}
+
+function buildMediaHtml(msg, myUser) {
+  if (msg.poll) return buildPollHtml(msg, myUser);
+  if (!msg.mediaUrl) return "";
+  const t = msg.mediaType;
+  if (t === "image") {
+    return `<img class="msg-img" src="${esc(msg.mediaUrl)}" alt="" loading="lazy" data-lb-url="${esc(msg.mediaUrl)}" data-lb-type="image" data-lb-name="${esc(msg.mediaMeta?.name || "image")}">`;
+  }
+  if (t === "video") {
+    return `<video class="msg-video" src="${esc(msg.mediaUrl)}" controls playsinline preload="metadata"></video>`;
+  }
+  if (t === "audio") return buildVoiceHtml(msg);
+
+  const nm = msg.mediaMeta?.name || msg.text || "Document";
+  const ext = (nm.split(".").pop() || "FILE").slice(0, 4);
+  const sz = msg.mediaMeta?.size ? formatBytes(msg.mediaMeta.size) : "";
+  return `<a class="msg-file-card" href="${esc(msg.mediaUrl)}" target="_blank" rel="noopener" download="${esc(nm)}">
+    <div class="msg-file-icon">${esc(ext)}</div>
+    <div class="msg-file-meta">
+      <div class="msg-file-name">${esc(nm)}</div>
+      <div class="msg-file-size">${esc(sz)}</div>
+    </div>
+    ${ICONS.download}
+  </a>`;
+}
+
+export function renderMessages(container, msgs, handlers) {
+  const myUser = (state.user?.username || "").toLowerCase();
+  const isGroup = state.activeChat && state.activeChat.type !== "direct" && state.activeChat.type !== "saved";
+  const q = state.chatSearchQuery || "";
+  const visible = msgs.filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)));
+
+  if (!visible.length) {
+    container.innerHTML = `<div class="side-empty" style="margin:auto;"><span>No messages yet</span></div>`;
+    return;
+  }
+
+  let html = "";
+  let prevDay = "";
+  for (let i = 0; i < visible.length; i++) {
+    const m = visible[i];
+    const prev = visible[i - 1];
+    const next = visible[i + 1];
+    const dayStr = formatDateSep(m.timestamp || Date.now());
+    if (dayStr !== prevDay) {
+      html += `<div class="date-sep">${esc(dayStr)}</div>`;
+      prevDay = dayStr;
+    }
+
+    const sender = (m.sender || "").toLowerCase();
+    const isOut = sender === myUser;
+    const samePrev = prev && (prev.sender || "").toLowerCase() === sender && (m.timestamp - prev.timestamp) < 300000 && formatDateSep(prev.timestamp) === dayStr;
+    const sameNext = next && (next.sender || "").toLowerCase() === sender && (next.timestamp - m.timestamp) < 300000 && formatDateSep(next.timestamp) === dayStr;
+
+    const cls = [
+      "msg-row",
+      isOut ? "out" : "in",
+      samePrev ? "" : "first-in-group",
+      sameNext ? "" : "last-in-group",
+    ].filter(Boolean).join(" ");
+
+    const showAv = !isOut && !sameNext;
+    const avSlot = isOut ? "" : `<div class="msg-av-slot">${showAv ? avatarHtml({ username: m.sender, displayName: m.senderName, pfp: m.senderPfp }, 28) : ""}</div>`;
+
+    const mediaOnly = Boolean(m.mediaUrl && (m.mediaType === "image" || m.mediaType === "video") && !m.text);
+    const delCls = m.deletedForAll ? " deleted" : "";
+    const bodyHtml = m.deletedForAll
+      ? `<span>Message deleted</span>`
+      : `
+        ${isGroup && !isOut && !samePrev ? `<div class="msg-sender" data-open-user="${esc(m.sender)}">${esc(m.senderName || m.sender)}</div>` : ""}
+        ${m.forwardedFrom ? `<div class="msg-fwd">${ICONS.forward}<span>${esc(m.forwardedFrom)}</span></div>` : ""}
+        ${m.replyTo?.id ? `<div class="msg-reply-box" data-jump="${esc(m.replyTo.id)}">
+          <div class="msg-reply-author">${esc(m.replyTo.senderName || m.replyTo.sender)}</div>
+          <div class="msg-reply-text">${esc(m.replyTo.text || (m.replyTo.mediaType ? `[${m.replyTo.mediaType}]` : ""))}</div>
+        </div>` : ""}
+        ${buildMediaHtml(m, myUser)}
+        ${m.text && !m.poll ? `<span class="msg-text">${renderRichText(m.text, q)}</span>` : ""}
+      `;
+
+    const reactions = m.reactions && typeof m.reactions === "object"
+      ? Object.entries(m.reactions).filter(([, list]) => Array.isArray(list) && list.length > 0)
+      : [];
+    const rxHtml = reactions.length
+      ? `<div class="reactions-row">${reactions.map(([em, list]) => {
+          const mine = list.includes(myUser);
+          return `<button type="button" class="rx-pill${mine ? " mine" : ""}" data-react-msg="${esc(m.id)}" data-react-emoji="${esc(em)}">${em}<span class="rx-cnt">${list.length}</span></button>`;
+        }).join("")}</div>`
+      : "";
+
+    const metaHtml = `<span class="msg-meta">${m.pinned ? "📌" : ""}${m.editedAt ? "edited " : ""}${formatTime(m.timestamp)}${isOut ? ` ${ticksHtml(m)}` : ""}</span>`;
+    const hoverBar = m.deletedForAll ? "" : `<div class="msg-hover-bar">
+      ${QUICK_REACTIONS.slice(0, 3).map((e) => `<button type="button" class="mh-btn" data-react-msg="${esc(m.id)}" data-react-emoji="${e}">${e}</button>`).join("")}
+      <button type="button" class="mh-btn" data-act="reply" data-mid="${esc(m.id)}" title="Reply">${ICONS.reply}</button>
+      <button type="button" class="mh-btn" data-act="more" data-mid="${esc(m.id)}" title="More">${ICONS.more}</button>
+    </div>`;
+
+    html += `<div class="${cls}" data-mid="${esc(m.id)}">
+      <div class="swipe-icon">${ICONS.reply}</div>
+      ${avSlot}
+      <div style="display:flex;flex-direction:column;min-width:0;max-width:100%;align-items:${isOut ? "flex-end" : "flex-start"};">
+        <div class="msg-bubble${mediaOnly ? " media-only" : ""}${delCls}">${bodyHtml}${metaHtml}</div>
+        ${rxHtml}
+      </div>
+      ${hoverBar}
+    </div>`;
+  }
+
+  container.innerHTML = html;
+  bindMessageEvents(container, visible, handlers);
+}
+
+function bindMessageEvents(container, msgs, handlers) {
+  const byId = new Map(msgs.map((m) => [m.id, m]));
+
+  // Click handlers (reactions, reply jump, hover bar, lightbox, polls, sender profile)
+  container.onclick = (e) => {
+    const reactBtn = e.target.closest("[data-react-msg]");
+    if (reactBtn) {
+      handlers.onReact(reactBtn.dataset.reactMsg, reactBtn.dataset.reactEmoji);
+      return;
+    }
+    const actBtn = e.target.closest("[data-act]");
+    if (actBtn) {
+      const m = byId.get(actBtn.dataset.mid);
+      if (!m) return;
+      if (actBtn.dataset.act === "reply") handlers.onReply(m);
+      else if (actBtn.dataset.act === "more") handlers.onMenu(m, actBtn.getBoundingClientRect());
+      return;
+    }
+    const jump = e.target.closest("[data-jump]");
+    if (jump) {
+      handlers.onJump(jump.dataset.jump);
+      return;
+    }
+    const lb = e.target.closest("[data-lb-url]");
+    if (lb) {
+      handlers.onLightbox(lb.dataset.lbUrl, lb.dataset.lbType, lb.dataset.lbName);
+      return;
+    }
+    const pollOpt = e.target.closest("[data-poll-opt]");
+    if (pollOpt) {
+      handlers.onPollVote(pollOpt.dataset.pollMsg, Number(pollOpt.dataset.pollOpt));
+      return;
+    }
+    const userEl = e.target.closest("[data-open-user]");
+    if (userEl) {
+      handlers.onOpenUser(userEl.dataset.openUser);
+      return;
+    }
+    const spdBtn = e.target.closest(".voice-spd");
+    if (spdBtn) {
+      const next = activeAudio.speed === 1 ? 1.5 : activeAudio.speed === 1.5 ? 2 : 1;
+      activeAudio.speed = next;
+      if (activeAudio.el) activeAudio.el.playbackRate = next;
+      container.querySelectorAll(".voice-spd").forEach((b) => { b.textContent = `${next}x`; });
+      return;
+    }
+    const playBtn = e.target.closest(".voice-play-btn");
+    if (playBtn) {
+      const player = playBtn.closest(".voice-player");
+      toggleVoicePlayback(player, playBtn);
+      return;
+    }
+    const bar = e.target.closest(".voice-bars");
+    if (bar && activeAudio.el && bar.closest(".voice-player") === activeAudio.btn?.closest(".voice-player")) {
+      const rect = bar.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      if (Number.isFinite(activeAudio.el.duration)) activeAudio.el.currentTime = frac * activeAudio.el.duration;
+    }
+  };
+
+  // Desktop right-click context menu
+  container.oncontextmenu = (e) => {
+    const row = e.target.closest(".msg-row[data-mid]");
+    if (!row) return;
+    const m = byId.get(row.dataset.mid);
+    if (!m || m.deletedForAll) return;
+    e.preventDefault();
+    handlers.onMenu(m, { left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY });
+  };
+
+  // Mobile Touch Swipe-to-Reply & Long-Press Action Sheet
+  let touchStartX = 0, touchStartY = 0, activeRow = null, longPressTimer = null, swiping = false;
+  container.ontouchstart = (e) => {
+    const row = e.target.closest(".msg-row[data-mid]");
+    if (!row) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX; touchStartY = t.clientY;
+    activeRow = row; swiping = false;
+    const m = byId.get(row.dataset.mid);
+    if (m && !m.deletedForAll) {
+      longPressTimer = setTimeout(() => {
+        if (!swiping) {
+          navigator.vibrate?.(12);
+          handlers.onMenu(m, { left: t.clientX, top: t.clientY, right: t.clientX, bottom: t.clientY }, true);
+        }
+      }, 420);
+    }
+  };
+  container.ontouchmove = (e) => {
+    if (!activeRow) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dy) > 14 && !swiping) { clearTimeout(longPressTimer); activeRow = null; return; }
+    if (dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+      swiping = true;
+      clearTimeout(longPressTimer);
+      const shift = Math.min(68, dx * 0.72);
+      activeRow.style.transform = `translateX(${shift}px)`;
+      const icon = activeRow.querySelector(".swipe-icon");
+      if (icon) { icon.style.opacity = String(Math.min(1, shift / 48)); icon.style.left = `${-shift + 10}px`; }
+    }
+  };
+  const endTouch = () => {
+    clearTimeout(longPressTimer);
+    if (activeRow) {
+      const m = byId.get(activeRow.dataset.mid);
+      const match = /translateX\(([0-9.]+)px\)/.exec(activeRow.style.transform || "");
+      const dist = match ? Number(match[1]) : 0;
+      activeRow.style.transform = "";
+      const icon = activeRow.querySelector(".swipe-icon");
+      if (icon) icon.style.opacity = "0";
+      if (dist > 46 && m && !m.deletedForAll) {
+        navigator.vibrate?.(10);
+        handlers.onReply(m);
+      }
+      activeRow = null;
+    }
+  };
+  container.ontouchend = endTouch;
+  container.ontouchcancel = endTouch;
+}
+
+function toggleVoicePlayback(player, btn) {
+  const url = player.dataset.audioUrl;
+  const bars = Array.from(player.querySelectorAll(".voice-bar"));
+  if (activeAudio.btn === btn && activeAudio.el) {
+    if (activeAudio.el.paused) {
+      activeAudio.el.play().catch(() => {});
+      btn.innerHTML = ICONS.pause;
+    } else {
+      activeAudio.el.pause();
+      btn.innerHTML = ICONS.play;
+    }
+    return;
+  }
+  if (activeAudio.el) {
+    activeAudio.el.pause();
+    if (activeAudio.btn) activeAudio.btn.innerHTML = ICONS.play;
+    activeAudio.bars.forEach((b) => b.classList.remove("played"));
+  }
+  const el = new Audio(url);
+  el.playbackRate = activeAudio.speed;
+  activeAudio.el = el;
+  activeAudio.btn = btn;
+  activeAudio.bars = bars;
+  btn.innerHTML = ICONS.pause;
+  el.ontimeupdate = () => {
+    if (!Number.isFinite(el.duration) || el.duration <= 0) return;
+    const idx = Math.floor((el.currentTime / el.duration) * bars.length);
+    bars.forEach((b, i) => b.classList.toggle("played", i <= idx));
+  };
+  el.onended = () => {
+    btn.innerHTML = ICONS.play;
+    bars.forEach((b) => b.classList.remove("played"));
+  };
+  el.play().catch(() => { btn.innerHTML = ICONS.play; });
+}

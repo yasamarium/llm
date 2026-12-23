@@ -31,6 +31,8 @@
     { "source": "/youtube", "destination": "/youtube.html" },
     { "source": "/music", "destination": "/music.html" },
     { "source": "/home", "destination": "/home.html" },
+    { "source": "/cadence", "destination": "/home.html" },
+    { "source": "/m/:file*", "destination": "/api/msg?action=media_serve&file=:file*" },
     { "source": "/webeditor", "destination": "/webeditor.html" },
     { "source": "/game", "destination": "/game.html" },
     { "source": "/telegram", "destination": "/telegram.html" },
