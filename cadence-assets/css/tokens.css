@@ -1,4 +1,4 @@
-/* cadence/css/tokens.css — Pure Obsidian Minimalist Design System for Cadence Messenger */
+/* cadence-assets/css/tokens.css — Warm Nocturnal Editorial & Acoustic Studio Design System */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -7,58 +7,69 @@
 }
 
 :root {
-  --bg: #000000;
-  --bg-rail: #070709;
-  --bg-panel: #0b0b0f;
-  --bg-elev: #131318;
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-active: rgba(255, 255, 255, 0.10);
-  --bg-glass: rgba(12, 12, 16, 0.82);
+  /* Deep warm espresso-carbon surfaces (zero cold generic #000 void!) */
+  --bg: #0c0b0a;
+  --bg-rail: #131210;
+  --bg-panel: #141311;
+  --bg-stage: #11100e;
+  --bg-elev: #1c1a17;
+  --bg-elev-2: #24211e;
+  --bg-hover: rgba(243, 239, 233, 0.055);
+  --bg-active: rgba(232, 111, 76, 0.12);
+  --bg-glass: rgba(19, 18, 16, 0.80);
 
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.17);
+  --border: rgba(243, 235, 224, 0.075);
+  --border-strong: rgba(243, 235, 224, 0.15);
+  --spec-top: inset 0 1px 0 rgba(255, 248, 236, 0.055);
 
-  --text: #f5f5f7;
-  --text-dim: #a1a1aa;
-  --text-mute: #666670;
+  --text: #f3efe9;
+  --text-dim: #aca59b;
+  --text-mute: #6f6960;
 
-  --accent: #5e6ad2;
-  --accent-soft: rgba(94, 106, 210, 0.18);
-  --accent-hover: #707ce0;
-  --bubble-in: #16161d;
-  --bubble-out: var(--accent);
-  --bubble-out-text: #ffffff;
+  /* Signature Terracotta-Ember Accent (human, warm, unmistakable) */
+  --accent: #e06a46;
+  --accent-2: #c95637;
+  --accent-soft: rgba(224, 106, 70, 0.16);
+  --accent-hover: #ee7d59;
+  --accent-glow: rgba(224, 106, 70, 0.24);
+  --bubble-in: #1e1c19;
+  --bubble-out: linear-gradient(145deg, #e5714d, #c95738);
+  --bubble-out-text: #fffbf6;
 
-  --green: #30d158;
-  --amber: #ffd60a;
-  --red: #ff453a;
-  --cyan: #32ade6;
+  --green: #58b878;
+  --amber: #d9a04e;
+  --red: #df544c;
+  --cyan: #1D9BF0;
 
   --r-sm: 10px;
   --r-md: 14px;
-  --r-lg: 18px;
-  --r-xl: 22px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+  --r-av: 36%;   /* Signature soft squircle avatars — distinct from round clones! */
   --r-full: 999px;
 
-  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.18, 0.9, 0.25, 1.04);
+  --spring: cubic-bezier(0.18, 0.9, 0.26, 1.06);
 
-  --rail-w: 66px;
-  --side-w: 332px;
-  --info-w: 320px;
+  --rail-w: 58px;
+  --side-w: 326px;
+  --info-w: 312px;
   --app-h: 100dvh;
   --msg-py: 9px;
-  --msg-px: 13px;
+  --msg-px: 14px;
   --msg-font: 14px;
 }
 
-[data-accent="blue"] { --accent: #0a84ff; --accent-soft: rgba(10, 132, 255, 0.18); --accent-hover: #2d95ff; }
-[data-accent="emerald"] { --accent: #1f9d55; --accent-soft: rgba(48, 209, 88, 0.16); --accent-hover: #28b463; }
-[data-accent="violet"] { --accent: #9b51e0; --accent-soft: rgba(155, 81, 224, 0.18); --accent-hover: #b06bf0; }
-[data-accent="coral"] { --accent: #e5484d; --accent-soft: rgba(229, 72, 77, 0.18); --accent-hover: #f05a5f; }
-[data-accent="graphite"] { --accent: #2c2c34; --accent-soft: rgba(255, 255, 255, 0.12); --accent-hover: #3a3a44; }
+/* Curated Organic Accent Swatches (also keeps legacy ids mapped smoothly) */
+[data-accent="brass"] { --accent: #c99248; --accent-2: #ab7835; --accent-soft: rgba(201, 146, 72, 0.17); --accent-hover: #dca55d; --accent-glow: rgba(201, 146, 72, 0.24); --bubble-out: linear-gradient(145deg, #d19b50, #a87532); --bubble-out-text: #16120c; }
+[data-accent="sage"], [data-accent="emerald"] { --accent: #539e79; --accent-2: #3d805f; --accent-soft: rgba(83, 158, 121, 0.17); --accent-hover: #67b28d; --accent-glow: rgba(83, 158, 121, 0.22); --bubble-out: linear-gradient(145deg, #58a67f, #3b7d5d); --bubble-out-text: #f7fff9; }
+[data-accent="cobalt"], [data-accent="blue"], [data-accent="indigo"] { --accent: #4c82c9; --accent-2: #3865a3; --accent-soft: rgba(76, 130, 201, 0.18); --accent-hover: #6298de; --accent-glow: rgba(76, 130, 201, 0.24); --bubble-out: linear-gradient(145deg, #548bd4, #37629e); --bubble-out-text: #f6f9ff; }
+[data-accent="plum"], [data-accent="violet"] { --accent: #a66cc2; --accent-2: #864fa1; --accent-soft: rgba(166, 108, 194, 0.18); --accent-hover: #b881d4; --accent-glow: rgba(166, 108, 194, 0.22); --bubble-out: linear-gradient(145deg, #ac72c9, #824d9c); --bubble-out-text: #fcf7ff; }
+[data-accent="coral"] { --accent: #dc5b57; --accent-2: #b8423f; --accent-soft: rgba(220, 91, 87, 0.17); --accent-hover: #ea6d69; --accent-glow: rgba(220, 91, 87, 0.22); --bubble-out: linear-gradient(145deg, #e0635f, #b8433f); --bubble-out-text: #fff8f7; }
+[data-accent="ink"], [data-accent="graphite"] { --accent: #e8e1d7; --accent-2: #cfc6b9; --accent-soft: rgba(232, 225, 215, 0.14); --accent-hover: #f5efe7; --accent-glow: rgba(232, 225, 215, 0.18); --bubble-out: linear-gradient(145deg, #ede6dc, #d9d0c2); --bubble-out-text: #161412; }
 
 [data-density="compact"] { --msg-py: 6px; --msg-px: 11px; --msg-font: 13px; }
 
@@ -69,10 +80,31 @@ html, body {
   color: var(--text);
   font-family: var(--font);
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.42;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Whisper-subtle tactile paper/analog grain across entire app */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 500;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+.brand-serif {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.brand-dot {
+  color: var(--accent);
+  font-style: italic;
 }
 
 button, input, textarea, select {
@@ -88,60 +120,63 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 img, video { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 
-/* Slim dark scrollbars */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+::-webkit-scrollbar-thumb { background: rgba(243, 235, 224, 0.11); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(243, 235, 224, 0.22); }
 
-/* Wallpaper Patterns */
+/* Tactile Subtle Studio Wallpapers */
 .wp-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image: radial-gradient(rgba(243, 235, 224, 0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 .wp-grid {
-  background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-image:
+    linear-gradient(rgba(243, 235, 224, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 235, 224, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 .wp-glow {
-  background-image: radial-gradient(circle at 20% 20%, rgba(94, 106, 210, 0.10), transparent 45%), radial-gradient(circle at 80% 80%, rgba(50, 173, 230, 0.07), transparent 45%);
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(224, 106, 70, 0.09), transparent 48%),
+    radial-gradient(ellipse at 85% 90%, rgba(217, 160, 78, 0.065), transparent 52%);
 }
 
-/* Shared Utility Classes */
 .hidden { display: none !important; }
 .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.icon-svg { width: 19px; height: 19px; flex-shrink: 0; display: block; }
-.icon-sm { width: 15px; height: 15px; flex-shrink: 0; display: block; }
+.icon-svg { width: 18px; height: 18px; flex-shrink: 0; display: block; }
+.icon-sm { width: 14px; height: 14px; flex-shrink: 0; display: block; }
 
-/* Avatars & Status Dots */
+/* Signature Squircle Avatars */
 .av {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--r-av);
   overflow: visible;
   flex-shrink: 0;
   font-weight: 700;
-  color: #fff;
+  color: #fffbf6;
   letter-spacing: -0.02em;
   user-select: none;
 }
 .av-inner {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: var(--r-av);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 248, 236, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .av-inner img { width: 100%; height: 100%; object-fit: cover; }
 .av-dot {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: -2px;
+  bottom: -2px;
   width: 11px;
   height: 11px;
   border-radius: 50%;
@@ -154,64 +189,39 @@ a { color: inherit; text-decoration: none; }
 .av-dot.offline { display: none; }
 
 .av-ring {
-  padding: 2px;
-  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  padding: 2.5px;
+  background: linear-gradient(135deg, #e06a46, #d9a04e);
+  border-radius: 38%;
 }
-.av-ring.seen { background: rgba(255, 255, 255, 0.22); }
-.av-ring .av-inner { border: 2px solid var(--bg); }
+.av-ring.seen { background: rgba(243, 235, 224, 0.22); }
+.av-ring .av-inner { border: 2px solid var(--bg-panel); border-radius: 32%; }
 
-.badge-verified {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--cyan);
-  color: #000;
-  flex-shrink: 0;
-}
-.badge-owner {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: 99px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  background: rgba(255, 214, 10, 0.16);
-  color: var(--amber);
-  border: 1px solid rgba(255, 214, 10, 0.28);
-  flex-shrink: 0;
-}
-
-/* Primary Buttons */
+/* Tactile Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   height: 38px;
-  padding: 0 15px;
-  border-radius: var(--r-md);
-  font-size: 13.5px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  font-size: 13px;
   font-weight: 600;
-  transition: background 0.15s var(--ease), transform 0.12s var(--ease), opacity 0.15s;
+  transition: background 0.16s var(--ease), transform 0.12s var(--ease), opacity 0.15s, box-shadow 0.16s;
 }
-.btn:active { transform: scale(0.97); }
-.btn-primary { background: #fff; color: #000; }
-.btn-primary:hover { opacity: 0.92; }
-.btn-accent { background: var(--accent); color: #fff; }
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--text); color: #141210; }
+.btn-primary:hover { background: #ffffff; }
+.btn-accent { background: var(--accent); color: var(--bubble-out-text); box-shadow: 0 6px 18px var(--accent-glow); }
 .btn-accent:hover { background: var(--accent-hover); }
-.btn-ghost { background: var(--bg-hover); border: 1px solid var(--border); color: var(--text); }
-.btn-ghost:hover { background: var(--bg-active); border-color: var(--border-strong); }
-.btn-danger { background: rgba(255, 69, 58, 0.14); border: 1px solid rgba(255, 69, 58, 0.28); color: var(--red); }
-.btn-danger:hover { background: rgba(255, 69, 58, 0.24); }
+.btn-ghost { background: var(--bg-elev); border: 1px solid var(--border); color: var(--text); box-shadow: var(--spec-top); }
+.btn-ghost:hover { background: var(--bg-elev-2); border-color: var(--border-strong); }
+.btn-danger { background: rgba(223, 84, 76, 0.14); border: 1px solid rgba(223, 84, 76, 0.28); color: #ff8078; }
+.btn-danger:hover { background: rgba(223, 84, 76, 0.24); }
 .btn-icon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -220,44 +230,48 @@ a { color: inherit; text-decoration: none; }
 }
 .btn-icon:hover { background: var(--bg-hover); color: var(--text); }
 .btn-icon:active { transform: scale(0.92); }
-.btn-icon.active { background: var(--accent-soft); color: #fff; }
+.btn-icon.active { background: var(--accent-soft); color: var(--accent-hover); }
 
 .field-input {
   width: 100%;
   height: 40px;
-  padding: 0 13px;
-  border-radius: var(--r-md);
+  padding: 0 14px;
+  border-radius: 13px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   font-size: 13.5px;
   color: var(--text);
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
-.field-input:focus { border-color: var(--border-strong); background: #181820; }
+.field-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-elev-2);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .field-area {
   width: 100%;
   min-height: 76px;
-  padding: 10px 13px;
-  border-radius: var(--r-md);
+  padding: 10px 14px;
+  border-radius: 13px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   font-size: 13.5px;
   resize: vertical;
   color: var(--text);
 }
-.field-area:focus { border-color: var(--border-strong); }
+.field-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--text-mute);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   margin-bottom: 6px;
   display: block;
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(7px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.18); opacity: 1; } }
-@keyframes msgIn { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes msgIn { from { opacity: 0; transform: translateY(7px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-4px); opacity: 1; } }

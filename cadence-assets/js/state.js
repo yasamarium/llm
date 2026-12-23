@@ -120,14 +120,14 @@ export function hydrateIcons(root = document) {
 }
 
 const AV_GRADIENTS = [
-  "linear-gradient(135deg,#5e6ad2,#2c3e9e)",
-  "linear-gradient(135deg,#0a84ff,#0050b3)",
-  "linear-gradient(135deg,#30d158,#147030)",
-  "linear-gradient(135deg,#bf5af2,#6b21a8)",
-  "linear-gradient(135deg,#ff9f0a,#b45309)",
-  "linear-gradient(135deg,#ff453a,#991b1b)",
-  "linear-gradient(135deg,#32ade6,#0369a1)",
-  "linear-gradient(135deg,#ec4899,#9d174d)",
+  "linear-gradient(145deg,#c96446,#8f3e29)",
+  "linear-gradient(145deg,#b5894b,#755528)",
+  "linear-gradient(145deg,#4f8c6c,#2c5c43)",
+  "linear-gradient(145deg,#4d749c,#2b4969)",
+  "linear-gradient(145deg,#8d5e91,#5c3861)",
+  "linear-gradient(145deg,#a35c5c,#693333)",
+  "linear-gradient(145deg,#5d7874,#344a47)",
+  "linear-gradient(145deg,#6f665d,#423c36)",
 ];
 
 export function avatarGrad(seed = "c") {
@@ -223,12 +223,12 @@ export function formatDur(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-// Local Appearance Settings
-const SETTINGS_KEY = "cadence_ui_settings_v1";
+// Local Appearance Settings (versioned v2 so default switches cleanly to bespoke ember palette!)
+const SETTINGS_KEY = "cadence_ui_settings_v2";
 export function loadUiSettings() {
   try {
     return {
-      accent: "indigo",
+      accent: "ember",
       density: "comfortable",
       wallpaper: "dots",
       sound: true,
@@ -236,7 +236,7 @@ export function loadUiSettings() {
       ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"),
     };
   } catch {
-    return { accent: "indigo", density: "comfortable", wallpaper: "dots", sound: true, notifications: false };
+    return { accent: "ember", density: "comfortable", wallpaper: "dots", sound: true, notifications: false };
   }
 }
 export function saveUiSettings(s) {

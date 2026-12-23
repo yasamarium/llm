@@ -18,12 +18,12 @@ const STORY_BGS = [
 ];
 
 const ACCENTS = [
-  { id: "indigo", hex: "#5e6ad2" },
-  { id: "blue", hex: "#0a84ff" },
-  { id: "emerald", hex: "#1f9d55" },
-  { id: "violet", hex: "#9b51e0" },
-  { id: "coral", hex: "#e5484d" },
-  { id: "graphite", hex: "#3f3f46" },
+  { id: "ember", hex: "#e06a46" },
+  { id: "brass", hex: "#c99248" },
+  { id: "sage", hex: "#539e79" },
+  { id: "cobalt", hex: "#4c82c9" },
+  { id: "plum", hex: "#a66cc2" },
+  { id: "ink", hex: "#e8e1d7" },
 ];
 
 export function closeModal() {

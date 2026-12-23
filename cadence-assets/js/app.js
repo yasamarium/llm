@@ -45,7 +45,7 @@ function showBrowserNotif(title, body) {
 }
 
 function applyAppearance(s) {
-  document.documentElement.setAttribute("data-accent", s.accent || "indigo");
+  document.documentElement.setAttribute("data-accent", s.accent || "ember");
   document.documentElement.setAttribute("data-density", s.density || "comfortable");
   const sc = $("chatScroll");
   if (sc) {
@@ -170,7 +170,7 @@ function renderSidebar() {
   });
 
   if (state.navTab === "starred") {
-    $("sideTitle").textContent = "Starred";
+    $("sideTitle").innerHTML = `starred<span class="brand-dot">.</span>`;
     const starred = state.prefs.starred || [];
     if (!starred.length) { listEl.innerHTML = `<div class="side-empty">No starred messages</div>`; return; }
     listEl.innerHTML = starred.map((s) => `<button type="button" class="convo-item" data-jump-chat="${esc(s.chatId)}" data-jump-mid="${esc(s.id)}">
@@ -189,7 +189,7 @@ function renderSidebar() {
   }
 
   if (state.navTab === "status") {
-    $("sideTitle").textContent = "Status";
+    $("sideTitle").innerHTML = `moments<span class="brand-dot">.</span>`;
     const grouped = new Map();
     for (const s of state.statuses) {
       const k = s.username.toLowerCase();
@@ -211,7 +211,9 @@ function renderSidebar() {
     return;
   }
 
-  $("sideTitle").textContent = state.navTab === "groups" ? "Groups" : "Cadence";
+  $("sideTitle").innerHTML = state.navTab === "groups"
+    ? `groups<span class="brand-dot">.</span>`
+    : `cadence<span class="brand-dot">.</span>`;
   const q = state.searchQuery.toLowerCase().trim();
   let items = getAllChatsMerged().filter((c) => {
     const isArch = archSet.has(c.id);
