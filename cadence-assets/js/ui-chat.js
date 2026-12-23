@@ -192,18 +192,18 @@ export function renderRichText(raw, query = "") {
   s = s.replace(/```([\s\S]*?)```/g, (_, code) => stash(`<pre>${code.trim()}</pre>`));
   s = s.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code>${code}</code>`));
   // Markdown links [label](https://...)
-  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)<>]+)\)/gi, (_, lbl, url) => {
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/(?:(?!&(?:lt|gt|quot);)[^\s)<>])+)\)/gi, (_, lbl, url) => {
     const clean = url.replace(/[.,;:!?*]+$/, "");
     return stash(`<a href="${clean}" target="_blank" rel="noopener noreferrer">${lbl}</a>`);
   });
   // Bold & italic
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|\s)\*([^*\n]+)\*/g, "$1<em>$2</em>");
-  // Auto-link bare URLs cleanly without swallowing trailing punctuation or markdown chars!
-  s = s.replace(/(https?:\/\/[^\s<>"']+)/gi, (rawUrl) => {
+  // Auto-link bare URLs cleanly without swallowing trailing punctuation, markdown chars, or escaped &gt;/&lt;!
+  s = s.replace(/(https?:\/\/(?:(?!&(?:lt|gt|quot|#39);)[^\s<>"'])+)/gi, (rawUrl) => {
     let clean = rawUrl;
     let trail = "";
-    while (/[.,;:!?*\]&)]$/.test(clean)) {
+    while (/[.,;:!?*\])]$/.test(clean)) {
       if (clean.endsWith(")") && (clean.match(/\(/g) || []).length >= (clean.match(/\)/g) || []).length) break;
       trail = clean.slice(-1) + trail;
       clean = clean.slice(0, -1);
