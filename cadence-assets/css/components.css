@@ -979,3 +979,120 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 }
 .btn-icon.spinning svg { animation: tmSpin 0.8s linear infinite; }
 @keyframes tmSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Unified Free Public API Cards (Weather, Crypto, FX, Lyrics, QR, Dict, Wiki, News, Country, Recipe, Pokémon, Fun, Trivia) */
+.tool-badge {
+  display: inline-flex; align-items: center; white-space: nowrap; flex-shrink: 0;
+  padding: 2px 7px; border-radius: 99px;
+  font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+  color: #f4b28f; background: rgba(224, 106, 70, 0.14); border: 1px solid rgba(224, 106, 70, 0.28);
+}
+.wx-card { background: linear-gradient(155deg, rgba(24, 28, 34, 0.92), rgba(14, 13, 12, 0.92)); border-color: rgba(124, 196, 255, 0.22); }
+.wx-main { display: flex; align-items: center; gap: 14px; }
+.wx-temp { font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--text); }
+.wx-temp span { font-size: 20px; color: var(--text-mute); }
+.wx-cond { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wx-cond strong { font-size: 13.5px; color: var(--text); }
+.wx-cond span { font-size: 11px; color: var(--text-mute); }
+.wx-forecast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 4px; border-top: 1px solid var(--border); }
+.wx-day { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); }
+.wx-min { color: var(--text-mute); font-size: 10px; }
+
+.kv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kv-grid.two { grid-template-columns: repeat(2, 1fr); }
+.kv-tile {
+  padding: 6px 8px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+}
+.kv-tile span { font-size: 9.5px; color: var(--text-mute); text-transform: uppercase; letter-spacing: 0.04em; }
+.kv-tile strong { font-size: 12px; color: var(--text); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.fx-eq { font-family: var(--mono); font-size: 12px; color: var(--text-mute); }
+.fx-res { font-family: var(--serif); font-size: 32px; line-height: 1.05; color: var(--text); }
+.fx-res span { font-family: var(--mono); font-size: 14px; color: #f4b28f; }
+
+.crypto-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 9px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.crypto-left, .crypto-right { display: flex; flex-direction: column; gap: 1px; }
+.crypto-right { align-items: flex-end; }
+.crypto-left strong { font-size: 12.5px; color: var(--text); }
+.crypto-left span { font-family: var(--mono); font-size: 10.5px; color: var(--text-mute); }
+.crypto-right strong { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+.delta-pill { font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+.delta-pill.up { background: rgba(52, 199, 89, 0.14); color: #6ee7a8; }
+.delta-pill.dn { background: rgba(255, 69, 58, 0.14); color: #ff8c85; }
+
+.lyrics-box {
+  max-height: 220px; overflow-y: auto; margin: 2px 0 0;
+  padding: 10px 11px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: var(--sans); font-size: 12px; line-height: 1.65; color: var(--text-dim);
+  white-space: pre-wrap; word-break: break-word;
+}
+
+.qr-stage { display: flex; justify-content: center; padding: 10px; border-radius: 12px; background: #fff; align-self: center; }
+.qr-stage img { width: 176px; height: 176px; display: block; border-radius: 4px; }
+
+.tr-src { font-size: 11.5px; color: var(--text-mute); }
+.tr-out { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.45; }
+
+.dict-word { font-family: var(--serif); font-size: 26px; line-height: 1.1; color: var(--text); }
+.dict-word span { font-family: var(--mono); font-size: 11.5px; color: var(--text-mute); }
+.dict-m { padding: 7px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); display: flex; flex-direction: column; gap: 3px; }
+.dict-pos { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; color: #f4b28f; }
+.dict-def { font-size: 12px; color: var(--text); line-height: 1.45; }
+.dict-ex { font-size: 11px; color: var(--text-mute); font-style: italic; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.mini-chip {
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06); color: var(--text-dim); border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.mini-chip.accent { background: rgba(224, 106, 70, 0.16); color: #f4b28f; border-color: rgba(224, 106, 70, 0.30); text-transform: uppercase; font-family: var(--mono); font-size: 9px; }
+
+.wiki-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wiki-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #141210; }
+.wiki-ext { font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.country-flag { width: 52px; height: 35px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border); }
+.country-flag.sm { width: 30px; height: 20px; border-radius: 4px; }
+.recipe-img { width: 100%; height: 148px; object-fit: cover; border-radius: 10px; background: #141210; }
+.poke-img { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; background: rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 4px; }
+.pk-stats { display: flex; flex-direction: column; gap: 4px; }
+.pk-stat { display: grid; grid-template-columns: 54px 1fr 28px; align-items: center; gap: 7px; font-family: var(--mono); font-size: 9.5px; color: var(--text-mute); }
+.pk-stat strong { text-align: right; color: var(--text); }
+.pk-bar { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.pk-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e06a46, #d9a04e); }
+
+.info-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 8px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05);
+  color: inherit; text-decoration: none !important; min-width: 0; transition: background 0.14s;
+}
+a.info-row:hover { background: rgba(255, 255, 255, 0.07); }
+.info-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #141210; }
+.info-row-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.info-row-title { font-size: 12px; font-weight: 600; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+.info-row-sub { font-size: 10.5px; color: var(--text-mute); }
+.info-badge {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+  padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: var(--text-dim);
+}
+
+.fun-card { background: linear-gradient(155deg, rgba(28, 22, 19, 0.90), rgba(14, 12, 11, 0.90)); border-color: rgba(224, 106, 70, 0.24); }
+.fun-title { font-family: var(--serif); font-size: 20px; line-height: 1.3; color: var(--text); }
+.fun-body { font-size: 12.5px; color: #f4b28f; }
+
+.trivia-q { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.45; }
+.trivia-opt {
+  width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text-dim); transition: background 0.14s, border-color 0.14s;
+}
+.trivia-opt:hover:not(:disabled) { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.trivia-opt.correct { background: rgba(52, 199, 89, 0.18); border-color: rgba(52, 199, 89, 0.50); color: #a7f3c2; font-weight: 650; }
+.trivia-opt.wrong { background: rgba(255, 69, 58, 0.16); border-color: rgba(255, 69, 58, 0.48); color: #ffb3ae; }

@@ -121,6 +121,225 @@ export function buildAgentCardHtml(data) {
     return `<div class="agent-card media-card"><div class="media-list">${rows}</div></div>`;
   }
 
+  // --- Free Public API Cards ---
+  if (data.kind === "weather_card") {
+    const days = (data.forecast || []).map((f) => `<div class="wx-day"><span>${esc(f.date)}</span><strong>${esc(f.maxC)}</strong><span class="wx-min">${esc(f.minC)}</span></div>`).join("");
+    return `<div class="agent-card wx-card">
+      <div class="site-head"><span class="tool-badge">WEATHER</span><span class="site-files-cnt truncate">${esc(data.place)}</span></div>
+      <div class="wx-main">
+        <div class="wx-temp">${esc(data.tempC)}°<span>C</span></div>
+        <div class="wx-cond"><strong>${esc(data.desc)}</strong><span>Feels ${esc(data.feelsC)}°C · ${esc(data.tempF)}°F</span></div>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-tile"><span>Humidity</span><strong>${esc(data.humidity)}</strong></div>
+        <div class="kv-tile"><span>Wind</span><strong>${esc(data.windKph)}</strong></div>
+        <div class="kv-tile"><span>UV</span><strong>${esc(data.uv)}</strong></div>
+      </div>
+      ${days ? `<div class="wx-forecast">${days}</div>` : ""}
+    </div>`;
+  }
+
+  if (data.kind === "currency_card") {
+    return `<div class="agent-card">
+      <div class="site-head"><span class="tool-badge">FX RATE</span><span class="site-files-cnt truncate">${esc(data.updated || "live")}</span></div>
+      <div class="fx-eq">${esc(Number(data.amount).toLocaleString("en-US"))} ${esc(data.from)}</div>
+      <div class="fx-res">= ${esc(Number(data.result).toLocaleString("en-US", { maximumFractionDigits: 2 }))} <span>${esc(data.to)}</span></div>
+      <div class="site-key-hint">1 ${esc(data.from)} = ${esc(Number(data.rate).toFixed(4))} ${esc(data.to)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "crypto_card" && Array.isArray(data.items)) {
+    const rows = data.items.map((c) => {
+      const up = Number(c.change24h || 0) >= 0;
+      const pct = `${up ? "+" : ""}${Number(c.change24h || 0).toFixed(2)}%`;
+      return `<div class="crypto-row">
+        <div class="crypto-left"><strong>${esc(c.name)}</strong><span>${esc(c.inr || "")}</span></div>
+        <div class="crypto-right"><strong>${esc(c.usd)}</strong><span class="delta-pill ${up ? "up" : "dn"}">${esc(pct)}</span></div>
+      </div>`;
+    }).join("");
+    return `<div class="agent-card"><div class="site-head"><span class="tool-badge">CRYPTO LIVE</span><span class="site-files-cnt">USD / INR</span></div><div class="media-list">${rows}</div></div>`;
+  }
+
+  if (data.kind === "lyrics_card") {
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">LYRICS</span>
+        <button type="button" class="agent-mini-btn" data-copy-val="${esc(data.lyrics)}" data-copy-lbl="Lyrics copied">${ICONS.copy}<span>Copy</span></button>
+      </div>
+      <div class="site-title">${esc(data.title)}</div>
+      <div class="site-key-hint">${esc([data.artist, data.album, data.duration].filter(Boolean).join(" · "))}</div>
+      <pre class="lyrics-box">${esc(data.lyrics)}</pre>
+    </div>`;
+  }
+
+  if (data.kind === "qr_card" && safeUrl(data.imgUrl)) {
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">QR CODE</span>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="agent-mini-btn" data-copy-val="${esc(data.data)}" data-copy-lbl="Copied">${ICONS.copy}</button>
+          <a class="agent-open-btn" href="${esc(safeUrl(data.imgUrl))}" target="_blank" rel="noopener noreferrer" download="qr.png">PNG</a>
+        </div>
+      </div>
+      <div class="qr-stage"><img src="${esc(safeUrl(data.imgUrl))}" alt="QR Code" loading="lazy"></div>
+      <div class="site-key-hint truncate">${esc(data.data)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "translate_card") {
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">${esc(data.from)} → ${esc(data.to)}</span>
+        <button type="button" class="agent-mini-btn" data-copy-val="${esc(data.translated)}" data-copy-lbl="Translation copied">${ICONS.copy}<span>Copy</span></button>
+      </div>
+      <div class="tr-src">${esc(data.source)}</div>
+      <div class="tr-out">${esc(data.translated)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "dict_card") {
+    const audio = safeUrl(data.audioUrl);
+    const defs = (data.meanings || []).map((m) => `<div class="dict-m">
+      <span class="dict-pos">${esc(m.pos)}</span>
+      <div class="dict-def">${esc(m.def)}</div>
+      ${m.example ? `<div class="dict-ex">“${esc(m.example)}”</div>` : ""}
+      ${m.synonyms?.length ? `<div class="chip-row">${m.synonyms.map((s) => `<span class="mini-chip">${esc(s)}</span>`).join("")}</div>` : ""}
+    </div>`).join("");
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">DICTIONARY</span>
+        ${audio ? `<button type="button" class="agent-mini-btn" data-track-play="${esc(audio)}" title="Pronounce">${ICONS.play}<span>Listen</span></button>` : ""}
+      </div>
+      <div class="dict-word">${esc(data.word)} ${data.phonetic ? `<span>${esc(data.phonetic)}</span>` : ""}</div>
+      <div class="media-list">${defs}</div>
+    </div>`;
+  }
+
+  if (data.kind === "wiki_card") {
+    const thumb = safeUrl(data.thumbnail);
+    const link = safeUrl(data.url);
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">WIKIPEDIA</span>
+        ${link ? `<a class="agent-open-btn" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Read</a>` : ""}
+      </div>
+      <div class="wiki-top">
+        ${thumb ? `<img class="wiki-thumb" src="${esc(thumb)}" alt="" loading="lazy">` : ""}
+        <div style="min-width:0;flex:1;">
+          <div class="site-title">${esc(data.title)}</div>
+          ${data.description ? `<div class="site-key-hint">${esc(data.description)}</div>` : ""}
+        </div>
+      </div>
+      <div class="wiki-ext">${esc(data.extract)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "country_card") {
+    const flag = safeUrl(data.flag);
+    return `<div class="agent-card">
+      <div class="site-head"><span class="tool-badge">COUNTRY</span><span class="site-files-cnt truncate">${esc(data.region)}</span></div>
+      <div class="wiki-top">
+        ${flag ? `<img class="country-flag" src="${esc(flag)}" alt="" loading="lazy">` : ""}
+        <div style="min-width:0;flex:1;">
+          <div class="site-title">${esc(data.name)}</div>
+          <div class="site-key-hint truncate">${esc(data.official)}</div>
+        </div>
+      </div>
+      <div class="kv-grid two">
+        <div class="kv-tile"><span>Capital</span><strong>${esc(data.capital)}</strong></div>
+        <div class="kv-tile"><span>Population</span><strong>${esc(data.population)}</strong></div>
+        <div class="kv-tile"><span>Currency</span><strong>${esc(data.currencies)}</strong></div>
+        <div class="kv-tile"><span>Dial</span><strong>${esc(data.dial)}</strong></div>
+      </div>
+      <div class="site-key-hint">Languages: ${esc(data.languages)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "ip_card") {
+    const flag = safeUrl(data.flag);
+    return `<div class="agent-card">
+      <div class="site-head"><span class="tool-badge">${esc(data.mode || "IP")} LOOKUP</span><span class="site-files-cnt">${esc(data.asn || "")}</span></div>
+      <div class="wiki-top">
+        ${flag ? `<img class="country-flag sm" src="${esc(flag)}" alt="" loading="lazy">` : ""}
+        <div class="site-title" style="font-family:var(--mono);font-size:13.5px;">${esc(data.target)}</div>
+      </div>
+      <div class="kv-grid two">
+        <div class="kv-tile"><span>Location</span><strong>${esc(data.location)}</strong></div>
+        <div class="kv-tile"><span>Timezone</span><strong>${esc(data.timezone)}</strong></div>
+      </div>
+      <div class="site-key-hint">ISP: ${esc(data.isp)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "recipe_card") {
+    const img = safeUrl(data.image);
+    const yt = safeUrl(data.youtube);
+    return `<div class="agent-card">
+      <div class="site-head">
+        <span class="tool-badge">RECIPE</span>
+        ${yt ? `<a class="yt-mini-link" href="${esc(yt)}" target="_blank" rel="noopener noreferrer">YouTube</a>` : `<span class="site-files-cnt truncate">${esc(data.meta)}</span>`}
+      </div>
+      ${img ? `<img class="recipe-img" src="${esc(img)}" alt="" loading="lazy">` : ""}
+      <div class="site-title">${esc(data.title)}</div>
+      <div class="site-key-hint">${esc(data.meta)}</div>
+      <div class="chip-row">${(data.ingredients || []).map((i) => `<span class="mini-chip">${esc(i)}</span>`).join("")}</div>
+      <div class="wiki-ext">${esc(data.instructions)}</div>
+    </div>`;
+  }
+
+  if (data.kind === "pokemon_card") {
+    const art = safeUrl(data.artwork);
+    const bars = (data.stats || []).map((s) => `<div class="pk-stat"><span>${esc(s.name)}</span><div class="pk-bar"><i style="width:${Math.min(100, Math.round((s.val / 160) * 100))}%"></i></div><strong>${s.val}</strong></div>`).join("");
+    return `<div class="agent-card">
+      <div class="site-head"><span class="tool-badge">POKÉDEX #${esc(data.id)}</span><span class="site-files-cnt">${esc(data.height)} · ${esc(data.weight)}</span></div>
+      <div class="wiki-top">
+        ${art ? `<img class="poke-img" src="${esc(art)}" alt="" loading="lazy">` : ""}
+        <div style="min-width:0;flex:1;">
+          <div class="site-title">${esc(data.name)}</div>
+          <div class="chip-row" style="margin-top:4px;">${(data.types || []).map((t) => `<span class="mini-chip accent">${esc(t)}</span>`).join("")}</div>
+        </div>
+      </div>
+      <div class="pk-stats">${bars}</div>
+    </div>`;
+  }
+
+  if (data.kind === "info_list" && Array.isArray(data.items) && data.items.length) {
+    const rows = data.items.slice(0, 6).map((it) => {
+      const link = safeUrl(it.url);
+      const thumb = safeUrl(it.thumb);
+      const inner = `${thumb ? `<img class="info-thumb" src="${esc(thumb)}" alt="" loading="lazy">` : ""}
+        <div class="info-row-meta">
+          <div class="info-row-title">${esc(it.title)}</div>
+          ${it.sub ? `<div class="info-row-sub truncate">${esc(it.sub)}</div>` : ""}
+        </div>
+        ${it.badge ? `<span class="info-badge">${esc(it.badge)}</span>` : ""}`;
+      return link
+        ? `<a class="info-row" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+        : `<div class="info-row">${inner}</div>`;
+    }).join("");
+    return `<div class="agent-card media-card">
+      <div class="site-head" style="padding:2px 4px 0;"><span class="tool-badge">${esc(data.heading || "RESULTS")}</span></div>
+      <div class="media-list">${rows}</div>
+    </div>`;
+  }
+
+  if (data.kind === "fun_card") {
+    return `<div class="agent-card fun-card">
+      <span class="tool-badge" style="align-self:flex-start;">${esc(data.tag || "NOTE")}</span>
+      <div class="fun-title">${esc(data.title)}</div>
+      ${data.body ? `<div class="fun-body">${esc(data.body)}</div>` : ""}
+    </div>`;
+  }
+
+  if (data.kind === "trivia_card" && Array.isArray(data.options)) {
+    const opts = data.options.map((o, i) => `<button type="button" class="trivia-opt" data-trivia-opt="${i}" data-trivia-ans="${Number(data.correctIndex)}">${esc(o)}</button>`).join("");
+    return `<div class="agent-card trivia-card">
+      <div class="site-head"><span class="tool-badge">TRIVIA · ${esc(String(data.difficulty || "").toUpperCase())}</span><span class="site-files-cnt truncate">${esc(data.category)}</span></div>
+      <div class="trivia-q">${esc(data.question)}</div>
+      <div class="media-list">${opts}</div>
+    </div>`;
+  }
+
   return "";
 }
 
@@ -317,7 +536,7 @@ export function renderMessages(container, msgs, handlers) {
         <div style="display:flex;align-items:center;gap:6px;font-size:18px;font-weight:700;">TUNSA AI ${verifiedBadgeHtml(16)}</div>
         <span class="ai-tag-pill">ASCloud</span>
         <div class="ai-starters">
-          ${["Build a portfolio site", "Play Mockingbird", "Give me a tempmail", "Search YT lo-fi beats"].map((p) =>
+          ${["Weather in Delhi", "BTC & ETH price", "Play Mockingbird", "Mockingbird lyrics", "Give me a tempmail", "Build a portfolio site"].map((p) =>
             `<button type="button" class="ai-starter-chip" data-starter="${esc(p)}">${esc(p)}</button>`
           ).join("")}
         </div>
@@ -418,7 +637,7 @@ export function renderMessages(container, msgs, handlers) {
   }
 
   container.innerHTML = html;
-  // Gracefully swap broken external cover-art thumbnails to crisp ♪ fallback
+  // Gracefully swap broken external cover-art / card thumbnails
   container.querySelectorAll(".track-art img").forEach((img) => {
     img.addEventListener("error", () => {
       const fb = document.createElement("span");
@@ -426,6 +645,9 @@ export function renderMessages(container, msgs, handlers) {
       fb.textContent = "♪";
       img.replaceWith(fb);
     }, { once: true });
+  });
+  container.querySelectorAll(".wiki-thumb, .country-flag, .info-thumb, .recipe-img, .poke-img").forEach((img) => {
+    img.addEventListener("error", () => img.remove(), { once: true });
   });
   bindMessageEvents(container, visible, handlers);
 }
@@ -435,6 +657,22 @@ function bindMessageEvents(container, msgs, handlers) {
 
   // Click handlers (reactions, reply jump, hover bar, lightbox, polls, sender profile)
   container.onclick = (e) => {
+    const trBtn = e.target.closest("[data-trivia-opt]");
+    if (trBtn) {
+      const card = trBtn.closest(".trivia-card");
+      if (!card || card.dataset.answered === "1") return;
+      card.dataset.answered = "1";
+      const pick = Number(trBtn.dataset.triviaOpt);
+      const ans = Number(trBtn.dataset.triviaAns);
+      card.querySelectorAll("[data-trivia-opt]").forEach((b) => {
+        const i = Number(b.dataset.triviaOpt);
+        b.disabled = true;
+        if (i === ans) b.classList.add("correct");
+        else if (i === pick) b.classList.add("wrong");
+      });
+      toast(pick === ans ? "Correct!" : "Not quite — green marks the answer");
+      return;
+    }
     const inboxBtn = e.target.closest("[data-open-inbox-token]");
     if (inboxBtn) {
       handlers.onOpenTempMail?.(inboxBtn.dataset.openInboxAddr, inboxBtn.dataset.openInboxToken);

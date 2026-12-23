@@ -700,6 +700,10 @@ function guessAgentStatusLabel(rawText) {
   if (/\btnsa_[A-Za-z0-9_-]{10,}\b/.test(t)) return "Verifying key & updating site...";
   if (/\b(temp\s*-?\s*mail|temporary\s*(e-?mail|mail)|disposable\s*(e-?mail|mail)|burner\s*mail|\/tempmail)\b/i.test(t)) return "Creating temporary inbox...";
   if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) return "Designing & deploying flagship site...";
+  if (/\b(weather|mausam|forecast|temperature)\b/i.test(t)) return "Checking live weather...";
+  if (/\b(crypto|btc|bitcoin|eth|solana|doge)\b/i.test(t) || /\d+\s*[a-z]{3}\s+(?:to|in)\s+[a-z]{3}\b/i.test(t)) return "Fetching live rates...";
+  if (/\blyrics\b/i.test(t)) return "Fetching lyrics...";
+  if (/\b(news|headlines|space\s*news)\b/i.test(t)) return "Loading live headlines...";
   if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|m4a|gaana|gana|track)\b/i.test(t)) return "Fetching direct song...";
   if (/\b(youtube|yt)\b/i.test(t)) return "Searching YouTube...";
   return "Thinking";
@@ -750,6 +754,9 @@ function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
               fb.textContent = "♪";
               img.replaceWith(fb);
             }, { once: true });
+          });
+          slot.querySelectorAll(".wiki-thumb, .country-flag, .info-thumb, .recipe-img, .poke-img").forEach((img) => {
+            img.addEventListener("error", () => img.remove(), { once: true });
           });
           if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 340) {
             requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
