@@ -56,8 +56,8 @@ export function buildAgentCardHtml(data) {
   if (data.kind === "tempmail" && data.address && data.inboxToken) {
     return `<div class="agent-card tm-card">
       <div class="site-head">
-        <span class="tm-badge">TEMP MAIL · 1HR</span>
-        <span class="site-files-cnt">${esc(data.domain || "disposable")}</span>
+        <span class="tm-badge">TEMP MAIL</span>
+        <span class="site-files-cnt truncate">${esc(data.domain || "disposable")}</span>
       </div>
       <div class="tm-addr-row">
         <code class="tm-addr-text truncate">${esc(data.address)}</code>
@@ -88,7 +88,7 @@ export function buildAgentCardHtml(data) {
         <div class="track-art">${art}</div>
         <div class="track-meta">
           <div class="track-title truncate">${esc(t.title || "Untitled")}</div>
-          <div class="track-sub truncate">${esc(metaParts)}<span class="track-tag">${esc(tagLabel)}</span>${watchUrl ? `<a class="yt-mini-link" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YT</a>` : ""}</div>
+          <div class="track-sub"><span class="track-sub-txt truncate">${esc(metaParts)}</span><span class="track-tag">${esc(tagLabel)}</span>${watchUrl ? `<a class="yt-mini-link" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YT</a>` : ""}</div>
           <div class="track-prog"><div class="track-prog-fill"></div></div>
         </div>
         <div class="track-actions">
@@ -284,7 +284,14 @@ export function renderMessages(container, msgs, handlers) {
   }
   const isGroup = state.activeChat && state.activeChat.type !== "direct" && state.activeChat.type !== "saved" && state.activeChat.type !== "ai";
   const q = state.chatSearchQuery || "";
-  const visible = msgs.filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)));
+  const visible = msgs
+    .filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)))
+    .slice()
+    .sort((a, b) => {
+      const dt = Number(a.timestamp || 0) - Number(b.timestamp || 0);
+      if (dt !== 0) return dt;
+      return (a.isAi ? 1 : 0) - (b.isAi ? 1 : 0);
+    });
 
   if (!visible.length) {
     if (state.activeChat?.type === "ai") {

@@ -675,10 +675,11 @@ async function sendPayload(chatId, extra = {}) {
   try {
     const res = await api.sendMessage(msg);
     if (res.message) {
-      const idx = state.messages[chatId].findIndex((x) => x.id === cid);
+      const idx = state.messages[chatId].findIndex((x) => x.id === cid || x.id === res.message.id);
       const ackMsg = { ...res.message, timestamp: Math.min(Number(msg.timestamp || Date.now()), Number(res.message.timestamp || Date.now())), _pending: false };
       if (idx >= 0) state.messages[chatId][idx] = ackMsg;
       else state.messages[chatId].push(ackMsg);
+      state.messages[chatId].sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)) || ((a.isAi ? 1 : 0) - (b.isAi ? 1 : 0)));
       saveChatMsgsCache(chatId, state.messages[chatId]);
       if (chatId === state.activeChatId && !state.messages[chatId].some((m) => m._streaming)) {
         renderCurrentMessages(false);

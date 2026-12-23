@@ -748,9 +748,9 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
   color: #ff9c96;
   font-size: 12px;
 }
-.site-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.site-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .site-badge {
-  display: inline-flex; align-items: center;
+  display: inline-flex; align-items: center; white-space: nowrap; flex-shrink: 0;
   padding: 2px 7px; border-radius: 99px;
   font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
   color: #6ee7a8; background: rgba(52, 199, 89, 0.14); border: 1px solid rgba(52, 199, 89, 0.30);
@@ -758,7 +758,7 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 .site-badge.is-update {
   color: #f4b28f; background: rgba(224, 106, 70, 0.16); border-color: rgba(224, 106, 70, 0.32);
 }
-.site-files-cnt { font-family: var(--mono); font-size: 10px; color: var(--text-mute); }
+.site-files-cnt { font-family: var(--mono); font-size: 10px; color: var(--text-mute); min-width: 0; }
 .site-title { font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
 .site-url-row {
   display: flex; align-items: center; gap: 6px;
@@ -819,10 +819,11 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
 .track-art-fb { font-size: 18px; color: #f4b28f; }
 .track-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .track-title { font-size: 12.5px; font-weight: 650; color: var(--text); }
-.track-sub { font-size: 11px; color: var(--text-mute); display: flex; align-items: center; gap: 5px; }
+.track-sub { font-size: 11px; color: var(--text-mute); display: flex; align-items: center; gap: 4px; min-width: 0; }
+.track-sub-txt { flex: 1; min-width: 0; }
 .track-tag {
   font-family: var(--mono); font-size: 8.5px; font-weight: 700;
-  padding: 1px 4px; border-radius: 4px; flex-shrink: 0;
+  padding: 1px 4px; border-radius: 4px; flex-shrink: 0; white-space: nowrap;
   background: rgba(224, 106, 70, 0.16); color: #f4b28f;
 }
 .track-prog { height: 2.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 2px; }
@@ -892,7 +893,7 @@ mark.hl { background: var(--amber); color: #000; border-radius: 3px; padding: 0 
   background: linear-gradient(160deg, rgba(16, 22, 28, 0.92), rgba(12, 13, 16, 0.92));
 }
 .tm-badge {
-  display: inline-flex; align-items: center;
+  display: inline-flex; align-items: center; white-space: nowrap; flex-shrink: 0;
   padding: 2px 7px; border-radius: 99px;
   font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
   color: #7cc4ff; background: rgba(94, 173, 242, 0.14); border: 1px solid rgba(94, 173, 242, 0.30);

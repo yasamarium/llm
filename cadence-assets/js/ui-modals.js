@@ -121,7 +121,7 @@ export function openTempMailModal({ address, inboxToken }) {
       const inner = rawHtml && /<[a-z][\s\S]*>/i.test(rawHtml)
         ? rawHtml
         : `<pre style="white-space:pre-wrap;font-family:system-ui,sans-serif;font-size:13.5px;line-height:1.55;margin:0;">${esc(fallbackText || rawHtml || "")}</pre>`;
-      return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;padding:14px;background:#faf8f5;color:#1b1917;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13.5px;line-height:1.55;word-break:break-word;}img{max-width:100%;height:auto;}a{color:#b84c29;}</style></head><body>${inner}</body></html>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;padding:14px;background:#faf8f5;color:#1b1917;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13.5px;line-height:1.55;word-break:break-word;overflow-wrap:anywhere;}pre{white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:anywhere!important;margin:0;font-family:inherit;}img{max-width:100%;height:auto;}a{color:#b84c29;}</style></head><body>${inner}</body></html>`;
     };
 
     const renderView = () => {
