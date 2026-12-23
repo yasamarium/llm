@@ -1,12 +1,170 @@
 // cadence/js/ui-chat.js — High-Performance Grouped Message Renderer, Voice Player, Polls, Swipe-to-Reply & Hover Actions
 import {
-  state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur, isVerifiedEntity, verifiedBadgeHtml,
+  state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur,
+  isVerifiedEntity, verifiedBadgeHtml, copyTextSafe, toast,
 } from "./state.js";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 const activeAudio = { el: null, btn: null, bars: [], speed: 1 };
+const activeTrack = { el: null, btn: null, fill: null };
 let lastRenderedChatId = null;
 const settledMsgIds = new Set();
+
+function safeUrl(raw) {
+  const s = String(raw || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "";
+}
+
+export function buildAgentCardHtml(data) {
+  if (!data || typeof data !== "object") return "";
+  if (data.kind === "site_deploy") {
+    const liveUrl = safeUrl(data.url);
+    const displayUrl = liveUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+    const badgeText = data.keyCheckOnly
+      ? "KEY VERIFIED"
+      : data.isUpdate
+        ? `UPDATED · v${Number(data.version || 2)}`
+        : "LIVE STATIC SITE";
+    const badgeCls = data.isUpdate ? "is-update" : "";
+    const keyBlock = data.editKey
+      ? `<div class="site-key-box">
+          <div class="site-key-top">
+            <span class="site-key-label">EDIT KEY</span>
+            <button type="button" class="agent-mini-btn" data-copy-val="${esc(data.editKey)}" data-copy-lbl="Edit key copied">${ICONS.copy}<span>Copy</span></button>
+          </div>
+          <code class="site-key-val">${esc(data.editKey)}</code>
+          <div class="site-key-hint">Send this key + changes to edit anytime</div>
+        </div>`
+      : data.isUpdate
+        ? `<div class="site-key-hint" style="margin-top:2px;">Same edit key stays active for future edits.</div>`
+        : "";
+    return `<div class="agent-card site-card">
+      <div class="site-head">
+        <span class="site-badge ${badgeCls}">${esc(badgeText)}</span>
+        ${Array.isArray(data.files) && data.files.length ? `<span class="site-files-cnt">${data.files.length} ${data.files.length === 1 ? "file" : "files"}</span>` : ""}
+      </div>
+      <div class="site-title">${esc(data.title || data.slug || "Static Site")}</div>
+      <div class="site-url-row">
+        <span class="site-url-text truncate">${esc(displayUrl)}</span>
+        <button type="button" class="agent-mini-btn" data-copy-val="${esc(liveUrl)}" data-copy-lbl="Link copied" title="Copy URL">${ICONS.copy}</button>
+        <a class="agent-open-btn" href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer">Open</a>
+      </div>
+      ${keyBlock}
+    </div>`;
+  }
+
+  if (data.kind === "site_error") {
+    return `<div class="agent-card site-err-card">${esc(data.message || "Could not verify edit key.")}</div>`;
+  }
+
+  if (data.kind === "media_audio" && Array.isArray(data.tracks) && data.tracks.length) {
+    const rows = data.tracks.slice(0, 5).map((t) => {
+      const streamUrl = safeUrl(t.streamUrl);
+      const artUrl = safeUrl(t.artwork);
+      const dlUrl = safeUrl(t.downloadUrl || t.streamUrl);
+      const art = artUrl
+        ? `<img src="${esc(artUrl)}" alt="" loading="lazy">`
+        : `<span class="track-art-fb">♪</span>`;
+      const metaParts = [t.artist || "Artist", t.duration || ""].filter(Boolean).join(" · ");
+      return `<div class="track-row" data-track-id="${esc(t.id)}">
+        <div class="track-art">${art}</div>
+        <div class="track-meta">
+          <div class="track-title truncate">${esc(t.title || "Untitled")}</div>
+          <div class="track-sub truncate">${esc(metaParts)}${t.isPreview ? `<span class="track-tag">30s</span>` : `<span class="track-tag">MP3</span>`}</div>
+          <div class="track-prog"><div class="track-prog-fill"></div></div>
+        </div>
+        <div class="track-actions">
+          ${streamUrl ? `<button type="button" class="track-play-btn" data-track-play="${esc(streamUrl)}" aria-label="Play">${ICONS.play}</button>` : ""}
+          ${dlUrl ? `<a class="track-dl-btn" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" download="${esc((t.title || "track").replace(/[^\w\s-]/g, "").trim() + ".mp3")}" title="Download">${ICONS.download}</a>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="agent-card media-card"><div class="media-list">${rows}</div></div>`;
+  }
+
+  if (data.kind === "media_video" && Array.isArray(data.videos) && data.videos.length) {
+    const rows = data.videos.slice(0, 5).map((v) => {
+      const watchUrl = safeUrl(v.url);
+      const thumb = safeUrl(v.thumbnail);
+      const dlUrl = safeUrl(v.downloadUrl || "");
+      const meta = [v.channel, v.views].filter(Boolean).join(" · ");
+      return `<div class="yt-row">
+        <a class="yt-thumb-wrap" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">
+          ${thumb ? `<img class="yt-thumb" src="${esc(thumb)}" alt="" loading="lazy">` : `<div class="yt-thumb"></div>`}
+          ${v.duration ? `<span class="yt-dur">${esc(v.duration)}</span>` : ""}
+        </a>
+        <div class="yt-meta">
+          <a class="yt-title" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">${esc(v.title || "Video")}</a>
+          <div class="yt-sub truncate">${esc(meta || "YouTube")}</div>
+        </div>
+        ${dlUrl ? `<a class="track-dl-btn" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" title="Audio link">${ICONS.download}</a>` : ""}
+      </div>`;
+    }).join("");
+    return `<div class="agent-card media-card"><div class="media-list">${rows}</div></div>`;
+  }
+
+  return "";
+}
+
+function stopActiveTrack() {
+  if (activeTrack.el) {
+    try { activeTrack.el.pause(); } catch {}
+    if (activeTrack.btn) activeTrack.btn.innerHTML = ICONS.play;
+    if (activeTrack.fill) activeTrack.fill.style.width = "0%";
+    activeTrack.el = null;
+    activeTrack.btn = null;
+    activeTrack.fill = null;
+  }
+}
+
+function stopActiveVoice() {
+  if (activeAudio.el) {
+    try { activeAudio.el.pause(); } catch {}
+    if (activeAudio.btn) activeAudio.btn.innerHTML = ICONS.play;
+    activeAudio.bars.forEach((b) => b.classList.remove("played"));
+    activeAudio.el = null;
+    activeAudio.btn = null;
+    activeAudio.bars = [];
+  }
+}
+
+function toggleTrackPlayback(row, btn, url) {
+  stopActiveVoice();
+  if (activeTrack.btn === btn && activeTrack.el) {
+    if (activeTrack.el.paused) {
+      activeTrack.el.play().catch(() => { btn.innerHTML = ICONS.play; toast("Audio unavailable"); });
+      btn.innerHTML = ICONS.pause;
+    } else {
+      activeTrack.el.pause();
+      btn.innerHTML = ICONS.play;
+    }
+    return;
+  }
+  stopActiveTrack();
+  const fill = row?.querySelector(".track-prog-fill") || null;
+  const el = new Audio(url);
+  el.preload = "auto";
+  activeTrack.el = el;
+  activeTrack.btn = btn;
+  activeTrack.fill = fill;
+  btn.innerHTML = ICONS.pause;
+  el.ontimeupdate = () => {
+    if (!fill || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    fill.style.width = `${Math.min(100, (el.currentTime / el.duration) * 100)}%`;
+  };
+  el.onended = () => {
+    btn.innerHTML = ICONS.play;
+    if (fill) fill.style.width = "0%";
+  };
+  el.onerror = () => {
+    btn.innerHTML = ICONS.play;
+    toast("Stream unavailable — try download");
+  };
+  el.play().catch(() => {
+    btn.innerHTML = ICONS.play;
+    toast("Tap again to play");
+  });
+}
 
 export function renderRichText(raw, query = "") {
   let s = esc(raw || "");
@@ -117,7 +275,7 @@ export function renderMessages(container, msgs, handlers) {
         <div style="display:flex;align-items:center;gap:6px;font-size:18px;font-weight:700;">TUNSA AI ${verifiedBadgeHtml(16)}</div>
         <span class="ai-tag-pill">ASCloud</span>
         <div class="ai-starters">
-          ${["Summarize today", "Write clean code", "Brainstorm ideas", "Explain simply"].map((p) =>
+          ${["Build a portfolio site", "Play Mockingbird", "Search YT lo-fi beats", "Explain simply"].map((p) =>
             `<button type="button" class="ai-starter-chip" data-starter="${esc(p)}">${esc(p)}</button>`
           ).join("")}
         </div>
@@ -169,8 +327,11 @@ export function renderMessages(container, msgs, handlers) {
       ? `${verifiedBadgeHtml(13)}<span class="ai-tag-pill">ASCloud</span>`
       : (isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : "");
     const textInner = m._thinking
-      ? `<div class="tunsa-thinking"><div class="tunsa-bars"><i></i><i></i><i></i><i></i></div><span>Thinking</span></div>`
+      ? `<div class="tunsa-thinking"><div class="tunsa-bars"><i></i><i></i><i></i><i></i></div><span>${esc(m._thinkingLabel || "Thinking")}</span></div>`
       : `${(m.text || m._streaming) && !m.poll ? `<span class="msg-text" data-stream-id="${esc(m.id)}">${renderRichText(m.text || "", q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
+    const agentSlotHtml = isAiMsg && !m._thinking
+      ? `<div class="agent-slot" data-agent-id="${esc(m.id)}">${m._streaming ? "" : buildAgentCardHtml(m.agentData)}</div>`
+      : "";
 
     const bodyHtml = m.deletedForAll
       ? `<span>Message deleted</span>`
@@ -183,6 +344,7 @@ export function renderMessages(container, msgs, handlers) {
         </div>` : ""}
         ${buildMediaHtml(m, myUser)}
         ${textInner}
+        ${agentSlotHtml}
       `;
 
     const reactions = m.reactions && typeof m.reactions === "object"
@@ -222,6 +384,16 @@ function bindMessageEvents(container, msgs, handlers) {
 
   // Click handlers (reactions, reply jump, hover bar, lightbox, polls, sender profile)
   container.onclick = (e) => {
+    const copyBtn = e.target.closest("[data-copy-val]");
+    if (copyBtn) {
+      copyTextSafe(copyBtn.dataset.copyVal).then((ok) => toast(ok ? (copyBtn.dataset.copyLbl || "Copied") : "Copy failed"));
+      return;
+    }
+    const trackPlay = e.target.closest("[data-track-play]");
+    if (trackPlay) {
+      toggleTrackPlayback(trackPlay.closest(".track-row"), trackPlay, trackPlay.dataset.trackPlay);
+      return;
+    }
     const reactBtn = e.target.closest("[data-react-msg]");
     if (reactBtn) {
       handlers.onReact(reactBtn.dataset.reactMsg, reactBtn.dataset.reactEmoji);
@@ -353,11 +525,8 @@ function toggleVoicePlayback(player, btn) {
     }
     return;
   }
-  if (activeAudio.el) {
-    activeAudio.el.pause();
-    if (activeAudio.btn) activeAudio.btn.innerHTML = ICONS.play;
-    activeAudio.bars.forEach((b) => b.classList.remove("played"));
-  }
+  stopActiveTrack();
+  stopActiveVoice();
   const el = new Audio(url);
   el.playbackRate = activeAudio.speed;
   activeAudio.el = el;

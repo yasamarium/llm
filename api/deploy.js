@@ -438,6 +438,148 @@ async function handleServeSite(req, res) {
   return res.status(404).send("Unsupported deployment type");
 }
 
+const AGENT_ALLOWED_EXTS = new Set([
+  ".html", ".htm", ".css", ".js", ".mjs", ".json", ".svg", ".txt", ".md", ".xml", ".webmanifest"
+]);
+
+export async function readDeployStorageJson(filePath) {
+  const file = await getStorageFile(filePath);
+  if (!file || !file.content) return null;
+  try {
+    return {
+      sha: file.sha,
+      data: JSON.parse(Buffer.from(file.content, "base64").toString("utf8")),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function writeDeployStorageJson(filePath, obj, commitMsg = "Update metadata", knownSha = null) {
+  let sha = knownSha;
+  if (!sha) {
+    const existing = await getStorageFile(filePath);
+    sha = existing?.sha || null;
+  }
+  const b64 = Buffer.from(JSON.stringify(obj, null, 2), "utf8").toString("base64");
+  const out = await putStorageFile(filePath, b64, commitMsg, sha);
+  return out?.content?.sha || null;
+}
+
+export async function readStaticSiteFiles(slugRaw) {
+  const slug = sanitizeSlug(slugRaw || "");
+  if (!slug) return null;
+  const manifest = await getManifest(slug);
+  if (!manifest || manifest.type !== "files") return null;
+  const filePaths = Array.isArray(manifest.files) ? manifest.files.slice(0, 12) : [manifest.entryFile || "index.html"];
+  const files = {};
+  for (const fp of filePaths) {
+    const clean = sanitizeFilePath(fp);
+    if (!clean) continue;
+    const f = await getStorageFile(`sites/${slug}/files/${clean}`);
+    if (!f) continue;
+    try {
+      let text = "";
+      if (f.content) text = Buffer.from(f.content, "base64").toString("utf8");
+      else if (f.download_url) {
+        const dl = await fetch(f.download_url, { headers: ghHeaders(), signal: AbortSignal.timeout(8000) });
+        if (dl.ok) text = await dl.text();
+      }
+      if (text && text.length <= 120000) files[clean] = text;
+    } catch {}
+  }
+  return { manifest, files };
+}
+
+export async function deployStaticSiteFiles({ files, title, slug: preferredSlug = "", updateExisting = false, host = "asllm.vercel.app" }) {
+  const normalized = [];
+  const entries = Array.isArray(files)
+    ? files
+    : Object.entries(files || {}).map(([path, content]) => ({ path, content }));
+
+  if (!entries.length) throw new Error("No static files provided.");
+  if (entries.length > 20) throw new Error("Maximum 20 static files per deployment.");
+
+  for (const f of entries) {
+    const cleanPath = sanitizeFilePath(f.path || f.name || "");
+    if (!cleanPath) continue;
+    const dot = cleanPath.lastIndexOf(".");
+    const ext = dot >= 0 ? cleanPath.slice(dot).toLowerCase() : "";
+    if (!AGENT_ALLOWED_EXTS.has(ext)) continue;
+    const contentStr = String(f.content ?? "");
+    if (Buffer.byteLength(contentStr, "utf8") > 512 * 1024) {
+      throw new Error(`File ${cleanPath} exceeds static size limit (512 KB).`);
+    }
+    normalized.push({ path: cleanPath, contentB64: Buffer.from(contentStr, "utf8").toString("base64") });
+  }
+
+  if (!normalized.length) throw new Error("No valid static web files (HTML/CSS/JS) generated.");
+
+  const hasIndex = normalized.some((f) => f.path.toLowerCase() === "index.html");
+  const firstHtml = normalized.find((f) => /\.html?$/i.test(f.path));
+  const entryFile = hasIndex ? "index.html" : (firstHtml ? firstHtml.path : normalized[0].path);
+
+  let slug = sanitizeSlug(preferredSlug || "");
+  let existingManifest = null;
+  let existingManifestSha = null;
+
+  if (updateExisting) {
+    if (!slug) throw new Error("Target site slug is missing.");
+    const mf = await getStorageFile(`sites/${slug}/manifest.json`);
+    if (mf?.content) {
+      existingManifestSha = mf.sha;
+      try { existingManifest = JSON.parse(Buffer.from(mf.content, "base64").toString("utf8")); } catch {}
+    }
+  } else {
+    if (slug && (slug.length < 3 || RESERVED_SLUGS.has(slug))) slug = "";
+    if (slug) {
+      const taken = await getManifest(slug);
+      if (taken) slug = `${slug.slice(0, 28)}-${generateSlug(4)}`;
+    }
+    if (!slug) slug = await resolveUniqueSlug("");
+  }
+
+  for (const f of normalized) {
+    const existingFile = await getStorageFile(`sites/${slug}/files/${f.path}`);
+    await putStorageFile(
+      `sites/${slug}/files/${f.path}`,
+      f.contentB64,
+      `${updateExisting ? "Update" : "Deploy"} ${slug}: ${f.path}`,
+      existingFile?.sha || null
+    );
+  }
+
+  const now = Date.now();
+  const mergedFileNames = updateExisting && Array.isArray(existingManifest?.files)
+    ? Array.from(new Set([...existingManifest.files, ...normalized.map((f) => f.path)]))
+    : normalized.map((f) => f.path);
+
+  const manifest = {
+    ...(existingManifest || {}),
+    slug,
+    title: String(title || existingManifest?.title || slug).trim().slice(0, 60),
+    type: "files",
+    entryFile,
+    fileCount: mergedFileNames.length,
+    files: mergedFileNames,
+    source: "tunsa_agent",
+    createdAt: existingManifest?.createdAt || now,
+    updatedAt: now,
+  };
+
+  await putStorageFile(
+    `sites/${slug}/manifest.json`,
+    Buffer.from(JSON.stringify(manifest, null, 2)).toString("base64"),
+    `${updateExisting ? "Update" : "Create"} static deployment: ${slug}`,
+    existingManifestSha
+  );
+  manifestCache.set(slug, { data: manifest, ts: now });
+
+  const cleanHost = String(host || "asllm.vercel.app").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const liveUrl = `https://${cleanHost}/site/${slug}/`;
+  return { slug, liveUrl, manifest };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");

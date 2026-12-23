@@ -7,7 +7,7 @@ import {
 } from "./state.js";
 import { api, CadenceLiveClient } from "./api.js";
 import { cadenceUploadFile, VoiceRecorder, compressAvatar } from "./media.js";
-import { renderMessages, renderRichText } from "./ui-chat.js";
+import { renderMessages, renderRichText, buildAgentCardHtml } from "./ui-chat.js";
 import {
   openProfileModal, openNewChatModal, openCreateGroupModal, openPollModal,
   openStatusComposer, openStoryViewer, openLightbox, openEmojiPicker,
@@ -692,8 +692,17 @@ async function sendPayload(chatId, extra = {}) {
   }
 }
 
+function guessAgentStatusLabel(rawText) {
+  const t = String(rawText || "");
+  if (/\btnsa_[A-Za-z0-9_-]{10,}\b/.test(t)) return "Verifying key & updating site...";
+  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) return "Building & deploying site...";
+  if (/\b(youtube|yt)\b/i.test(t)) return "Searching YouTube...";
+  if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|gaana|gana|track)\b/i.test(t)) return "Fetching audio...";
+  return "Thinking";
+}
+
 // Surgical 60 FPS in-place DOM typewriter (ZERO full-list innerHTML rebuild, ZERO flicker!)
-function animateTunsaReveal(chatId, msgObj, fullText) {
+function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
   const words = fullText.split(/(\s+)/);
   let i = 0;
   let built = "";
@@ -701,6 +710,7 @@ function animateTunsaReveal(chatId, msgObj, fullText) {
   msgObj._thinking = false;
   msgObj._streaming = true;
   msgObj.text = "";
+  msgObj.agentData = agentData || null;
 
   // Initial render once to mount the single [data-stream-id] span
   if (chatId === state.activeChatId) renderCurrentMessages(true);
@@ -725,6 +735,15 @@ function animateTunsaReveal(chatId, msgObj, fullText) {
     } else {
       msgObj._streaming = false;
       msgObj.text = fullText;
+      if (chatId === state.activeChatId && agentData) {
+        const slot = document.querySelector(`[data-agent-id="${CSS.escape(msgObj.id)}"]`);
+        if (slot) {
+          slot.innerHTML = buildAgentCardHtml(agentData);
+          if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 340) {
+            requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+          }
+        }
+      }
       saveChatMsgsCache(chatId, state.messages[chatId] || []);
       updateConvoPreview(chatId, msgObj);
     }
@@ -746,6 +765,7 @@ async function triggerTunsaAi(chatId, promptMsg) {
     timestamp: Date.now(),
     status: "read",
     _thinking: true,
+    _thinkingLabel: guessAgentStatusLabel(promptMsg.text),
   };
   if (!state.messages[chatId]) state.messages[chatId] = [];
   state.messages[chatId].push(waitMsg);
@@ -767,10 +787,10 @@ async function triggerTunsaAi(chatId, promptMsg) {
     if (!aiMsg?.text) throw new Error("Empty response");
     const list = state.messages[chatId] || [];
     const idx = list.findIndex((x) => x.id === tempId);
-    const liveObj = { ...aiMsg, _thinking: false, _streaming: true, text: "" };
+    const liveObj = { ...aiMsg, _thinking: false, _streaming: true, text: "", agentData: aiMsg.agentData || null };
     if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
     saveChatMsgsCache(chatId, list);
-    animateTunsaReveal(chatId, liveObj, aiMsg.text);
+    animateTunsaReveal(chatId, liveObj, aiMsg.text, aiMsg.agentData || null);
   } catch (err) {
     const list = state.messages[chatId] || [];
     const idx = list.findIndex((x) => x.id === tempId);
