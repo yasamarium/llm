@@ -1,6 +1,6 @@
 // cadence/js/ui-chat.js — High-Performance Grouped Message Renderer, Voice Player, Polls, Swipe-to-Reply & Hover Actions
 import {
-  state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur,
+  state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur, isVerifiedEntity, verifiedBadgeHtml,
 } from "./state.js";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
@@ -140,7 +140,7 @@ export function renderMessages(container, msgs, handlers) {
     const bodyHtml = m.deletedForAll
       ? `<span>Message deleted</span>`
       : `
-        ${isGroup && !isOut && !samePrev ? `<div class="msg-sender" data-open-user="${esc(m.sender)}">${esc(m.senderName || m.sender)}</div>` : ""}
+        ${isGroup && !isOut && !samePrev ? `<div class="msg-sender" data-open-user="${esc(m.sender)}">${esc(m.senderName || m.sender)}${isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : ""}</div>` : ""}
         ${m.forwardedFrom ? `<div class="msg-fwd">${ICONS.forward}<span>${esc(m.forwardedFrom)}</span></div>` : ""}
         ${m.replyTo?.id ? `<div class="msg-reply-box" data-jump="${esc(m.replyTo.id)}">
           <div class="msg-reply-author">${esc(m.replyTo.senderName || m.replyTo.sender)}</div>

@@ -43,6 +43,75 @@ export const ICONS = {
   plus: `<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
 };
 
+export const VERIFIED_BADGE_PATH = "M 9.58 2.97 Q 12.00 0.50 14.42 2.97 Q 17.75 2.04 18.61 5.39 Q 21.96 6.25 21.03 9.58 Q 23.50 12.00 21.03 14.42 Q 21.96 17.75 18.61 18.61 Q 17.75 21.96 14.42 21.03 Q 12.00 23.50 9.58 21.03 Q 6.25 21.96 5.39 18.61 Q 2.04 17.75 2.97 14.42 Q 0.50 12.00 2.97 9.58 Q 2.04 6.25 5.39 5.39 Q 6.25 2.04 9.58 2.97 Z";
+
+export function isOwnerEntity(entity) {
+  if (!entity) return false;
+  const h = String(entity.username || (entity.type === "direct" ? entity.handle : "") || "").toLowerCase();
+  return h === "as" || entity.role === "owner";
+}
+
+export function isVerifiedEntity(entity) {
+  if (!entity) return false;
+  if (entity.type === "saved") return false;
+  const gOwner = String(entity.owner || "").toLowerCase();
+  return Boolean(entity.verified || isOwnerEntity(entity) || gOwner === "as");
+}
+
+export function verifiedBadgeHtml(size = 15, title = "Verified") {
+  return `<span class="v-seal" title="${title}" aria-label="Verified" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;vertical-align:middle;">
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true">
+      <path d="${VERIFIED_BADGE_PATH}" fill="#1D9BF0"/>
+      <path d="M8.0 12.6L10.7 15.3L16.2 9.4" stroke="#FFFFFF" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </span>`;
+}
+
+export function buildInviteUrl(code) {
+  return `${window.location.origin}/cadence?join=${encodeURIComponent(String(code || "").trim())}`;
+}
+
+export function extractInviteCode(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    if (/^https?:\/\//i.test(s) || s.includes("?join=")) {
+      const u = new URL(s.startsWith("http") ? s : `${window.location.origin}/${s.replace(/^\/+/, "")}`);
+      const jc = u.searchParams.get("join");
+      if (jc) return jc.trim();
+    }
+  } catch {}
+  const m = s.match(/[?&]join=([A-Za-z0-9_-]+)/);
+  if (m) return m[1];
+  return s.replace(/^\/+|\/+$/g, "");
+}
+
+export async function copyTextSafe(text) {
+  const val = String(text || "");
+  if (!val) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(val);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = val;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function hydrateIcons(root = document) {
   root.querySelectorAll("[data-icon]").forEach((el) => {
     const name = el.getAttribute("data-icon");

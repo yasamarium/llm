@@ -1,5 +1,5 @@
 // cadence/js/ui-modals.js — Modals, Sheets, Group Wizard, Profile/Status, Stories, Poll, Emoji, Cmd+K, Lightbox
-import { state, ICONS, esc, avatarHtml, formatLastSeen, toast, saveUiSettings } from "./state.js";
+import { state, ICONS, esc, avatarHtml, formatLastSeen, toast, saveUiSettings, isVerifiedEntity, verifiedBadgeHtml, extractInviteCode } from "./state.js";
 import { api } from "./api.js";
 import { compressAvatar, cadenceUploadFile } from "./media.js";
 
@@ -41,6 +41,37 @@ function openModal(html, onBind) {
   });
   root.querySelectorAll("[data-close-modal]").forEach((b) => b.onclick = closeModal);
   onBind?.(root);
+}
+
+export function openConfirmModal({ title = "Confirm", message = "", confirmLabel = "Confirm", danger = false, onConfirm }) {
+  openModal(`<div class="modal-card" style="max-width:360px;">
+    <div class="modal-head"><span class="modal-title">${esc(title)}</span><button class="btn-icon" data-close-modal>${ICONS.x}</button></div>
+    <div class="modal-body" style="padding:18px 18px 8px;">
+      <p style="font-size:13.5px;color:var(--text-dim);line-height:1.5;">${esc(message)}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="button" class="btn ${danger ? "btn-danger" : "btn-accent"}" id="cfmOkBtn">${esc(confirmLabel)}</button>
+    </div>
+  </div>`, (root) => {
+    root.querySelector("#cfmOkBtn").onclick = async () => {
+      const btn = root.querySelector("#cfmOkBtn");
+      btn.disabled = true;
+      try { await onConfirm?.(); } finally { closeModal(); }
+    };
+  });
+}
+
+export function openAlertModal({ title = "Notice", message = "", okLabel = "OK" }) {
+  openModal(`<div class="modal-card" style="max-width:360px;">
+    <div class="modal-head"><span class="modal-title">${esc(title)}</span><button class="btn-icon" data-close-modal>${ICONS.x}</button></div>
+    <div class="modal-body" style="padding:18px 18px 8px;">
+      <p style="font-size:13.5px;color:var(--text-dim);line-height:1.5;">${esc(message)}</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" data-close-modal>${esc(okLabel)}</button>
+    </div>
+  </div>`);
 }
 
 // 1. Profile & Live Status Editor
@@ -131,7 +162,7 @@ export function openNewChatModal(onSelectUser, onJoinInvite) {
       list.innerHTML = users.map((u) => `<button type="button" class="user-pick-row" data-u="${esc(u.username)}">
         ${avatarHtml(u, 36, { dot: true })}
         <div style="min-width:0;flex:1;">
-          <div style="font-weight:600;display:flex;align-items:center;gap:5px;">${esc(u.displayName || u.username)}${u.role === "owner" ? `<span class="badge-owner">Owner</span>` : ""}</div>
+          <div style="font-weight:600;display:flex;align-items:center;gap:5px;">${esc(u.displayName || u.username)}${isVerifiedEntity(u) ? verifiedBadgeHtml(14) : ""}</div>
           <div style="font-size:12px;color:var(--text-mute);">@${esc(u.username)}</div>
         </div>
       </button>`).join("");
@@ -146,8 +177,8 @@ export function openNewChatModal(onSelectUser, onJoinInvite) {
     render("");
     root.querySelector("#ncSearch").oninput = (e) => render(e.target.value);
     root.querySelector("#ncJoinBtn").onclick = async () => {
-      const code = root.querySelector("#ncInvite").value.trim();
-      if (!code) return;
+      const code = extractInviteCode(root.querySelector("#ncInvite").value);
+      if (!code) return toast("Enter invite link or code");
       try {
         const res = await api.joinGroup(code);
         if (res.group) { closeModal(); onJoinInvite(res.group); toast(`Joined ${res.group.name}`); }
@@ -523,7 +554,7 @@ export function openCommandPalette(actions) {
     const inp = root.querySelector("#cmdInp");
     const list = root.querySelector("#cmdList");
     const allItems = [
-      ...state.conversations.map((c) => ({ label: c.name, sub: c.type === "direct" ? `@${c.handle}` : c.type, icon: avatarHtml(c, 28), run: () => actions.openChat(c) })),
+      ...state.conversations.map((c) => ({ label: c.name, sub: c.type === "direct" ? `@${c.handle}` : c.type, icon: avatarHtml(c, 28), verified: isVerifiedEntity(c), run: () => actions.openChat(c) })),
       { label: "New Chat", sub: "Action", icon: ICONS.compose, run: actions.newChat },
       { label: "New Group", sub: "Action", icon: ICONS.groupPlus, run: actions.newGroup },
       { label: "Saved Messages", sub: "Personal", icon: ICONS.bookmark, run: actions.openSaved },
@@ -535,7 +566,7 @@ export function openCommandPalette(actions) {
       const matched = allItems.filter((i) => !lq || i.label.toLowerCase().includes(lq) || (i.sub || "").toLowerCase().includes(lq));
       list.innerHTML = matched.map((it, idx) => `<button type="button" class="cmd-item" data-ci="${idx}">
         <span style="width:28px;display:flex;align-items:center;justify-content:center;">${it.icon}</span>
-        <span style="flex:1;font-weight:600;font-size:13.5px;">${esc(it.label)}</span>
+        <span style="flex:1;font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:5px;">${esc(it.label)}${it.verified ? verifiedBadgeHtml(13) : ""}</span>
         <span style="font-size:11px;color:var(--text-mute);">${esc(it.sub)}</span>
       </button>`).join("");
       list.querySelectorAll("[data-ci]").forEach((b) => {
@@ -558,7 +589,7 @@ export function openSettingsModal(onApply, onLogout, onEditProfile) {
         <div style="display:flex;align-items:center;gap:10px;">
           ${avatarHtml(state.user, 40, { dot: true })}
           <div style="text-align:left;">
-            <div style="font-weight:700;font-size:14px;">${esc(state.user?.displayName || state.user?.username)}</div>
+            <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:5px;">${esc(state.user?.displayName || state.user?.username)}${isVerifiedEntity(state.user) ? verifiedBadgeHtml(15) : ""}</div>
             <div style="font-size:12px;color:var(--text-mute);">@${esc(state.user?.username || "")}</div>
           </div>
         </div>

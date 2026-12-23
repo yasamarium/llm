@@ -2,6 +2,7 @@
 import {
   state, ICONS, hydrateIcons, esc, avatarHtml, formatChatListTime, formatLastSeen,
   dmId, saveAuth, loadSavedAuth, saveDraft, toast, formatBytes, formatDur,
+  isOwnerEntity, isVerifiedEntity, verifiedBadgeHtml, buildInviteUrl, extractInviteCode, copyTextSafe,
 } from "./state.js";
 import { api, CadenceLiveClient } from "./api.js";
 import { cadenceUploadFile, VoiceRecorder, compressAvatar } from "./media.js";
@@ -10,7 +11,10 @@ import {
   openProfileModal, openNewChatModal, openCreateGroupModal, openPollModal,
   openStatusComposer, openStoryViewer, openLightbox, openEmojiPicker,
   openMessageMenu, openForwardModal, openCommandPalette, openSettingsModal,
+  openConfirmModal, openAlertModal,
 } from "./ui-modals.js";
+
+let pendingJoinCode = extractInviteCode(new URLSearchParams(window.location.search).get("join") || "");
 
 const $ = (id) => document.getElementById(id);
 const live = new CadenceLiveClient(handleLiveEvent, handleConnChange);
@@ -120,6 +124,7 @@ function getAllChatsMerged() {
         members: g.members || [],
         admins: g.admins || [],
         owner: g.owner,
+        verified: Boolean(g.verified || (g.owner || "").toLowerCase() === "as"),
         inviteCode: g.inviteCode,
         isPublic: g.isPublic,
         unread: 0,
@@ -133,6 +138,7 @@ function getAllChatsMerged() {
         members: g.members || [],
         admins: g.admins || [],
         owner: g.owner,
+        verified: Boolean(g.verified || (g.owner || "").toLowerCase() === "as"),
         inviteCode: g.inviteCode,
         isPublic: g.isPublic,
         type: g.type || byId.get(g.id).type,
@@ -254,7 +260,7 @@ function renderSidebar() {
         <div class="convo-top">
           <div class="convo-name-row">
             <span class="convo-name">${esc(c.name)}</span>
-            ${c.role === "owner" ? `<span class="badge-owner">Owner</span>` : ""}
+            ${isVerifiedEntity(c) ? verifiedBadgeHtml(14) : ""}
           </div>
           <span class="convo-time${unread > 0 ? " unread" : ""}">${formatChatListTime(c.lastMessage?.time)}</span>
         </div>
@@ -320,7 +326,7 @@ function updateChatHeader() {
     ? `<div class="av" style="width:36px;height:36px;"><div class="av-inner" style="background:var(--accent);">${ICONS.bookmark}</div></div>`
     : avatarHtml({ ...c, ...(pres || {}) }, 36, { dot: c.type === "direct" });
   $("chatHeadName").textContent = c.name;
-  $("chatHeadBadges").innerHTML = c.role === "owner" ? `<span class="badge-owner">Owner</span>` : "";
+  $("chatHeadBadges").innerHTML = isVerifiedEntity(c) ? verifiedBadgeHtml(15) : "";
 
   const sub = $("chatHeadSub");
   sub.classList.remove("online", "typing");
@@ -379,7 +385,12 @@ function renderCurrentMessages(scrollToBottom = false) {
     onPollVote: (mid, idx) => votePoll(c.id, mid, idx),
     onOpenUser: async (uname) => {
       const res = await api.getUser(uname).catch(() => null);
-      if (res?.user) openChat({ id: dmId(myU, res.user.username), type: "direct", handle: res.user.username, name: res.user.displayName || res.user.username, pfp: res.user.pfp, bio: res.user.bio, role: res.user.role, unread: 0 });
+      if (res?.user) openChat({
+        id: dmId(myU, res.user.username), type: "direct", handle: res.user.username,
+        name: res.user.displayName || res.user.username, pfp: res.user.pfp, bio: res.user.bio,
+        role: res.user.role, verified: Boolean(res.user.verified),
+        isBlocked: Boolean(res.user.isBlocked), hasBlockedMe: Boolean(res.user.hasBlockedMe), unread: 0,
+      });
     },
     onMenu: (m, rect) => openMessageMenu(m, rect, (m.sender || "").toLowerCase() === myU, {
       onReact: (mid, emoji) => toggleReaction(c.id, mid, emoji),
@@ -696,7 +707,7 @@ function renderInspector() {
         return `<div class="info-member-row">
           ${avatarHtml({ username: m }, 32, { dot: true })}
           <div class="info-member-meta">
-            <div class="info-member-name">@${esc(m)}</div>
+            <div class="info-member-name" style="display:flex;align-items:center;gap:4px;">@${esc(m)}${m.toLowerCase() === "as" ? verifiedBadgeHtml(13) : ""}</div>
             <div class="info-member-role">${isO ? "Owner" : isA ? "Admin" : "Member"}</div>
           </div>
           ${isAdmin && !isO ? `<button type="button" class="btn-icon" data-rmmem="${esc(m)}" title="Remove">${ICONS.x}</button>` : ""}
@@ -705,13 +716,19 @@ function renderInspector() {
     </div>`;
   }
 
+  const invUrl = isGroup && c.inviteCode ? buildInviteUrl(c.inviteCode) : "";
   $("infoScroll").innerHTML = `
     <div class="info-hero">
       ${avatarHtml({ ...c, ...(pres || {}) }, 76, { dot: c.type === "direct" })}
-      <div class="info-name">${esc(c.name)}${c.role === "owner" ? `<span class="badge-owner">Owner</span>` : ""}</div>
-      <div class="info-handle">${isGroup ? (c.inviteCode ? `code: ${esc(c.inviteCode)}` : c.type) : `@${esc(c.handle)}`}</div>
+      <div class="info-name">${esc(c.name)}${isVerifiedEntity(c) ? verifiedBadgeHtml(17) : ""}</div>
+      <div class="info-handle">${isGroup ? (c.type === "channel" ? "Channel" : "Group") : `@${esc(c.handle)}`}</div>
       ${pres?.statusText ? `<div class="info-status-pill">${esc(pres.statusEmoji || "")} ${esc(pres.statusText)}</div>` : ""}
       ${(c.bio || c.description) ? `<div class="info-bio">${esc(c.bio || c.description)}</div>` : ""}
+      ${invUrl ? `<button type="button" class="setting-row" id="infInvLinkBox" style="width:100%;margin-top:4px;padding:7px 10px;gap:8px;" title="Copy invite link">
+        ${ICONS.link}
+        <span class="truncate" style="flex:1;font-family:var(--mono);font-size:11.5px;color:var(--accent-hover);text-align:left;">${esc(invUrl.replace(/^https?:\/\//, ""))}</span>
+        ${ICONS.copy}
+      </button>` : ""}
     </div>
     <div class="info-quick-grid">
       <button type="button" class="info-qbtn${muted ? " active" : ""}" id="infMute">${ICONS.mute}<span>${muted ? "Muted" : "Mute"}</span></button>
@@ -740,13 +757,65 @@ function renderInspector() {
     const s = new Set(state.prefs.pinned || []); s.has(c.id) ? s.delete(c.id) : s.add(c.id);
     state.prefs.pinned = Array.from(s); renderSidebar(); renderInspector(); await api.updatePrefs({ pinned: state.prefs.pinned }).catch(() => {});
   });
-  $("infCopyInv")?.addEventListener("click", () => {
-    navigator.clipboard?.writeText(c.inviteCode || ""); toast(`Invite copied: ${c.inviteCode}`);
-  });
-  $("infBlock")?.addEventListener("click", async () => {
-    if (c.isBlocked) { await api.unblockUser(c.handle); c.isBlocked = false; toast("Unblocked"); }
-    else { await api.blockUser(c.handle); c.isBlocked = true; toast("Blocked"); }
-    updateChatHeader(); renderInspector();
+  const copyGroupInvite = async () => {
+    if (!c.inviteCode) return toast("No invite link");
+    const link = buildInviteUrl(c.inviteCode);
+    const ok = await copyTextSafe(link);
+    toast(ok ? "Invite link copied" : link);
+  };
+  $("infCopyInv")?.addEventListener("click", copyGroupInvite);
+  $("infInvLinkBox")?.addEventListener("click", copyGroupInvite);
+  $("infBlock")?.addEventListener("click", () => {
+    const syncBlockFlag = (val) => {
+      c.isBlocked = val;
+      const inList = state.conversations.find((x) => x.id === c.id);
+      if (inList) inList.isBlocked = val;
+      updateChatHeader();
+      renderInspector();
+    };
+    if (c.isBlocked) {
+      openConfirmModal({
+        title: `Unblock @${c.handle}?`,
+        message: "They will be able to send you messages again.",
+        confirmLabel: "Unblock",
+        danger: false,
+        onConfirm: async () => {
+          try {
+            await api.unblockUser(c.handle);
+            syncBlockFlag(false);
+            toast(`@${c.handle} unblocked`);
+          } catch (err) {
+            openAlertModal({ title: "Unblock Failed", message: err.message });
+          }
+        },
+      });
+      return;
+    }
+    if (isOwnerEntity(c)) {
+      openAlertModal({
+        title: "Cannot Block Owner",
+        message: `@${c.handle || "as"} is the owner and cannot be blocked.`,
+      });
+      return;
+    }
+    openConfirmModal({
+      title: `Block @${c.handle}?`,
+      message: "Blocked contacts will no longer be able to send you messages.",
+      confirmLabel: "Block",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await api.blockUser(c.handle);
+          syncBlockFlag(true);
+          toast(`@${c.handle} blocked`);
+        } catch (err) {
+          openAlertModal({
+            title: err.status === 403 ? "Cannot Block Owner" : "Block Failed",
+            message: err.message,
+          });
+        }
+      },
+    });
   });
   $("infAddMem")?.addEventListener("click", () => openNewChatModal(async (usr) => {
     const res = await api.groupMember({ groupId: c.id, op: "add", target: usr.username }).catch(() => null);
@@ -881,12 +950,34 @@ function startBackgroundLoops() {
   }, 20000);
 }
 
+async function handlePendingInviteJoin() {
+  if (!pendingJoinCode || !state.user) return;
+  const code = pendingJoinCode;
+  pendingJoinCode = "";
+  try {
+    const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
+    window.history.replaceState({}, "", cleanUrl);
+  } catch {}
+  try {
+    const res = await api.joinGroup(code);
+    if (res.group) {
+      const idx = state.groups.findIndex((g) => g.id === res.group.id);
+      if (idx >= 0) state.groups[idx] = res.group; else state.groups.unshift(res.group);
+      renderSidebar();
+      await openChat({ ...res.group, handle: res.group.id, pfp: res.group.avatar });
+      toast(`Joined ${res.group.name}`);
+    }
+  } catch (err) {
+    openAlertModal({ title: "Invite Link", message: err.message || "Invalid or expired group invite link." });
+  }
+}
+
 function enterApp() {
   $("authOverlay").classList.add("hidden");
   $("cadenceApp").classList.remove("hidden");
   applyAppearance(state.settings);
   updateProfileSlots();
-  refreshWorkspace();
+  refreshWorkspace().then(() => handlePendingInviteJoin());
   live.connect();
   startBackgroundLoops();
 }
@@ -962,7 +1053,7 @@ function bindUI() {
   $("sideSearchInput").oninput = (e) => { state.searchQuery = e.target.value; renderSidebar(); };
 
   const openNC = () => openNewChatModal(
-    (usr) => openChat({ id: dmId(state.user.username, usr.username), type: "direct", handle: usr.username, name: usr.displayName || usr.username, pfp: usr.pfp, bio: usr.bio, role: usr.role, unread: 0 }),
+    (usr) => openChat({ id: dmId(state.user.username, usr.username), type: "direct", handle: usr.username, name: usr.displayName || usr.username, pfp: usr.pfp, bio: usr.bio, role: usr.role, verified: Boolean(usr.verified), unread: 0 }),
     (grp) => { state.groups.unshift(grp); renderSidebar(); openChat({ ...grp, handle: grp.id, pfp: grp.avatar }); }
   );
   const openCG = () => openCreateGroupModal((grp) => {
@@ -1049,8 +1140,24 @@ function bindUI() {
   };
   $("sendBtn").onclick = handleSend;
   $("composerCtxClose").onclick = () => { state.replyTo = null; state.editingMsg = null; syncComposerCtx(); };
-  $("blockedUnblockBtn").onclick = async () => {
-    if (state.activeChat?.handle) { await api.unblockUser(state.activeChat.handle); state.activeChat.isBlocked = false; updateChatHeader(); toast("Unblocked"); }
+  $("blockedUnblockBtn").onclick = () => {
+    const ch = state.activeChat;
+    if (!ch?.handle) return;
+    openConfirmModal({
+      title: `Unblock @${ch.handle}?`,
+      message: "They will be able to send you messages again.",
+      confirmLabel: "Unblock",
+      danger: false,
+      onConfirm: async () => {
+        await api.unblockUser(ch.handle);
+        ch.isBlocked = false;
+        const inList = state.conversations.find((x) => x.id === ch.id);
+        if (inList) inList.isBlocked = false;
+        updateChatHeader();
+        if (state.infoOpen) renderInspector();
+        toast(`@${ch.handle} unblocked`);
+      },
+    });
   };
 
   $("attachBtn").onclick = () => $("mediaInput").click();

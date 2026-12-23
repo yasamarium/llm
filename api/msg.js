@@ -2523,8 +2523,21 @@ export default async function handler(req, res) {
       "get_prefs", "update_prefs",
     ]);
     if (CADENCE_ACTIONS.has(action)) {
+      let cadenceGroupsSha = null;
       return await handleCadenceAction(req, res, action, {
         url, verifySessionToken, token, loadUsers, saveUsers, loadChatMessages, persistChatNow, uploadBufferToRelease,
+        loadCadenceGroups: async () => {
+          const f = await fetchRepoFile(REPO_ROOMS, "data/cadence_groups.json");
+          if (f?.content && typeof f.content === "object") {
+            cadenceGroupsSha = f.sha;
+            return f.content;
+          }
+          return null;
+        },
+        saveCadenceGroups: async (gMap) => {
+          const newSha = await writeRepoFile(REPO_ROOMS, "data/cadence_groups.json", gMap, "chore: update cadence groups", cadenceGroupsSha);
+          if (newSha) cadenceGroupsSha = newSha;
+        },
       });
     }
 
