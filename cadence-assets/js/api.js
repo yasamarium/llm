@@ -58,6 +58,9 @@ export const api = {
   getPrefs: () => req("get_prefs", { params: { username: state.user?.username || "" } }),
   updatePrefs: (prefs) => req("update_prefs", { method: "POST", body: { ...prefs, username: state.user?.username } }),
   tunsaReply: (payload) => req("tunsa_reply", { method: "POST", body: { ...payload, username: state.user?.username } }),
+  tempMailCreate: () => req("tempmail_create", { method: "POST", body: {} }),
+  tempMailInbox: (inboxToken) => req("tempmail_inbox", { method: "POST", body: { inboxToken } }),
+  tempMailMessage: (inboxToken, mailId) => req("tempmail_message", { method: "POST", body: { inboxToken, mailId } }),
 };
 
 // Live WebSocket Relay Manager with Exponential Backoff & Heartbeat

@@ -1,5 +1,5 @@
 // cadence/js/ui-modals.js — Modals, Sheets, Group Wizard, Profile/Status, Stories, Poll, Emoji, Cmd+K, Lightbox
-import { state, ICONS, esc, avatarHtml, formatLastSeen, toast, saveUiSettings, isVerifiedEntity, verifiedBadgeHtml, extractInviteCode } from "./state.js";
+import { state, ICONS, esc, avatarHtml, formatLastSeen, toast, saveUiSettings, isVerifiedEntity, verifiedBadgeHtml, extractInviteCode, copyTextSafe } from "./state.js";
 import { api } from "./api.js";
 import { compressAvatar, cadenceUploadFile } from "./media.js";
 
@@ -72,6 +72,173 @@ export function openAlertModal({ title = "Notice", message = "", okLabel = "OK" 
       <button type="button" class="btn btn-primary" data-close-modal>${esc(okLabel)}</button>
     </div>
   </div>`);
+}
+
+// 0. TempMail Live Inbox Popup Window (auto-poll + sandboxed reader + OTP one-click copy)
+let activeTmTimer = null;
+export function openTempMailModal({ address, inboxToken }) {
+  if (activeTmTimer) { clearInterval(activeTmTimer); activeTmTimer = null; }
+  let curAddr = String(address || "");
+  let curTok = String(inboxToken || "");
+  let messages = [];
+  let selected = null;
+  let loading = true;
+
+  openModal(`<div class="modal-card tm-modal-card" id="tmModalMarker">
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <span style="color:var(--accent-hover);display:flex;">${ICONS.mail}</span>
+        <span class="modal-title">TempMail Inbox</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="btn-icon" id="tmRefreshBtn" title="Refresh inbox">${ICONS.refresh}</button>
+        <button type="button" class="btn-icon" data-close-modal title="Close">${ICONS.x}</button>
+      </div>
+    </div>
+    <div class="tm-addr-bar">
+      <code class="tm-addr-code truncate" id="tmAddrText">${esc(curAddr)}</code>
+      <button type="button" class="agent-mini-btn" id="tmCopyAddrBtn">${ICONS.copy}<span>Copy</span></button>
+      <button type="button" class="agent-mini-btn" id="tmNewAddrBtn">New</button>
+    </div>
+    <div class="tm-status-bar">
+      <span class="tm-live-dot"></span>
+      <span id="tmStatusText">Checking inbox...</span>
+      <span class="tm-auto-lbl">Auto 8s</span>
+    </div>
+    <div class="modal-body tm-body" id="tmBody"></div>
+  </div>`, (root) => {
+    const alive = () => document.getElementById("tmModalMarker") === root.querySelector("#tmModalMarker");
+    const stopPoll = () => { if (activeTmTimer) { clearInterval(activeTmTimer); activeTmTimer = null; } };
+    root.querySelector("#activeBackdrop").addEventListener("click", (e) => { if (e.target.id === "activeBackdrop") stopPoll(); });
+    root.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", stopPoll));
+
+    const bodyEl = root.querySelector("#tmBody");
+    const statusEl = root.querySelector("#tmStatusText");
+    const addrEl = root.querySelector("#tmAddrText");
+    const refreshBtn = root.querySelector("#tmRefreshBtn");
+
+    const buildSafeSrcdoc = (rawHtml, fallbackText) => {
+      const inner = rawHtml && /<[a-z][\s\S]*>/i.test(rawHtml)
+        ? rawHtml
+        : `<pre style="white-space:pre-wrap;font-family:system-ui,sans-serif;font-size:13.5px;line-height:1.55;margin:0;">${esc(fallbackText || rawHtml || "")}</pre>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;padding:14px;background:#faf8f5;color:#1b1917;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13.5px;line-height:1.55;word-break:break-word;}img{max-width:100%;height:auto;}a{color:#b84c29;}</style></head><body>${inner}</body></html>`;
+    };
+
+    const renderView = () => {
+      if (!alive()) return stopPoll();
+      if (selected) {
+        const otpBlock = selected.otp
+          ? `<div class="tm-otp-banner">
+              <div><div class="tm-otp-lbl">DETECTED CODE</div><code class="tm-otp-code">${esc(selected.otp)}</code></div>
+              <button type="button" class="agent-open-btn" id="tmCopyOtpBtn">Copy Code</button>
+            </div>`
+          : "";
+        bodyEl.innerHTML = `
+          <div class="tm-reader-top">
+            <button type="button" class="agent-mini-btn" id="tmBackBtn">${ICONS.back}<span>Inbox</span></button>
+            <span class="tm-date">${esc(selected.date || "")}</span>
+          </div>
+          <div class="tm-reader-subj">${esc(selected.subject || "(No subject)")}</div>
+          <div class="tm-reader-from">From <strong>${esc(selected.from || "unknown")}</strong></div>
+          ${otpBlock}
+          <iframe class="tm-iframe" sandbox="" referrerpolicy="no-referrer" id="tmMailFrame" title="Email content"></iframe>
+        `;
+        bodyEl.querySelector("#tmBackBtn").onclick = () => { selected = null; renderView(); };
+        bodyEl.querySelector("#tmCopyOtpBtn")?.addEventListener("click", () => {
+          copyTextSafe(selected.otp).then((ok) => toast(ok ? `Copied ${selected.otp}` : "Copy failed"));
+        });
+        const frame = bodyEl.querySelector("#tmMailFrame");
+        frame.srcdoc = buildSafeSrcdoc(selected.htmlBody, selected.textBody);
+        return;
+      }
+
+      if (loading && !messages.length) {
+        bodyEl.innerHTML = `<div class="tm-empty">Fetching messages…</div>`;
+        return;
+      }
+      if (!messages.length) {
+        bodyEl.innerHTML = `<div class="tm-empty">No emails yet.<br><span>Send an OTP or signup mail to ${esc(curAddr)}</span></div>`;
+        return;
+      }
+      bodyEl.innerHTML = `<div class="tm-list">${messages.map((m) => `
+        <button type="button" class="tm-row${m.read ? "" : " unread"}" data-tm-id="${esc(m.id)}">
+          <div class="tm-row-top">
+            <span class="tm-from truncate">${m.read ? "" : `<span class="tm-unread-dot"></span>`}${esc(m.from || "unknown")}</span>
+            <span class="tm-date">${esc(m.date || "")}</span>
+          </div>
+          <div class="tm-subj truncate">${esc(m.subject || "(No subject)")}</div>
+          <div class="tm-exc-row">
+            <span class="tm-exc truncate">${esc(m.excerpt || "")}</span>
+            ${m.otp ? `<span class="tm-otp-pill" data-copy-otp="${esc(m.otp)}">OTP ${esc(m.otp)}</span>` : ""}
+          </div>
+        </button>
+      `).join("")}</div>`;
+
+      bodyEl.querySelectorAll("[data-copy-otp]").forEach((pill) => {
+        pill.onclick = (e) => {
+          e.stopPropagation();
+          copyTextSafe(pill.dataset.copyOtp).then((ok) => toast(ok ? `Copied ${pill.dataset.copyOtp}` : "Copy failed"));
+        };
+      });
+      bodyEl.querySelectorAll("[data-tm-id]").forEach((row) => {
+        row.onclick = async () => {
+          const id = row.dataset.tmId;
+          statusEl.textContent = "Opening email…";
+          try {
+            const res = await api.tempMailMessage(curTok, id);
+            if (!alive()) return;
+            selected = res.message;
+            statusEl.textContent = `${messages.length} ${messages.length === 1 ? "message" : "messages"}`;
+            renderView();
+          } catch (err) {
+            statusEl.textContent = err.message || "Failed to load email";
+          }
+        };
+      });
+    };
+
+    const loadInbox = async (silent = false) => {
+      if (!alive()) return stopPoll();
+      if (!silent) { loading = true; refreshBtn.classList.add("spinning"); statusEl.textContent = "Refreshing…"; }
+      try {
+        const res = await api.tempMailInbox(curTok);
+        if (!alive()) return;
+        messages = Array.isArray(res.messages) ? res.messages : [];
+        loading = false;
+        statusEl.textContent = `${messages.length} ${messages.length === 1 ? "message" : "messages"} · live`;
+        if (!selected) renderView();
+      } catch (err) {
+        loading = false;
+        if (alive()) statusEl.textContent = err.message || "Inbox error";
+      } finally {
+        refreshBtn.classList.remove("spinning");
+      }
+    };
+
+    root.querySelector("#tmCopyAddrBtn").onclick = () => copyTextSafe(curAddr).then((ok) => toast(ok ? "Email copied" : "Copy failed"));
+    refreshBtn.onclick = () => { selected = null; loadInbox(false); };
+    root.querySelector("#tmNewAddrBtn").onclick = async () => {
+      const btn = root.querySelector("#tmNewAddrBtn");
+      btn.disabled = true; btn.textContent = "…";
+      try {
+        const res = await api.tempMailCreate();
+        if (!alive()) return;
+        curAddr = res.address; curTok = res.inboxToken;
+        addrEl.textContent = curAddr;
+        messages = []; selected = null;
+        toast("New inbox created");
+        await loadInbox(false);
+      } catch (err) {
+        toast(err.message || "Failed to create inbox");
+      } finally {
+        btn.disabled = false; btn.textContent = "New";
+      }
+    };
+
+    renderView();
+    loadInbox(false);
+    activeTmTimer = setInterval(() => loadInbox(true), 8000);
+  });
 }
 
 // 1. Profile & Live Status Editor

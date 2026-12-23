@@ -12,7 +12,7 @@ import {
   openProfileModal, openNewChatModal, openCreateGroupModal, openPollModal,
   openStatusComposer, openStoryViewer, openLightbox, openEmojiPicker,
   openMessageMenu, openForwardModal, openCommandPalette, openSettingsModal,
-  openConfirmModal, openAlertModal,
+  openConfirmModal, openAlertModal, openTempMailModal,
 } from "./ui-modals.js";
 
 let pendingJoinCode = extractInviteCode(new URLSearchParams(window.location.search).get("join") || "");
@@ -473,6 +473,7 @@ function renderCurrentMessages(scrollToBottom = false) {
     onJump: (mid) => jumpToMessage(mid),
     onLightbox: (url, type, name) => openLightbox(url, type, name),
     onPollVote: (mid, idx) => votePoll(c.id, mid, idx),
+    onOpenTempMail: (addr, tok) => openTempMailModal({ address: addr, inboxToken: tok }),
     onStarter: (promptText) => {
       if (!state.activeChatId) return;
       sendPayload(state.activeChatId, { text: promptText });
@@ -696,9 +697,10 @@ async function sendPayload(chatId, extra = {}) {
 function guessAgentStatusLabel(rawText) {
   const t = String(rawText || "");
   if (/\btnsa_[A-Za-z0-9_-]{10,}\b/.test(t)) return "Verifying key & updating site...";
-  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) return "Building & deploying site...";
+  if (/\b(temp\s*-?\s*mail|temporary\s*(e-?mail|mail)|disposable\s*(e-?mail|mail)|burner\s*mail|\/tempmail)\b/i.test(t)) return "Creating temporary inbox...";
+  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) return "Designing & deploying flagship site...";
+  if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|m4a|gaana|gana|track)\b/i.test(t)) return "Fetching direct song...";
   if (/\b(youtube|yt)\b/i.test(t)) return "Searching YouTube...";
-  if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|gaana|gana|track)\b/i.test(t)) return "Fetching audio...";
   return "Thinking";
 }
 

@@ -12,7 +12,7 @@ const settledMsgIds = new Set();
 
 function safeUrl(raw) {
   const s = String(raw || "").trim();
-  return /^https?:\/\//i.test(s) ? s : "";
+  return /^(https?:\/\/|\/api\/msg\?)/i.test(s) ? s : "";
 }
 
 export function buildAgentCardHtml(data) {
@@ -53,29 +53,47 @@ export function buildAgentCardHtml(data) {
     </div>`;
   }
 
+  if (data.kind === "tempmail" && data.address && data.inboxToken) {
+    return `<div class="agent-card tm-card">
+      <div class="site-head">
+        <span class="tm-badge">TEMP MAIL · 1HR</span>
+        <span class="site-files-cnt">${esc(data.domain || "disposable")}</span>
+      </div>
+      <div class="tm-addr-row">
+        <code class="tm-addr-text truncate">${esc(data.address)}</code>
+        <button type="button" class="agent-mini-btn" data-copy-val="${esc(data.address)}" data-copy-lbl="Email copied" title="Copy email">${ICONS.copy}</button>
+        <button type="button" class="agent-open-btn tm-inbox-btn" data-open-inbox-token="${esc(data.inboxToken)}" data-open-inbox-addr="${esc(data.address)}">${ICONS.mail}<span>Inbox</span></button>
+      </div>
+      <div class="site-key-hint">Tap Inbox to view incoming emails &amp; OTP codes live</div>
+    </div>`;
+  }
+
   if (data.kind === "site_error") {
     return `<div class="agent-card site-err-card">${esc(data.message || "Could not verify edit key.")}</div>`;
   }
 
   if (data.kind === "media_audio" && Array.isArray(data.tracks) && data.tracks.length) {
-    const rows = data.tracks.slice(0, 5).map((t) => {
+    const rows = data.tracks.slice(0, 5).map((t, idx) => {
       const streamUrl = safeUrl(t.streamUrl);
       const artUrl = safeUrl(t.artwork);
       const dlUrl = safeUrl(t.downloadUrl || t.streamUrl);
+      const watchUrl = safeUrl(t.watchUrl || "");
       const art = artUrl
         ? `<img src="${esc(artUrl)}" alt="" loading="lazy">`
         : `<span class="track-art-fb">♪</span>`;
       const metaParts = [t.artist || "Artist", t.duration || ""].filter(Boolean).join(" · ");
-      return `<div class="track-row" data-track-id="${esc(t.id)}">
+      const tagLabel = t.tag || (t.isPreview ? "30s" : "M4A");
+      const ext = t.isPreview ? ".m4a" : ".m4a";
+      return `<div class="track-row${t.isTop || idx === 0 ? " is-top" : ""}" data-track-id="${esc(t.id)}">
         <div class="track-art">${art}</div>
         <div class="track-meta">
           <div class="track-title truncate">${esc(t.title || "Untitled")}</div>
-          <div class="track-sub truncate">${esc(metaParts)}${t.isPreview ? `<span class="track-tag">30s</span>` : `<span class="track-tag">MP3</span>`}</div>
+          <div class="track-sub truncate">${esc(metaParts)}<span class="track-tag">${esc(tagLabel)}</span>${watchUrl ? `<a class="yt-mini-link" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YT</a>` : ""}</div>
           <div class="track-prog"><div class="track-prog-fill"></div></div>
         </div>
         <div class="track-actions">
           ${streamUrl ? `<button type="button" class="track-play-btn" data-track-play="${esc(streamUrl)}" aria-label="Play">${ICONS.play}</button>` : ""}
-          ${dlUrl ? `<a class="track-dl-btn" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" download="${esc((t.title || "track").replace(/[^\w\s-]/g, "").trim() + ".mp3")}" title="Download">${ICONS.download}</a>` : ""}
+          ${dlUrl ? `<a class="track-dl-btn" href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" download="${esc((t.title || "track").replace(/[^\w\s-]/g, "").trim() + ext)}" title="Download">${ICONS.download}</a>` : ""}
         </div>
       </div>`;
     }).join("");
@@ -275,7 +293,7 @@ export function renderMessages(container, msgs, handlers) {
         <div style="display:flex;align-items:center;gap:6px;font-size:18px;font-weight:700;">TUNSA AI ${verifiedBadgeHtml(16)}</div>
         <span class="ai-tag-pill">ASCloud</span>
         <div class="ai-starters">
-          ${["Build a portfolio site", "Play Mockingbird", "Search YT lo-fi beats", "Explain simply"].map((p) =>
+          ${["Build a portfolio site", "Play Mockingbird", "Give me a tempmail", "Search YT lo-fi beats"].map((p) =>
             `<button type="button" class="ai-starter-chip" data-starter="${esc(p)}">${esc(p)}</button>`
           ).join("")}
         </div>
@@ -393,6 +411,11 @@ function bindMessageEvents(container, msgs, handlers) {
 
   // Click handlers (reactions, reply jump, hover bar, lightbox, polls, sender profile)
   container.onclick = (e) => {
+    const inboxBtn = e.target.closest("[data-open-inbox-token]");
+    if (inboxBtn) {
+      handlers.onOpenTempMail?.(inboxBtn.dataset.openInboxAddr, inboxBtn.dataset.openInboxToken);
+      return;
+    }
     const copyBtn = e.target.closest("[data-copy-val]");
     if (copyBtn) {
       copyTextSafe(copyBtn.dataset.copyVal).then((ok) => toast(ok ? (copyBtn.dataset.copyLbl || "Copied") : "Copy failed"));
