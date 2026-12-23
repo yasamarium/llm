@@ -2057,7 +2057,13 @@ export default async function handler(req, res) {
           const msgs = await loadChatMessages(dmId);
           if (msgs && msgs.length > 0) {
             const lastMsg = msgs[msgs.length - 1];
-            const unreadCount = msgs.filter(m => m.sender.toLowerCase() !== username && m.status !== "read").length;
+            const readAtTs = Number(currentUserObj?.readAt?.[dmId] || 0);
+            const unreadCount = msgs.filter(m =>
+              String(m.sender || "").toLowerCase() !== username &&
+              m.status !== "read" &&
+              !(Array.isArray(m.readBy) && m.readBy.includes(username)) &&
+              Number(m.timestamp || 0) > readAtTs
+            ).length;
             const isBlocked = Array.isArray(currentUserObj?.blockedUsers) && currentUserObj.blockedUsers.includes(otherUname);
             const hasBlockedMe = Array.isArray(other.blockedUsers) && other.blockedUsers.includes(username);
 
@@ -2276,36 +2282,47 @@ export default async function handler(req, res) {
     }
 
     // -------------------------------------------------------------------------
-    // 11. Mark Read
+    // 11. Mark Read (Persists status, readBy & user.readAt timestamp cleanly!)
     // -------------------------------------------------------------------------
     if (action === "mark_read" && req.method === "POST") {
       const { chatId: rawChatId, username } = req.body || {};
       const chatId = normalizeChatId(rawChatId);
-      if (!chatId || !username) {
+      const uLower = String(username || "").toLowerCase().trim();
+      if (!chatId || !uLower) {
         return res.status(400).json({ error: "chatId and username are required." });
       }
 
-      const messages = await loadChatMessages(chatId);
+      const nowRead = Date.now();
+      const [messages, users] = await Promise.all([loadChatMessages(chatId), loadUsers()]);
       let changed = false;
       for (const m of messages) {
-        if (m.sender.toLowerCase() !== username.toLowerCase() && m.status !== "read") {
-          m.status = "read";
-          changed = true;
+        if (String(m.sender || "").toLowerCase() !== uLower) {
+          if (m.status !== "read") { m.status = "read"; changed = true; }
+          if (!Array.isArray(m.readBy)) m.readBy = [];
+          if (!m.readBy.includes(uLower)) { m.readBy.push(uLower); changed = true; }
         }
+      }
+
+      const me = users.find(u => String(u.username || "").toLowerCase() === uLower);
+      if (me) {
+        if (!me.readAt || typeof me.readAt !== "object") me.readAt = {};
+        me.readAt[chatId] = nowRead;
+        me.lastSeen = nowRead;
+        await saveUsers(users).catch(() => {});
       }
 
       if (changed) {
         const cached = MEM_CHATS.get(chatId);
         if (cached) {
           cached.isDirty = true;
-          cached.updatedAt = Date.now();
+          cached.updatedAt = nowRead;
         }
-        REALTIME_BUS.emit("chat:" + chatId, { type: "read", chatId });
+        REALTIME_BUS.emit("chat:" + chatId, { type: "read", chatId, username: uLower, readAt: nowRead });
         scheduleChatPersist(chatId);
-        persistChatNow(chatId).catch(() => {});
+        await persistChatNow(chatId).catch(() => {});
       }
 
-      return res.status(200).json({ status: "ok", marked: changed });
+      return res.status(200).json({ status: "ok", marked: changed, readAt: nowRead });
     }
 
     // -------------------------------------------------------------------------
@@ -2520,7 +2537,7 @@ export default async function handler(req, res) {
       "get_groups", "create_group", "update_group", "group_member", "join_group", "leave_group",
       "get_statuses", "post_status", "view_status", "delete_status",
       "edit_message", "delete_message", "react_message", "pin_message", "vote_poll",
-      "get_prefs", "update_prefs",
+      "get_prefs", "update_prefs", "tunsa_reply",
     ]);
     if (CADENCE_ACTIONS.has(action)) {
       let cadenceGroupsSha = null;

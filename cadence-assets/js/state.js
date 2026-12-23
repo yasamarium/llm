@@ -41,6 +41,7 @@ export const ICONS = {
   link: `<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
   ban: `<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
   plus: `<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  sparkle: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>`,
 };
 
 export const VERIFIED_BADGE_PATH = "M 9.58 2.97 Q 12.00 0.50 14.42 2.97 Q 17.75 2.04 18.61 5.39 Q 21.96 6.25 21.03 9.58 Q 23.50 12.00 21.03 14.42 Q 21.96 17.75 18.61 18.61 Q 17.75 21.96 14.42 21.03 Q 12.00 23.50 9.58 21.03 Q 6.25 21.96 5.39 18.61 Q 2.04 17.75 2.97 14.42 Q 0.50 12.00 2.97 9.58 Q 2.04 6.25 5.39 5.39 Q 6.25 2.04 9.58 2.97 Z";
@@ -260,6 +261,7 @@ export const state = {
   activeChat: null,
   messages: {},        // chatId -> [msg]
   typing: {},          // chatId -> Set<username>
+  localReadAt: JSON.parse(localStorage.getItem("cadence_read_at_v1") || "{}"),
   drafts: JSON.parse(localStorage.getItem("cadence_drafts_v1") || "{}"),
   replyTo: null,
   editingMsg: null,
@@ -305,6 +307,12 @@ export function saveDraft(chatId, text) {
   if (text && text.trim()) state.drafts[chatId] = text;
   else delete state.drafts[chatId];
   try { localStorage.setItem("cadence_drafts_v1", JSON.stringify(state.drafts)); } catch {}
+}
+
+export function markChatReadLocal(chatId, ts = Date.now()) {
+  if (!chatId) return;
+  state.localReadAt[chatId] = Math.max(Number(state.localReadAt[chatId] || 0), ts);
+  try { localStorage.setItem("cadence_read_at_v1", JSON.stringify(state.localReadAt)); } catch {}
 }
 
 export function toast(msg, ms = 2200) {

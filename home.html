@@ -38,6 +38,9 @@
         <button type="button" class="rail-btn" data-nav="status" title="Status">
           <span data-icon="story"></span>
         </button>
+        <button type="button" class="rail-btn" id="railTunsaBtn" data-nav="tunsa" title="Tunsa AI">
+          <span data-icon="sparkle"></span>
+        </button>
         <button type="button" class="rail-btn" data-nav="saved" title="Saved">
           <span data-icon="bookmark"></span>
         </button>
@@ -152,6 +155,7 @@
         <footer class="composer-wrap">
           <div class="composer-inner">
             <div class="upload-queue hidden" id="uploadQueue"></div>
+            <div class="mention-pop hidden" id="mentionPop"></div>
 
             <div class="composer-ctx hidden" id="composerCtx">
               <span class="composer-ctx-bar"></span>
@@ -200,7 +204,7 @@
       <div class="info-scroll" id="infoScroll"></div>
     </aside>
 
-    <!-- Mobile Glass Bottom Navigation -->
+    <!-- Mobile Glass Floating Pill Navigation (Tunsa AI right before Profile!) -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
       <button type="button" class="mob-tab active" data-nav="chats">
         <span data-icon="chat"></span><span>Chats</span>
@@ -208,6 +212,7 @@
       </button>
       <button type="button" class="mob-tab" data-nav="groups"><span data-icon="users"></span><span>Groups</span></button>
       <button type="button" class="mob-tab" data-nav="status"><span data-icon="story"></span><span>Status</span></button>
+      <button type="button" class="mob-tab" id="mobTunsaTab" data-nav="tunsa"><span data-icon="sparkle"></span><span>Tunsa AI</span></button>
       <button type="button" class="mob-tab" id="mobProfileTab"><span data-icon="user"></span><span>Profile</span></button>
     </nav>
   </div>

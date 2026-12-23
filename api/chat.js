@@ -9,12 +9,12 @@ function getNimKey() {
   return process.env.NIM_API_KEY || _NIM_K.map((b) => String.fromCharCode(b ^ 0x5a)).join("");
 }
 
-function getGroqKey() {
+export function getGroqKey() {
   return process.env.GROQ_API_KEY || _GROQ_K.map((b, i) => String.fromCharCode(b ^ ((0x5a + i * 7) & 0xff))).join("");
 }
 
 const NIM_BASE = "https://integrate.api.nvidia.com/v1";
-const GROQ_BASE = "https://api.groq.com/openai/v1";
+export const GROQ_BASE = "https://api.groq.com/openai/v1";
 const DEFAULT_SYSTEM_TEXT = "You are AS Intelligence, a helpful, precise, and advanced AI assistant powered by AS Cloud.";
 
 const VERIFIED_MODELS = [

@@ -104,6 +104,22 @@ export function renderMessages(container, msgs, handlers) {
   const visible = msgs.filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)));
 
   if (!visible.length) {
+    if (state.activeChat?.type === "ai") {
+      container.innerHTML = `<div class="tunsa-empty">
+        <div class="tunsa-empty-icon"><img src="/icons/tunsa-ai.svg" alt="TUNSA AI"></div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:18px;font-weight:700;">TUNSA AI ${verifiedBadgeHtml(16)}</div>
+        <span class="ai-tag-pill">ASCloud</span>
+        <div class="ai-starters">
+          ${["Summarize today", "Write clean code", "Brainstorm ideas", "Explain simply"].map((p) =>
+            `<button type="button" class="ai-starter-chip" data-starter="${esc(p)}">${esc(p)}</button>`
+          ).join("")}
+        </div>
+      </div>`;
+      container.querySelectorAll("[data-starter]").forEach((b) => {
+        b.onclick = () => handlers.onStarter?.(b.dataset.starter);
+      });
+      return;
+    }
     container.innerHTML = `<div class="side-empty" style="margin:auto;"><span>No messages yet</span></div>`;
     return;
   }
@@ -137,17 +153,26 @@ export function renderMessages(container, msgs, handlers) {
 
     const mediaOnly = Boolean(m.mediaUrl && (m.mediaType === "image" || m.mediaType === "video") && !m.text);
     const delCls = m.deletedForAll ? " deleted" : "";
+    const isAiMsg = sender === "tunsa" || Boolean(m.isAi);
+    const showSenderHeader = isAiMsg || (isGroup && !isOut && !samePrev);
+    const senderBadge = isAiMsg
+      ? `${verifiedBadgeHtml(13)}<span class="ai-tag-pill">ASCloud</span>`
+      : (isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : "");
+    const textInner = m._thinking
+      ? `<div class="tunsa-thinking"><div class="tunsa-bars"><i></i><i></i><i></i><i></i></div><span>Thinking</span></div>`
+      : `${m.text && !m.poll ? `<span class="msg-text">${renderRichText(m.text, q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
+
     const bodyHtml = m.deletedForAll
       ? `<span>Message deleted</span>`
       : `
-        ${isGroup && !isOut && !samePrev ? `<div class="msg-sender" data-open-user="${esc(m.sender)}">${esc(m.senderName || m.sender)}${isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : ""}</div>` : ""}
+        ${showSenderHeader && !samePrev ? `<div class="msg-sender" data-open-user="${esc(m.sender)}">${esc(isAiMsg ? "TUNSA AI" : (m.senderName || m.sender))}${senderBadge}</div>` : ""}
         ${m.forwardedFrom ? `<div class="msg-fwd">${ICONS.forward}<span>${esc(m.forwardedFrom)}</span></div>` : ""}
         ${m.replyTo?.id ? `<div class="msg-reply-box" data-jump="${esc(m.replyTo.id)}">
           <div class="msg-reply-author">${esc(m.replyTo.senderName || m.replyTo.sender)}</div>
           <div class="msg-reply-text">${esc(m.replyTo.text || (m.replyTo.mediaType ? `[${m.replyTo.mediaType}]` : ""))}</div>
         </div>` : ""}
         ${buildMediaHtml(m, myUser)}
-        ${m.text && !m.poll ? `<span class="msg-text">${renderRichText(m.text, q)}</span>` : ""}
+        ${textInner}
       `;
 
     const reactions = m.reactions && typeof m.reactions === "object"
@@ -160,8 +185,8 @@ export function renderMessages(container, msgs, handlers) {
         }).join("")}</div>`
       : "";
 
-    const metaHtml = `<span class="msg-meta">${m.pinned ? "📌" : ""}${m.editedAt ? "edited " : ""}${formatTime(m.timestamp)}${isOut ? ` ${ticksHtml(m)}` : ""}</span>`;
-    const hoverBar = m.deletedForAll ? "" : `<div class="msg-hover-bar">
+    const metaHtml = m._thinking ? "" : `<span class="msg-meta">${m.pinned ? "📌" : ""}${m.editedAt ? "edited " : ""}${formatTime(m.timestamp)}${isOut ? ` ${ticksHtml(m)}` : ""}</span>`;
+    const hoverBar = (m.deletedForAll || m._thinking || m._streaming) ? "" : `<div class="msg-hover-bar">
       ${QUICK_REACTIONS.slice(0, 3).map((e) => `<button type="button" class="mh-btn" data-react-msg="${esc(m.id)}" data-react-emoji="${e}">${e}</button>`).join("")}
       <button type="button" class="mh-btn" data-act="reply" data-mid="${esc(m.id)}" title="Reply">${ICONS.reply}</button>
       <button type="button" class="mh-btn" data-act="more" data-mid="${esc(m.id)}" title="More">${ICONS.more}</button>
@@ -171,7 +196,7 @@ export function renderMessages(container, msgs, handlers) {
       <div class="swipe-icon">${ICONS.reply}</div>
       ${avSlot}
       <div style="display:flex;flex-direction:column;min-width:0;max-width:100%;align-items:${isOut ? "flex-end" : "flex-start"};">
-        <div class="msg-bubble${mediaOnly ? " media-only" : ""}${delCls}">${bodyHtml}${metaHtml}</div>
+        <div class="msg-bubble${mediaOnly ? " media-only" : ""}${isAiMsg ? " ai-bubble" : ""}${delCls}">${bodyHtml}${metaHtml}</div>
         ${rxHtml}
       </div>
       ${hoverBar}

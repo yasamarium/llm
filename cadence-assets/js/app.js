@@ -1,7 +1,7 @@
 // cadence/js/app.js — Cadence Messenger Core Controller (Desktop Multi-Pane + Mobile Slide-Stack)
 import {
   state, ICONS, hydrateIcons, esc, avatarHtml, formatChatListTime, formatLastSeen,
-  dmId, saveAuth, loadSavedAuth, saveDraft, toast, formatBytes, formatDur,
+  dmId, saveAuth, loadSavedAuth, saveDraft, markChatReadLocal, toast, formatBytes, formatDur,
   isOwnerEntity, isVerifiedEntity, verifiedBadgeHtml, buildInviteUrl, extractInviteCode, copyTextSafe,
 } from "./state.js";
 import { api, CadenceLiveClient } from "./api.js";
@@ -145,6 +145,12 @@ function getAllChatsMerged() {
       });
     }
   }
+  const aiId = `ai_tunsa_${(state.user?.username || "").toLowerCase()}`;
+  if (!byId.has(aiId)) {
+    byId.set(aiId, {
+      id: aiId, type: "ai", handle: "tunsa", name: "TUNSA AI", pfp: "/icons/tunsa-ai.svg", verified: true, unread: 0, lastMessage: null,
+    });
+  }
   const savedId = `saved_${(state.user?.username || "").toLowerCase()}`;
   if (!byId.has(savedId)) {
     byId.set(savedId, {
@@ -152,6 +158,18 @@ function getAllChatsMerged() {
     });
   }
   return Array.from(byId.values());
+}
+
+function clampUnreadList(list) {
+  if (!Array.isArray(list)) return list;
+  for (const c of list) {
+    const readAt = Number(state.localReadAt[c.id] || 0);
+    const lastTs = Number(c.lastMessage?.time || 0);
+    if (c.id === state.activeChatId || (readAt > 0 && lastTs > 0 && lastTs <= readAt)) {
+      c.unread = 0;
+    }
+  }
+  return list;
 }
 
 function renderSidebar() {
@@ -335,6 +353,8 @@ function updateChatHeader() {
   if (typingSet && typingSet.size > 0) {
     sub.textContent = "typing...";
     sub.classList.add("typing");
+  } else if (c.type === "ai") {
+    sub.innerHTML = `<span class="ai-tag-pill">ASCloud</span>`;
   } else if (c.type === "saved") {
     sub.textContent = "Cloud notes";
   } else if (c.type === "direct") {
@@ -385,6 +405,10 @@ function renderCurrentMessages(scrollToBottom = false) {
     onJump: (mid) => jumpToMessage(mid),
     onLightbox: (url, type, name) => openLightbox(url, type, name),
     onPollVote: (mid, idx) => votePoll(c.id, mid, idx),
+    onStarter: (promptText) => {
+      if (!state.activeChatId) return;
+      sendPayload(state.activeChatId, { text: promptText });
+    },
     onOpenUser: async (uname) => {
       const res = await api.getUser(uname).catch(() => null);
       if (res?.user) openChat({
@@ -503,11 +527,16 @@ async function openChat(chat) {
         renderCurrentMessages(true);
       }
     }
-    if (chat.unread > 0) {
-      chat.unread = 0;
-      renderSidebar();
-      live.send({ type: "message:read", chatId: chat.id });
+    const nowRead = Date.now();
+    chat.unread = 0;
+    const inList = state.conversations.find((x) => x.id === chat.id);
+    if (inList) inList.unread = 0;
+    markChatReadLocal(chat.id, nowRead);
+    renderSidebar();
+    live.send({ type: "message:read", chatId: chat.id });
+    if (chat.type !== "saved" && chat.type !== "ai") {
       api.markRead(chat.id).catch(() => {});
+      api.updatePrefs({ readAt: state.localReadAt }).catch(() => {});
     }
   } catch {}
   if (state.infoOpen) renderInspector();
@@ -562,6 +591,88 @@ async function sendPayload(chatId, extra = {}) {
     }
   } catch (err) {
     if (!sentWs) toast(err.message);
+  }
+
+  // Auto-trigger TUNSA AI on @tunsa mention in ANY chat or inside dedicated Tunsa AI chat!
+  if (!extra.isAi && (chatId.startsWith("ai_tunsa_") || /@tunsa\b/i.test(text))) {
+    triggerTunsaAi(chatId, msg);
+  }
+}
+
+function animateTunsaReveal(chatId, msgObj, fullText) {
+  const words = fullText.split(/(\s+)/);
+  let i = 0;
+  let built = "";
+  const chunk = words.length > 160 ? 4 : words.length > 70 ? 2 : 1;
+  msgObj._thinking = false;
+  msgObj._streaming = true;
+  msgObj.text = "";
+  const sc = $("chatScroll");
+
+  const tick = () => {
+    for (let k = 0; k < chunk && i < words.length; k++, i++) built += words[i];
+    msgObj.text = built;
+    if (chatId === state.activeChatId) {
+      renderCurrentMessages(false);
+      if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 180) {
+        sc.scrollTop = sc.scrollHeight;
+      }
+    }
+    if (i < words.length) {
+      setTimeout(tick, 22);
+    } else {
+      msgObj._streaming = false;
+      msgObj.text = fullText;
+      if (chatId === state.activeChatId) renderCurrentMessages(false);
+      updateConvoPreview(chatId, msgObj);
+    }
+  };
+  tick();
+}
+
+async function triggerTunsaAi(chatId, promptMsg) {
+  const tempId = `tunsa_wait_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  const waitMsg = {
+    id: tempId,
+    chatId,
+    sender: "tunsa",
+    senderName: "TUNSA AI",
+    senderPfp: "/icons/tunsa-ai.svg",
+    senderVerified: true,
+    isAi: true,
+    text: "",
+    timestamp: Date.now(),
+    status: "read",
+    _thinking: true,
+  };
+  if (!state.messages[chatId]) state.messages[chatId] = [];
+  state.messages[chatId].push(waitMsg);
+  if (chatId === state.activeChatId) renderCurrentMessages(true);
+
+  try {
+    const res = await api.tunsaReply({
+      chatId,
+      prompt: promptMsg.text || "",
+      replyTo: chatId.startsWith("ai_tunsa_") ? null : {
+        id: promptMsg.id,
+        sender: promptMsg.sender,
+        senderName: promptMsg.senderName,
+        text: promptMsg.text,
+      },
+    });
+    const aiMsg = res.message;
+    if (!aiMsg?.text) throw new Error("Empty response");
+    const list = state.messages[chatId] || [];
+    const idx = list.findIndex((x) => x.id === tempId);
+    const liveObj = { ...aiMsg, _thinking: false, _streaming: true, text: "" };
+    if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
+    animateTunsaReveal(chatId, liveObj, aiMsg.text);
+  } catch (err) {
+    const list = state.messages[chatId] || [];
+    const idx = list.findIndex((x) => x.id === tempId);
+    if (idx >= 0) list.splice(idx, 1);
+    if (chatId === state.activeChatId) renderCurrentMessages(false);
+    toast(err.message || "TUNSA AI unavailable");
   }
 }
 
@@ -848,7 +959,9 @@ function handleLiveEvent(ev) {
     updateConvoPreview(cid, ev.message);
     if (cid === state.activeChatId) {
       renderCurrentMessages(false);
+      markChatReadLocal(cid, Date.now());
       live.send({ type: "message:read", chatId: cid });
+      api.markRead(cid).catch(() => {});
     }
     if ((ev.message.sender || "").toLowerCase() !== (state.user?.username || "").toLowerCase()) {
       playChime("in");
@@ -909,10 +1022,18 @@ async function refreshWorkspace() {
   const [cRes, gRes, sRes, pRes, uRes] = await Promise.allSettled([
     api.getConversations(), api.getGroups(), api.getStatuses(), api.getPrefs(), api.searchUsers(""),
   ]);
-  if (cRes.status === "fulfilled" && Array.isArray(cRes.value.conversations)) state.conversations = cRes.value.conversations;
+  if (pRes.status === "fulfilled" && pRes.value.prefs) {
+    state.prefs = pRes.value.prefs;
+    if (pRes.value.prefs.readAt && typeof pRes.value.prefs.readAt === "object") {
+      for (const [k, v] of Object.entries(pRes.value.prefs.readAt)) {
+        state.localReadAt[k] = Math.max(Number(state.localReadAt[k] || 0), Number(v || 0));
+      }
+      try { localStorage.setItem("cadence_read_at_v1", JSON.stringify(state.localReadAt)); } catch {}
+    }
+  }
+  if (cRes.status === "fulfilled" && Array.isArray(cRes.value.conversations)) state.conversations = clampUnreadList(cRes.value.conversations);
   if (gRes.status === "fulfilled" && Array.isArray(gRes.value.groups)) state.groups = gRes.value.groups;
   if (sRes.status === "fulfilled" && Array.isArray(sRes.value.statuses)) state.statuses = sRes.value.statuses;
-  if (pRes.status === "fulfilled" && pRes.value.prefs) state.prefs = pRes.value.prefs;
   if (uRes.status === "fulfilled" && Array.isArray(uRes.value.users)) state.users = uRes.value.users;
   renderStatusStrip();
   renderSidebar();
@@ -938,7 +1059,7 @@ function startBackgroundLoops() {
       }
     }
     const cRes = await api.getConversations().catch(() => null);
-    if (Array.isArray(cRes?.conversations)) { state.conversations = cRes.conversations; renderSidebar(); }
+    if (Array.isArray(cRes?.conversations)) { state.conversations = clampUnreadList(cRes.conversations); renderSidebar(); }
   }, 3500);
 
   presenceTimer = setInterval(async () => {
@@ -1035,6 +1156,12 @@ function bindUI() {
         if (saved) openChat(saved);
         return;
       }
+      if (nav === "tunsa") {
+        document.querySelectorAll("[data-nav]").forEach((x) => x.classList.toggle("active", x.dataset.nav === "tunsa"));
+        const aiChat = getAllChatsMerged().find((c) => c.type === "ai");
+        if (aiChat) openChat(aiChat);
+        return;
+      }
       state.navTab = nav;
       document.querySelectorAll("[data-nav]").forEach((x) => x.classList.toggle("active", x.dataset.nav === nav));
       $("filterChips").classList.toggle("hidden", nav === "status" || nav === "starred");
@@ -1112,12 +1239,47 @@ function bindUI() {
   $("chatSearchNext").onclick = () => { if (!state.searchMatches.length) return; state.searchCursor = (state.searchCursor + 1) % state.searchMatches.length; syncSearch(); };
   $("chatSearchPrev").onclick = () => { if (!state.searchMatches.length) return; state.searchCursor = (state.searchCursor - 1 + state.searchMatches.length) % state.searchMatches.length; syncSearch(); };
 
-  // Composer Controls
+  // Composer Controls + @tunsa Mention Autocomplete
   const inp = $("composerInput");
+  const mentionPop = $("mentionPop");
+  const hideMentions = () => mentionPop?.classList.add("hidden");
+  const syncMentions = () => {
+    if (!mentionPop) return;
+    const val = inp.value;
+    const pos = inp.selectionStart ?? val.length;
+    const before = val.slice(0, pos);
+    const match = before.match(/(^|\s)@([a-zA-Z0-9._-]{0,20})$/);
+    if (!match) return hideMentions();
+    const q = match[2].toLowerCase();
+    const candidates = [
+      { handle: "tunsa", name: "TUNSA AI", pfp: "/icons/tunsa-ai.svg", isAi: true, verified: true },
+      ...(state.users || []).slice(0, 6).map((u) => ({ handle: u.username, name: u.displayName || u.username, pfp: u.pfp, verified: Boolean(u.verified) })),
+    ].filter((x) => !q || x.handle.toLowerCase().includes(q) || x.name.toLowerCase().includes(q));
+    if (!candidates.length) return hideMentions();
+    mentionPop.classList.remove("hidden");
+    mentionPop.innerHTML = candidates.slice(0, 5).map((u) =>
+      `<button type="button" class="mention-item" data-mh="${esc(u.handle)}">
+        ${avatarHtml({ username: u.handle, displayName: u.name, pfp: u.pfp }, 28)}
+        <span style="font-weight:600;display:flex;align-items:center;gap:5px;flex:1;">${esc(u.name)}${u.verified ? verifiedBadgeHtml(13) : ""}${u.isAi ? `<span class="ai-tag-pill">ASCloud</span>` : ""}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text-mute);">@${esc(u.handle)}</span>
+      </button>`
+    ).join("");
+    mentionPop.querySelectorAll("[data-mh]").forEach((b) => {
+      b.onclick = () => {
+        const replaced = before.replace(/@([a-zA-Z0-9._-]{0,20})$/, `@${b.dataset.mh} `);
+        inp.value = replaced + val.slice(pos);
+        inp.selectionStart = inp.selectionEnd = replaced.length;
+        hideMentions();
+        syncSendBtn();
+        inp.focus();
+      };
+    });
+  };
   inp.oninput = () => {
     inp.style.height = "auto";
     inp.style.height = `${Math.min(140, inp.scrollHeight)}px`;
     syncSendBtn();
+    syncMentions();
     saveDraft(state.activeChatId, inp.value);
     if (state.activeChatId && !typingSent) {
       typingSent = true;
@@ -1130,7 +1292,8 @@ function bindUI() {
     }, 2200);
   };
   inp.onkeydown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    if (e.key === "Escape") hideMentions();
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); hideMentions(); handleSend(); }
     if (e.key === "ArrowUp" && !inp.value && state.activeChatId) {
       const myU = (state.user?.username || "").toLowerCase();
       const mine = (state.messages[state.activeChatId] || []).filter((m) => (m.sender || "").toLowerCase() === myU && m.text && !m.deletedForAll);
