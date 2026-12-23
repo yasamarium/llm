@@ -247,11 +247,11 @@ export function buildAgentCardHtml(data) {
       </div>
       <div class="kv-grid two">
         <div class="kv-tile"><span>Capital</span><strong>${esc(data.capital)}</strong></div>
-        <div class="kv-tile"><span>Population</span><strong>${esc(data.population)}</strong></div>
+        <div class="kv-tile"><span>${String(data.population || "").length === 2 ? "ISO" : "Population"}</span><strong>${esc(data.population)}</strong></div>
         <div class="kv-tile"><span>Currency</span><strong>${esc(data.currencies)}</strong></div>
         <div class="kv-tile"><span>Dial</span><strong>${esc(data.dial)}</strong></div>
       </div>
-      <div class="site-key-hint">Languages: ${esc(data.languages)}</div>
+      <div class="site-key-hint">${esc(data.languages)}</div>
     </div>`;
   }
 
