@@ -134,6 +134,7 @@
 
   .chat-scroll { padding: 14px 12px 14px; }
   .msg-bubble { max-width: 82% !important; }
+  .msg-bubble.ai-bubble:has(.agent-card) { max-width: 92% !important; }
   .msg-hover-bar { display: none !important; }
 
   .composer-wrap { padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); }

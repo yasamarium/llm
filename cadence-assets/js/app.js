@@ -675,8 +675,9 @@ async function sendPayload(chatId, extra = {}) {
     const res = await api.sendMessage(msg);
     if (res.message) {
       const idx = state.messages[chatId].findIndex((x) => x.id === cid);
-      if (idx >= 0) state.messages[chatId][idx] = { ...res.message, _pending: false };
-      else state.messages[chatId].push(res.message);
+      const ackMsg = { ...res.message, timestamp: Math.min(Number(msg.timestamp || Date.now()), Number(res.message.timestamp || Date.now())), _pending: false };
+      if (idx >= 0) state.messages[chatId][idx] = ackMsg;
+      else state.messages[chatId].push(ackMsg);
       saveChatMsgsCache(chatId, state.messages[chatId]);
       if (chatId === state.activeChatId && !state.messages[chatId].some((m) => m._streaming)) {
         renderCurrentMessages(false);
@@ -739,6 +740,14 @@ function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
         const slot = document.querySelector(`[data-agent-id="${CSS.escape(msgObj.id)}"]`);
         if (slot) {
           slot.innerHTML = buildAgentCardHtml(agentData);
+          slot.querySelectorAll(".track-art img").forEach((img) => {
+            img.addEventListener("error", () => {
+              const fb = document.createElement("span");
+              fb.className = "track-art-fb";
+              fb.textContent = "♪";
+              img.replaceWith(fb);
+            }, { once: true });
+          });
           if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 340) {
             requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
           }
@@ -762,7 +771,7 @@ async function triggerTunsaAi(chatId, promptMsg) {
     senderVerified: true,
     isAi: true,
     text: "",
-    timestamp: Date.now(),
+    timestamp: Number(promptMsg.timestamp || Date.now()) + 1,
     status: "read",
     _thinking: true,
     _thinkingLabel: guessAgentStatusLabel(promptMsg.text),
@@ -787,7 +796,14 @@ async function triggerTunsaAi(chatId, promptMsg) {
     if (!aiMsg?.text) throw new Error("Empty response");
     const list = state.messages[chatId] || [];
     const idx = list.findIndex((x) => x.id === tempId);
-    const liveObj = { ...aiMsg, _thinking: false, _streaming: true, text: "", agentData: aiMsg.agentData || null };
+    const liveObj = {
+      ...aiMsg,
+      timestamp: Math.max(Number(aiMsg.timestamp || Date.now()), Number(promptMsg.timestamp || 0) + 1),
+      _thinking: false,
+      _streaming: true,
+      text: "",
+      agentData: aiMsg.agentData || null,
+    };
     if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
     saveChatMsgsCache(chatId, list);
     animateTunsaReveal(chatId, liveObj, aiMsg.text, aiMsg.agentData || null);

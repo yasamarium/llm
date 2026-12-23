@@ -376,6 +376,15 @@ export function renderMessages(container, msgs, handlers) {
   }
 
   container.innerHTML = html;
+  // Gracefully swap broken external cover-art thumbnails to crisp ♪ fallback
+  container.querySelectorAll(".track-art img").forEach((img) => {
+    img.addEventListener("error", () => {
+      const fb = document.createElement("span");
+      fb.className = "track-art-fb";
+      fb.textContent = "♪";
+      img.replaceWith(fb);
+    }, { once: true });
+  });
   bindMessageEvents(container, visible, handlers);
 }
 
