@@ -162,11 +162,22 @@ function getAllChatsMerged() {
 
 function clampUnreadList(list) {
   if (!Array.isArray(list)) return list;
+  const myU = (state.user?.username || "").toLowerCase();
   for (const c of list) {
     const readAt = Number(state.localReadAt[c.id] || 0);
     const lastTs = Number(c.lastMessage?.time || 0);
     if (c.id === state.activeChatId || (readAt > 0 && lastTs > 0 && lastTs <= readAt)) {
       c.unread = 0;
+      continue;
+    }
+    const cachedMsgs = state.messages[c.id];
+    if (readAt > 0 && Array.isArray(cachedMsgs) && cachedMsgs.length > 0) {
+      const realUnread = cachedMsgs.filter((m) =>
+        String(m.sender || "").toLowerCase() !== myU &&
+        !m.deletedForAll &&
+        Number(m.timestamp || 0) > readAt
+      ).length;
+      c.unread = Math.min(Number(c.unread || 0), realUnread);
     }
   }
   return list;
@@ -509,6 +520,14 @@ async function openChat(chat) {
   $("composerInput").value = state.drafts[chat.id] || "";
   syncSendBtn();
   setMobileView("chat");
+
+  // Clear unread synchronously in 0ms on click (never wait for network!)
+  const clickReadTs = Date.now();
+  chat.unread = 0;
+  const inListSync = state.conversations.find((x) => x.id === chat.id);
+  if (inListSync) inListSync.unread = 0;
+  markChatReadLocal(chat.id, clickReadTs);
+
   updateChatHeader();
   renderSidebar();
 
@@ -528,10 +547,12 @@ async function openChat(chat) {
       }
     }
     const nowRead = Date.now();
+    const lastMsgTs = (state.messages[chat.id] || []).reduce((mx, m) => Math.max(mx, Number(m.timestamp || 0)), 0);
+    const finalReadTs = Math.max(nowRead, lastMsgTs);
     chat.unread = 0;
     const inList = state.conversations.find((x) => x.id === chat.id);
     if (inList) inList.unread = 0;
-    markChatReadLocal(chat.id, nowRead);
+    markChatReadLocal(chat.id, finalReadTs);
     renderSidebar();
     live.send({ type: "message:read", chatId: chat.id });
     if (chat.type !== "saved" && chat.type !== "ai") {
@@ -707,7 +728,10 @@ function updateConvoPreview(chatId, msg) {
   }
   if (c) {
     c.lastMessage = { id: msg.id, text: msg.text, sender: msg.sender, time: msg.timestamp, mediaType: msg.mediaType };
-    if (chatId !== state.activeChatId && (msg.sender || "").toLowerCase() !== (state.user?.username || "").toLowerCase()) {
+    if (chatId === state.activeChatId) {
+      c.unread = 0;
+      markChatReadLocal(chatId, Math.max(Date.now(), Number(msg.timestamp || 0)));
+    } else if ((msg.sender || "").toLowerCase() !== (state.user?.username || "").toLowerCase()) {
       c.unread = (c.unread || 0) + 1;
     }
   }
