@@ -574,8 +574,14 @@ export function renderMessages(container, msgs, handlers) {
   }
   const isGroup = state.activeChat && state.activeChat.type !== "direct" && state.activeChat.type !== "saved" && state.activeChat.type !== "ai";
   const q = state.chatSearchQuery || "";
+  const seenIds = new Set();
   const visible = msgs
-    .filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)))
+    .filter((m) => {
+      if (!m || !m.id || seenIds.has(m.id)) return false;
+      if (Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)) return false;
+      seenIds.add(m.id);
+      return true;
+    })
     .slice()
     .sort(compareMessages);
 

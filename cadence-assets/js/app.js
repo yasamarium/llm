@@ -718,7 +718,7 @@ function guessAgentPlan(rawText) {
       tickers: ["mail.connect()", "inbox.provision()", "crypto.sealToken()"],
     };
   }
-  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) {
+  if (/\b(website|web\s*site|web\s*page|webpage|landing\s*page|waitlist\s*page|home\s*page|bio\s*page|product\s*page|blog\s*page|storefront|portfolio|static\s*site|site|web\s*app|todo\s*app|quiz\s*app|dashboard)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|publish|launch|craft|bana|banao|banado|bna)\b/i.test(t)) {
     return {
       stage: "BUILDING SITE",
       steps: ["Parsing site brief", "Drafting layout & CSS system", "Building interactive HTML/JS", "Running quality gate", "Deploying live static site"],
@@ -944,7 +944,6 @@ async function triggerTunsaAi(chatId, promptMsg) {
     await new Promise((ok) => setTimeout(ok, 280));
 
     const list = state.messages[chatId] || [];
-    const idx = list.findIndex((x) => x.id === tempId);
     const liveObj = {
       ...aiMsg,
       promptMsgId: aiMsg.promptMsgId || promptMsg.id,
@@ -955,7 +954,11 @@ async function triggerTunsaAi(chatId, promptMsg) {
       agentData: aiMsg.agentData || null,
       agentTrace: aiMsg.agentTrace || null,
     };
-    if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
+    // Remove tempId AND any poll-arrived duplicate of aiMsg.id during completion flash
+    for (let j = list.length - 1; j >= 0; j--) {
+      if (list[j].id === tempId || list[j].id === aiMsg.id) list.splice(j, 1);
+    }
+    list.push(liveObj);
     list.sort(compareMessages);
     saveChatMsgsCache(chatId, list);
     animateTunsaReveal(chatId, liveObj, aiMsg.text, aiMsg.agentData || null, aiMsg.agentTrace || null);
