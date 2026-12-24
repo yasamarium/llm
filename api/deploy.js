@@ -539,16 +539,6 @@ export async function deployStaticSiteFiles({ files, title, slug: preferredSlug 
     if (!slug) slug = await resolveUniqueSlug("");
   }
 
-  for (const f of normalized) {
-    const existingFile = await getStorageFile(`sites/${slug}/files/${f.path}`);
-    await putStorageFile(
-      `sites/${slug}/files/${f.path}`,
-      f.contentB64,
-      `${updateExisting ? "Update" : "Deploy"} ${slug}: ${f.path}`,
-      existingFile?.sha || null
-    );
-  }
-
   const now = Date.now();
   const mergedFileNames = updateExisting && Array.isArray(existingManifest?.files)
     ? Array.from(new Set([...existingManifest.files, ...normalized.map((f) => f.path)]))
@@ -567,12 +557,83 @@ export async function deployStaticSiteFiles({ files, title, slug: preferredSlug 
     updatedAt: now,
   };
 
-  await putStorageFile(
-    `sites/${slug}/manifest.json`,
-    Buffer.from(JSON.stringify(manifest, null, 2)).toString("base64"),
-    `${updateExisting ? "Update" : "Create"} static deployment: ${slug}`,
-    existingManifestSha
-  );
+  const manifestB64 = Buffer.from(JSON.stringify(manifest, null, 2)).toString("base64");
+  const commitMsg = `${updateExisting ? "Update" : "Deploy"} static site: ${slug} (${normalized.length} files)`;
+
+  // Atomic Git Data API multi-file commit (all blobs in parallel -> 1 tree -> 1 commit -> 1 ref update = ~1.2s!)
+  let atomicOk = false;
+  try {
+    const repoBase = `https://api.github.com/repos/${STORAGE_OWNER}/${STORAGE_REPO}`;
+    const refRes = await fetch(`${repoBase}/git/ref/heads/main`, {
+      headers: ghHeaders(), cache: "no-store", signal: AbortSignal.timeout(7000),
+    });
+    if (refRes.ok) {
+      const refData = await refRes.json();
+      const headSha = refData?.object?.sha;
+      const commitRes = await fetch(`${repoBase}/git/commits/${headSha}`, {
+        headers: ghHeaders(), cache: "no-store", signal: AbortSignal.timeout(7000),
+      });
+      if (headSha && commitRes.ok) {
+        const baseTreeSha = (await commitRes.json())?.tree?.sha;
+        const allItems = [
+          ...normalized.map((f) => ({ path: `sites/${slug}/files/${f.path}`, contentB64: f.contentB64 })),
+          { path: `sites/${slug}/manifest.json`, contentB64: manifestB64 },
+        ];
+        const blobs = await Promise.all(allItems.map(async (item) => {
+          const br = await fetch(`${repoBase}/git/blobs`, {
+            method: "POST",
+            headers: ghHeaders({ "Content-Type": "application/json" }),
+            signal: AbortSignal.timeout(9000),
+            body: JSON.stringify({ content: item.contentB64, encoding: "base64" }),
+          });
+          if (!br.ok) throw new Error(`blob ${br.status}`);
+          return { path: item.path, mode: "100644", type: "blob", sha: (await br.json()).sha };
+        }));
+        const tr = await fetch(`${repoBase}/git/trees`, {
+          method: "POST",
+          headers: ghHeaders({ "Content-Type": "application/json" }),
+          signal: AbortSignal.timeout(9000),
+          body: JSON.stringify({ base_tree: baseTreeSha, tree: blobs }),
+        });
+        if (!tr.ok) throw new Error(`tree ${tr.status}`);
+        const newTreeSha = (await tr.json()).sha;
+        const cr = await fetch(`${repoBase}/git/commits`, {
+          method: "POST",
+          headers: ghHeaders({ "Content-Type": "application/json" }),
+          signal: AbortSignal.timeout(9000),
+          body: JSON.stringify({ message: commitMsg, tree: newTreeSha, parents: [headSha] }),
+        });
+        if (!cr.ok) throw new Error(`commit ${cr.status}`);
+        const newCommitSha = (await cr.json()).sha;
+        const pr = await fetch(`${repoBase}/git/refs/heads/main`, {
+          method: "PATCH",
+          headers: ghHeaders({ "Content-Type": "application/json" }),
+          signal: AbortSignal.timeout(9000),
+          body: JSON.stringify({ sha: newCommitSha, force: false }),
+        });
+        if (pr.ok) atomicOk = true;
+      }
+    }
+  } catch {}
+
+  if (!atomicOk) {
+    // Fallback sequential Contents API (skip redundant GET on brand-new site slugs!)
+    for (const f of normalized) {
+      const existingFile = updateExisting ? await getStorageFile(`sites/${slug}/files/${f.path}`) : null;
+      await putStorageFile(
+        `sites/${slug}/files/${f.path}`,
+        f.contentB64,
+        `${updateExisting ? "Update" : "Deploy"} ${slug}: ${f.path}`,
+        existingFile?.sha || null
+      );
+    }
+    await putStorageFile(
+      `sites/${slug}/manifest.json`,
+      manifestB64,
+      `${updateExisting ? "Update" : "Create"} static deployment: ${slug}`,
+      existingManifestSha
+    );
+  }
   manifestCache.set(slug, { data: manifest, ts: now });
 
   const cleanHost = String(host || "asllm.vercel.app").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
