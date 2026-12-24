@@ -2233,9 +2233,21 @@ export default async function handler(req, res) {
         }
       }
 
-      const msgId = (clientMsgId && typeof clientMsgId === "string" && clientMsgId.startsWith("m_"))
+      const msgId = (clientMsgId && typeof clientMsgId === "string" && (clientMsgId.startsWith("m_") || clientMsgId.startsWith("cm_")))
         ? clientMsgId
         : `m_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+      const rawClientTs = Number(req.body?.timestamp || 0);
+      const serverNow = Date.now();
+      const safeTs = (rawClientTs > 0 && Math.abs(serverNow - rawClientTs) < 5 * 60 * 1000)
+        ? rawClientTs
+        : serverNow;
+
+      const messages = await loadChatMessages(chatId);
+      const existingById = messages.find((x) => x.id === msgId);
+      if (existingById) {
+        return res.status(200).json({ status: "ok", message: existingById, deduped: true });
+      }
 
       const newMsg = {
         id: msgId,
@@ -2267,12 +2279,16 @@ export default async function handler(req, res) {
           text: replyTo.text || "",
           mediaType: replyTo.mediaType || null,
         } : null,
-        timestamp: Date.now(),
+        timestamp: safeTs,
         status: "sent",
       };
 
-      const messages = await loadChatMessages(chatId);
       messages.push(newMsg);
+      messages.sort((a, b) => {
+        if (b.promptMsgId && b.promptMsgId === a.id) return -1;
+        if (a.promptMsgId && a.promptMsgId === b.id) return 1;
+        return (Number(a.timestamp || 0) - Number(b.timestamp || 0)) || ((a.isAi ? 1 : 0) - (b.isAi ? 1 : 0));
+      });
 
       const cached = MEM_CHATS.get(chatId);
       if (cached) {

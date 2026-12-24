@@ -1,7 +1,7 @@
 // cadence/js/ui-chat.js — High-Performance Grouped Message Renderer, Voice Player, Polls, Swipe-to-Reply & Hover Actions
 import {
   state, ICONS, esc, avatarHtml, formatTime, formatDateSep, formatBytes, formatDur,
-  isVerifiedEntity, verifiedBadgeHtml, copyTextSafe, toast,
+  isVerifiedEntity, verifiedBadgeHtml, copyTextSafe, toast, compareMessages,
 } from "./state.js";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
@@ -511,6 +511,60 @@ function buildMediaHtml(msg, myUser) {
   </a>`;
 }
 
+function fmtMs(ms) {
+  const v = Math.max(0, Number(ms || 0));
+  return v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`;
+}
+
+export function buildAgentRunHtml(msg) {
+  const plan = msg._plan || { stage: "THINKING", steps: ["Analyzing prompt", "Calling ASCloud", "Verifying output"], tickers: ["intent.route()", "ascloud.exec()", "ui.render()"] };
+  const activeIdx = Math.min(plan.steps.length - 1, Number(msg._activeStep || 0));
+  const doneAll = Boolean(msg._planDone);
+  const elapsed = fmtMs(msg._elapsedMs || 0);
+  const ticker = plan.tickers?.[Math.min(plan.tickers.length - 1, Number(msg._tickerIdx || 0))] || "agent.run()";
+  const rows = plan.steps.map((lbl, idx) => {
+    const st = doneAll || idx < activeIdx ? "done" : idx === activeIdx ? "active" : "pending";
+    const stepTime = msg._realSteps?.[idx]?.ms ? fmtMs(msg._realSteps[idx].ms) : "";
+    const detail = msg._realSteps?.[idx]?.detail ? ` · ${esc(msg._realSteps[idx].detail)}` : "";
+    return `<div class="ar-step ${st}" data-ar-step="${idx}">
+      <span class="ar-node">${st === "done" ? "✓" : st === "active" ? `<i class="ar-spin-dot"></i>` : ""}</span>
+      <span class="ar-lbl">${esc(lbl)}${detail}</span>
+      <span class="ar-step-ms">${st === "done" ? stepTime : st === "active" ? "live" : ""}</span>
+    </div>`;
+  }).join("");
+  return `<div class="agent-run-card${doneAll ? " done" : ""}" data-run-id="${esc(msg.id)}">
+    <div class="ar-beam"></div>
+    <div class="ar-head">
+      <div class="ar-head-l">
+        <span class="ar-orb${doneAll ? " ok" : ""}"><i></i></span>
+        <span class="ar-stage-pill">${esc(doneAll ? "DONE" : plan.stage)}</span>
+      </div>
+      <span class="ar-timer" data-ar-timer>${esc(elapsed)}</span>
+    </div>
+    <div class="ar-steps">${rows}</div>
+    <div class="ar-ticker"><span class="ar-prompt">&gt;</span><span class="ar-cmd" data-ar-cmd>${esc(doneAll ? "complete · mounting response" : ticker)}</span><span class="ar-cur"></span></div>
+  </div>`;
+}
+
+export function buildAgentTraceHtml(trace) {
+  if (!trace || !Array.isArray(trace.steps) || !trace.steps.length) return "";
+  const count = trace.steps.length;
+  const dur = fmtMs(trace.totalMs || 0);
+  const rows = trace.steps.map((s) => `<div class="at-row">
+    <span class="at-ok">✓</span>
+    <span class="at-lbl">${esc(s.label)}${s.detail ? ` <em class="at-det">${esc(s.detail)}</em>` : ""}</span>
+    <span class="at-ms">${esc(fmtMs(s.ms || 0))}</span>
+  </div>`).join("");
+  return `<div class="agent-trace-wrap">
+    <button type="button" class="agent-trace-pill" data-trace-toggle="1">
+      <span class="at-dot"></span>
+      <span>${esc(trace.stage || "AGENT")} · ${count} steps · ${esc(dur)}</span>
+      <span class="at-chev">▾</span>
+    </button>
+    <div class="agent-trace-drawer">${rows}</div>
+  </div>`;
+}
+
 export function renderMessages(container, msgs, handlers) {
   const myUser = (state.user?.username || "").toLowerCase();
   const curChatId = state.activeChatId || "";
@@ -523,11 +577,7 @@ export function renderMessages(container, msgs, handlers) {
   const visible = msgs
     .filter((m) => !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUser)))
     .slice()
-    .sort((a, b) => {
-      const dt = Number(a.timestamp || 0) - Number(b.timestamp || 0);
-      if (dt !== 0) return dt;
-      return (a.isAi ? 1 : 0) - (b.isAi ? 1 : 0);
-    });
+    .sort(compareMessages);
 
   if (!visible.length) {
     if (state.activeChat?.type === "ai") {
@@ -587,9 +637,10 @@ export function renderMessages(container, msgs, handlers) {
     const senderBadge = isAiMsg
       ? `${verifiedBadgeHtml(13)}<span class="ai-tag-pill">ASCloud</span>`
       : (isVerifiedEntity({ username: m.sender, verified: m.senderVerified }) ? verifiedBadgeHtml(13) : "");
+    const traceHtml = isAiMsg && !m._thinking && m.agentTrace ? buildAgentTraceHtml(m.agentTrace) : "";
     const textInner = m._thinking
-      ? `<div class="tunsa-thinking"><div class="tunsa-bars"><i></i><i></i><i></i><i></i></div><span>${esc(m._thinkingLabel || "Thinking")}</span></div>`
-      : `${(m.text || m._streaming) && !m.poll ? `<span class="msg-text" data-stream-id="${esc(m.id)}">${renderRichText(m.text || "", q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
+      ? buildAgentRunHtml(m)
+      : `${traceHtml}${(m.text || m._streaming) && !m.poll ? `<span class="msg-text" data-stream-id="${esc(m.id)}">${renderRichText(m.text || "", q)}${m._streaming ? `<span class="tunsa-caret"></span>` : ""}</span>` : ""}`;
     const agentSlotHtml = isAiMsg && !m._thinking
       ? `<div class="agent-slot" data-agent-id="${esc(m.id)}">${m._streaming ? "" : buildAgentCardHtml(m.agentData)}</div>`
       : "";
@@ -657,6 +708,11 @@ function bindMessageEvents(container, msgs, handlers) {
 
   // Click handlers (reactions, reply jump, hover bar, lightbox, polls, sender profile)
   container.onclick = (e) => {
+    const traceToggle = e.target.closest("[data-trace-toggle]");
+    if (traceToggle) {
+      traceToggle.closest(".agent-trace-wrap")?.classList.toggle("open");
+      return;
+    }
     const trBtn = e.target.closest("[data-trivia-opt]");
     if (trBtn) {
       const card = trBtn.closest(".trivia-card");

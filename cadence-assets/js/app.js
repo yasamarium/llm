@@ -3,11 +3,11 @@ import {
   state, ICONS, hydrateIcons, esc, avatarHtml, formatChatListTime, formatLastSeen,
   dmId, saveAuth, loadSavedAuth, saveDraft, markChatReadLocal, toast, formatBytes, formatDur,
   isOwnerEntity, isVerifiedEntity, verifiedBadgeHtml, buildInviteUrl, extractInviteCode, copyTextSafe,
-  cacheGet, cacheSet, loadChatMsgsCache, saveChatMsgsCache, mergeMessageLists, clearUserCache,
+  cacheGet, cacheSet, loadChatMsgsCache, saveChatMsgsCache, mergeMessageLists, clearUserCache, compareMessages,
 } from "./state.js";
 import { api, CadenceLiveClient } from "./api.js";
 import { cadenceUploadFile, VoiceRecorder, compressAvatar } from "./media.js";
-import { renderMessages, renderRichText, buildAgentCardHtml } from "./ui-chat.js";
+import { renderMessages, renderRichText, buildAgentCardHtml, buildAgentRunHtml } from "./ui-chat.js";
 import {
   openProfileModal, openNewChatModal, openCreateGroupModal, openPollModal,
   openStatusComposer, openStoryViewer, openLightbox, openEmojiPicker,
@@ -635,7 +635,9 @@ async function openChat(chat) {
 async function sendPayload(chatId, extra = {}) {
   const text = (extra.text ?? "").trim();
   if (!text && !extra.mediaUrl && !extra.poll) return;
-  const cid = `cm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const maxExisting = (state.messages[chatId] || []).reduce((mx, x) => Math.max(mx, Number(x.timestamp || 0)), 0);
+  const lockTs = Math.max(Date.now(), maxExisting + 2);
+  const cid = `cm_${lockTs}_${Math.random().toString(36).slice(2, 7)}`;
   const msg = {
     id: cid,
     chatId,
@@ -658,13 +660,14 @@ async function sendPayload(chatId, extra = {}) {
       mediaType: state.replyTo.mediaType || null,
     } : null,
     reactions: {},
-    timestamp: Date.now(),
+    timestamp: lockTs,
     status: "sent",
     _pending: true,
   };
 
   if (!state.messages[chatId]) state.messages[chatId] = [];
   state.messages[chatId].push(msg);
+  state.messages[chatId].sort(compareMessages);
   saveChatMsgsCache(chatId, state.messages[chatId]);
   if (chatId === state.activeChatId) renderCurrentMessages(true);
   updateConvoPreview(chatId, msg);
@@ -676,12 +679,16 @@ async function sendPayload(chatId, extra = {}) {
     const res = await api.sendMessage(msg);
     if (res.message) {
       const idx = state.messages[chatId].findIndex((x) => x.id === cid || x.id === res.message.id);
-      const ackMsg = { ...res.message, timestamp: Math.min(Number(msg.timestamp || Date.now()), Number(res.message.timestamp || Date.now())), _pending: false };
+      const ackMsg = {
+        ...res.message,
+        timestamp: Math.min(Number(msg.timestamp || lockTs), Number(res.message.timestamp || lockTs)),
+        _pending: false,
+      };
       if (idx >= 0) state.messages[chatId][idx] = ackMsg;
       else state.messages[chatId].push(ackMsg);
-      state.messages[chatId].sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)) || ((a.isAi ? 1 : 0) - (b.isAi ? 1 : 0)));
+      state.messages[chatId].sort(compareMessages);
       saveChatMsgsCache(chatId, state.messages[chatId]);
-      if (chatId === state.activeChatId && !state.messages[chatId].some((m) => m._streaming)) {
+      if (chatId === state.activeChatId && !state.messages[chatId].some((m) => m._thinking || m._streaming)) {
         renderCurrentMessages(false);
       }
     }
@@ -695,22 +702,94 @@ async function sendPayload(chatId, extra = {}) {
   }
 }
 
-function guessAgentStatusLabel(rawText) {
+function guessAgentPlan(rawText) {
   const t = String(rawText || "");
-  if (/\btnsa_[A-Za-z0-9_-]{10,}\b/.test(t)) return "Verifying key & updating site...";
-  if (/\b(temp\s*-?\s*mail|temporary\s*(e-?mail|mail)|disposable\s*(e-?mail|mail)|burner\s*mail|\/tempmail)\b/i.test(t)) return "Creating temporary inbox...";
-  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) return "Designing & deploying flagship site...";
-  if (/\b(weather|mausam|forecast|temperature)\b/i.test(t)) return "Checking live weather...";
-  if (/\b(crypto|btc|bitcoin|eth|solana|doge)\b/i.test(t) || /\d+\s*[a-z]{3}\s+(?:to|in)\s+[a-z]{3}\b/i.test(t)) return "Fetching live rates...";
-  if (/\blyrics\b/i.test(t)) return "Fetching lyrics...";
-  if (/\b(news|headlines|space\s*news)\b/i.test(t)) return "Loading live headlines...";
-  if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|m4a|gaana|gana|track)\b/i.test(t)) return "Fetching direct song...";
-  if (/\b(youtube|yt)\b/i.test(t)) return "Searching YouTube...";
-  return "Thinking";
+  if (/\btnsa_[A-Za-z0-9_-]{10,}\b/.test(t)) {
+    return {
+      stage: "EDITING SITE",
+      steps: ["Verifying edit key (HMAC)", "Loading deployed files", "Applying changes in place", "Redeploying live update"],
+      tickers: ["auth.verifyKey()", "store.readFiles()", "editor.patchHtml()", "edge.redeploy()"],
+    };
+  }
+  if (/\b(temp\s*-?\s*mail|temporary\s*(e-?mail|mail)|disposable\s*(e-?mail|mail)|burner\s*mail|\/tempmail)\b/i.test(t)) {
+    return {
+      stage: "TEMP MAIL",
+      steps: ["Connecting mail gateway", "Provisioning disposable inbox", "Sealing encrypted token"],
+      tickers: ["mail.connect()", "inbox.provision()", "crypto.sealToken()"],
+    };
+  }
+  if (/\b(website|web\s*page|landing\s*page|portfolio|static\s*site|site|web\s*app)\b/i.test(t) && /\b(build|create|make|design|generate|deploy|host|bana|banao|banado|launch)\b/i.test(t)) {
+    return {
+      stage: "BUILDING SITE",
+      steps: ["Parsing site brief", "Drafting layout & CSS system", "Building interactive HTML/JS", "Running quality gate", "Deploying live static site"],
+      tickers: ["plan.sections()", "ui.tokens()", "code.generate()", "audit.quality()", "edge.deploy()"],
+    };
+  }
+  if (/\b(weather|mausam|forecast|temperature)\b/i.test(t)) {
+    return {
+      stage: "CALLING API",
+      steps: ["Resolving city location", "Calling live weather API", "Building forecast card"],
+      tickers: ["geo.resolve()", "api.fetch('weather')", "card.compose()"],
+    };
+  }
+  if (/\b(crypto|btc|bitcoin|eth|solana|doge)\b/i.test(t)) {
+    return {
+      stage: "CALLING API",
+      steps: ["Parsing coin symbols", "Calling live market API", "Computing USD / INR"],
+      tickers: ["symbol.parse()", "api.fetch('markets')", "fx.compute()"],
+    };
+  }
+  if (/\d+\s*[a-z]{3}\s+(?:to|in|into)\s+[a-z]{3}\b/i.test(t)) {
+    return {
+      stage: "CALLING API",
+      steps: ["Parsing currency pair", "Fetching live FX rates", "Calculating conversion"],
+      tickers: ["pair.parse()", "api.fetch('fx')", "math.convert()"],
+    };
+  }
+  if (/\blyrics\b/i.test(t)) {
+    return {
+      stage: "FETCHING WEB",
+      steps: ["Matching track title", "Querying lyrics index", "Formatting verses"],
+      tickers: ["track.match()", "web.fetch('lyrics')", "text.format()"],
+    };
+  }
+  if (/\b(news|headlines|space\s*news)\b/i.test(t)) {
+    return {
+      stage: "FETCHING WEB",
+      steps: ["Polling live headline feed", "Ranking top stories", "Verifying article links"],
+      tickers: ["feed.poll()", "rank.stories()", "link.verify()"],
+    };
+  }
+  if (/\b(qr|wiki|wikipedia|define|meaning|tv|show|series|book|country|holidays|ip|dns|recipe|repo|pokemon|trivia|joke|quote|advice|fact|translate)\b/i.test(t)) {
+    return {
+      stage: "CALLING API",
+      steps: ["Classifying agent tool", "Calling live public API", "Structuring result card"],
+      tickers: ["intent.route()", "api.fetch('live')", "card.compose()"],
+    };
+  }
+  if (/^\/?(play|song|music|audio|mp3|track)\b/i.test(t) || /\b(songs?|music|mp3|m4a|gaana|gana|track)\b/i.test(t)) {
+    return {
+      stage: "FETCHING AUDIO",
+      steps: ["Parsing song query", "Searching music & YT index", "Matching HD cover art", "Preparing playable streams"],
+      tickers: ["query.parse()", "index.search()", "art.enrich()", "audio.prepare()"],
+    };
+  }
+  if (/\b(youtube|yt)\b/i.test(t)) {
+    return {
+      stage: "FETCHING WEB",
+      steps: ["Parsing video query", "Querying YouTube index", "Ranking top results"],
+      tickers: ["query.parse()", "web.fetch('video')", "rank.top5()"],
+    };
+  }
+  return {
+    stage: "THINKING",
+    steps: ["Analyzing prompt context", "Generating ASCloud reply", "Verifying any links live"],
+    tickers: ["context.load()", "ascloud.reason()", "link.verify()"],
+  };
 }
 
 // Surgical 60 FPS in-place DOM typewriter (ZERO full-list innerHTML rebuild, ZERO flicker!)
-function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
+function animateTunsaReveal(chatId, msgObj, fullText, agentData = null, agentTrace = null) {
   const words = fullText.split(/(\s+)/);
   let i = 0;
   let built = "";
@@ -719,6 +798,7 @@ function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
   msgObj._streaming = true;
   msgObj.text = "";
   msgObj.agentData = agentData || null;
+  msgObj.agentTrace = agentTrace || null;
 
   // Initial render once to mount the single [data-stream-id] span
   if (chatId === state.activeChatId) renderCurrentMessages(true);
@@ -772,6 +852,8 @@ function animateTunsaReveal(chatId, msgObj, fullText, agentData = null) {
 
 async function triggerTunsaAi(chatId, promptMsg) {
   const tempId = `tunsa_wait_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  const plan = guessAgentPlan(promptMsg.text);
+  const startMs = Date.now();
   const waitMsg = {
     id: tempId,
     chatId,
@@ -780,15 +862,52 @@ async function triggerTunsaAi(chatId, promptMsg) {
     senderPfp: "/icons/tunsa-ai.svg",
     senderVerified: true,
     isAi: true,
+    promptMsgId: promptMsg.id,
     text: "",
-    timestamp: Number(promptMsg.timestamp || Date.now()) + 1,
+    timestamp: Math.max(Date.now(), Number(promptMsg.timestamp || 0) + 2),
     status: "read",
     _thinking: true,
-    _thinkingLabel: guessAgentStatusLabel(promptMsg.text),
+    _plan: plan,
+    _activeStep: 0,
+    _tickerIdx: 0,
+    _elapsedMs: 0,
   };
   if (!state.messages[chatId]) state.messages[chatId] = [];
   state.messages[chatId].push(waitMsg);
+  state.messages[chatId].sort(compareMessages);
   if (chatId === state.activeChatId) renderCurrentMessages(true);
+
+  // 60 FPS live execution console driver (surgical in-place DOM updates — ZERO full-list redraw!)
+  let aliveRun = true;
+  const runTimer = setInterval(() => {
+    if (!aliveRun) return;
+    const elapsed = Date.now() - startMs;
+    waitMsg._elapsedMs = elapsed;
+    const stepMs = plan.stage === "BUILDING SITE" ? 2800 : 850;
+    const nextStep = Math.min(plan.steps.length - 1, Math.floor(elapsed / stepMs));
+    const nextTick = Math.floor(elapsed / 650) % Math.max(1, plan.tickers.length);
+    const stepChanged = nextStep !== waitMsg._activeStep;
+    waitMsg._activeStep = nextStep;
+    waitMsg._tickerIdx = nextTick;
+    if (chatId !== state.activeChatId) return;
+    const card = document.querySelector(`[data-run-id="${CSS.escape(tempId)}"]`);
+    if (!card) return;
+    const tEl = card.querySelector("[data-ar-timer]");
+    if (tEl) tEl.textContent = elapsed >= 1000 ? `${(elapsed / 1000).toFixed(1)}s` : `${Math.round(elapsed)}ms`;
+    const cEl = card.querySelector("[data-ar-cmd]");
+    if (cEl) cEl.textContent = plan.tickers[nextTick] || "agent.run()";
+    if (stepChanged) {
+      card.querySelectorAll("[data-ar-step]").forEach((row) => {
+        const idx = Number(row.dataset.arStep);
+        const st = idx < nextStep ? "done" : idx === nextStep ? "active" : "pending";
+        row.className = `ar-step ${st}`;
+        const node = row.querySelector(".ar-node");
+        if (node) node.innerHTML = st === "done" ? "✓" : st === "active" ? `<i class="ar-spin-dot"></i>` : "";
+        const msEl = row.querySelector(".ar-step-ms");
+        if (msEl) msEl.textContent = st === "active" ? "live" : st === "done" ? "✓" : "";
+      });
+    }
+  }, 100);
 
   try {
     const res = await api.tunsaReply({
@@ -802,22 +921,47 @@ async function triggerTunsaAi(chatId, promptMsg) {
         text: promptMsg.text,
       },
     });
+    aliveRun = false;
+    clearInterval(runTimer);
     const aiMsg = res.message;
     if (!aiMsg?.text) throw new Error("Empty response");
+
+    // Brief satisfying checkmark completion flash before collapsing into trace pill!
+    waitMsg._planDone = true;
+    waitMsg._elapsedMs = aiMsg.agentTrace?.totalMs || (Date.now() - startMs);
+    waitMsg._realSteps = aiMsg.agentTrace?.steps || null;
+    if (aiMsg.agentTrace?.steps?.length) {
+      waitMsg._plan = {
+        ...waitMsg._plan,
+        stage: aiMsg.agentTrace.stage || waitMsg._plan.stage,
+        steps: aiMsg.agentTrace.steps.map((s) => s.label),
+      };
+    }
+    if (chatId === state.activeChatId) {
+      const oldCard = document.querySelector(`[data-run-id="${CSS.escape(tempId)}"]`);
+      if (oldCard) oldCard.outerHTML = buildAgentRunHtml(waitMsg);
+    }
+    await new Promise((ok) => setTimeout(ok, 280));
+
     const list = state.messages[chatId] || [];
     const idx = list.findIndex((x) => x.id === tempId);
     const liveObj = {
       ...aiMsg,
-      timestamp: Math.max(Number(aiMsg.timestamp || Date.now()), Number(promptMsg.timestamp || 0) + 1),
+      promptMsgId: aiMsg.promptMsgId || promptMsg.id,
+      timestamp: Math.max(Number(aiMsg.timestamp || Date.now()), Number(promptMsg.timestamp || 0) + 2),
       _thinking: false,
       _streaming: true,
       text: "",
       agentData: aiMsg.agentData || null,
+      agentTrace: aiMsg.agentTrace || null,
     };
     if (idx >= 0) list[idx] = liveObj; else list.push(liveObj);
+    list.sort(compareMessages);
     saveChatMsgsCache(chatId, list);
-    animateTunsaReveal(chatId, liveObj, aiMsg.text, aiMsg.agentData || null);
+    animateTunsaReveal(chatId, liveObj, aiMsg.text, aiMsg.agentData || null, aiMsg.agentTrace || null);
   } catch (err) {
+    aliveRun = false;
+    clearInterval(runTimer);
     const list = state.messages[chatId] || [];
     const idx = list.findIndex((x) => x.id === tempId);
     if (idx >= 0) list.splice(idx, 1);

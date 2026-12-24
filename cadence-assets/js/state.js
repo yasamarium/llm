@@ -374,6 +374,20 @@ export function saveChatMsgsCache(chatId, msgs) {
   cacheSet(`msgs:${chatId}`, clean);
 }
 
+// Strict causal message comparator (guarantees user prompt ALWAYS stays above its TUNSA AI reply!)
+export function compareMessages(a, b) {
+  if (!a || !b) return 0;
+  if (b.promptMsgId && b.promptMsgId === a.id) return -1;
+  if (a.promptMsgId && a.promptMsgId === b.id) return 1;
+  if (b.replyTo?.id && b.isAi && b.replyTo.id === a.id) return -1;
+  if (a.replyTo?.id && a.isAi && a.replyTo.id === b.id) return 1;
+  const dt = Number(a.timestamp || 0) - Number(b.timestamp || 0);
+  if (dt !== 0) return dt;
+  const aiDiff = (a.isAi ? 1 : 0) - (b.isAi ? 1 : 0);
+  if (aiDiff !== 0) return aiDiff;
+  return String(a.id || "").localeCompare(String(b.id || ""));
+}
+
 // Merge server + local messages cleanly so cold serverless containers NEVER wipe history!
 export function mergeMessageLists(localList = [], serverList = []) {
   const byId = new Map();
@@ -392,7 +406,11 @@ export function mergeMessageLists(localList = [], serverList = []) {
       byId.set(sm.id, {
         ...lm,
         ...sm,
-        // Preserve locally deleted/edited/read state if newer
+        // Preserve locally deleted/edited/read state & earlier monotonic timestamp
+        timestamp: Math.min(Number(lm.timestamp || sm.timestamp || 0), Number(sm.timestamp || lm.timestamp || 0)) || Number(sm.timestamp || lm.timestamp || 0),
+        agentTrace: sm.agentTrace || lm.agentTrace || null,
+        agentData: sm.agentData || lm.agentData || null,
+        promptMsgId: sm.promptMsgId || lm.promptMsgId || null,
         text: (lm.editedAt || 0) > (sm.editedAt || 0) ? lm.text : sm.text,
         editedAt: Math.max(Number(lm.editedAt || 0), Number(sm.editedAt || 0)) || null,
         status: (lm.status === "read" || sm.status === "read") ? "read" : sm.status,
@@ -400,7 +418,7 @@ export function mergeMessageLists(localList = [], serverList = []) {
       });
     }
   }
-  return Array.from(byId.values()).sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+  return Array.from(byId.values()).sort(compareMessages);
 }
 
 export function clearUserCache() {
