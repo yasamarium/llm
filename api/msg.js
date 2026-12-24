@@ -2582,7 +2582,7 @@ export default async function handler(req, res) {
       "get_statuses", "post_status", "view_status", "delete_status",
       "edit_message", "delete_message", "react_message", "pin_message", "vote_poll",
       "get_prefs", "update_prefs", "tunsa_reply",
-      "yt_audio", "audio_proxy", "tempmail_create", "tempmail_inbox", "tempmail_message",
+      "yt_audio", "audio_proxy", "tempmail_create", "tempmail_inbox", "tempmail_message", "site_build_step",
     ]);
     if (CADENCE_ACTIONS.has(action)) {
       let cadenceGroupsSha = null;

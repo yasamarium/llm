@@ -850,9 +850,110 @@ function animateTunsaReveal(chatId, msgObj, fullText, agentData = null, agentTra
   tick();
 }
 
+async function runMultiStageSiteBuild(chatId, promptMsg, tempId, waitMsg, startMs) {
+  const spec = String(promptMsg.text || "").replace(/@tunsa\b/gi, "").replace(/^\/(site|deploy|build|web)\b\s*/i, "").trim();
+  const realSteps = [];
+  const stepNames = [
+    "Architect blueprint & design tokens",
+    "Design system & CSS (styles.css)",
+    "Semantic layout & SVG art (index.html)",
+    "Interactivity & widgets (app.js)",
+    "QA audit & live multi-file deploy",
+  ];
+  const tickers = [
+    "run1: architect.plan()",
+    "run2: css.designSystem()",
+    "run3: html.buildMarkup()",
+    "run4: js.wireInteractions()",
+    "run5: qa.auditAndDeploy()",
+  ];
+  waitMsg._plan = { stage: "BUILDING SITE", steps: stepNames, tickers };
+  waitMsg._realSteps = realSteps;
+  waitMsg._activeStep = 0;
+
+  const paintStep = (activeIdx, tickerIdx, detail = null) => {
+    waitMsg._activeStep = activeIdx;
+    waitMsg._tickerIdx = tickerIdx;
+    waitMsg._elapsedMs = Date.now() - startMs;
+    if (chatId !== state.activeChatId) return;
+    const card = document.querySelector(`[data-run-id="${CSS.escape(tempId)}"]`);
+    if (!card) return;
+    const tEl = card.querySelector("[data-ar-timer]");
+    if (tEl) tEl.textContent = waitMsg._elapsedMs >= 1000 ? `${(waitMsg._elapsedMs / 1000).toFixed(1)}s` : `${waitMsg._elapsedMs}ms`;
+    const cEl = card.querySelector("[data-ar-cmd]");
+    if (cEl) cEl.textContent = detail || tickers[tickerIdx] || "agent.build()";
+    card.querySelectorAll("[data-ar-step]").forEach((row) => {
+      const idx = Number(row.dataset.arStep);
+      const st = idx < activeIdx ? "done" : idx === activeIdx ? "active" : "pending";
+      row.className = `ar-step ${st}`;
+      const node = row.querySelector(".ar-node");
+      if (node) node.innerHTML = st === "done" ? "✓" : st === "active" ? `<i class="ar-spin-dot"></i>` : "";
+      const lbl = row.querySelector(".ar-lbl");
+      if (lbl && realSteps[idx]?.detail) lbl.textContent = `${stepNames[idx]} · ${realSteps[idx].detail}`;
+      const msEl = row.querySelector(".ar-step-ms");
+      if (msEl) {
+        if (st === "done" && realSteps[idx]?.ms) {
+          const mv = realSteps[idx].ms;
+          msEl.textContent = mv >= 1000 ? `${(mv / 1000).toFixed(1)}s` : `${Math.round(mv)}ms`;
+        } else {
+          msEl.textContent = st === "active" ? "live" : "";
+        }
+      }
+    });
+  };
+
+  const withRetry = async (payload) => {
+    try { return await api.siteBuildStep(payload); }
+    catch { return await api.siteBuildStep(payload); }
+  };
+
+  // Run 1: Architect Plan
+  paintStep(0, 0, "run1: planning sections & palette...");
+  const r1 = await withRetry({ stage: "plan", spec });
+  realSteps[0] = { label: stepNames[0], detail: r1.detail || "", ms: r1.ms || 0 };
+
+  // Run 2: styles.css
+  paintStep(1, 1, `run2: styling ${r1.plan?.title || "site"} (styles.css)...`);
+  const r2 = await withRetry({ stage: "design_css", spec, plan: r1.plan });
+  realSteps[1] = { label: stepNames[1], detail: r2.detail || "", ms: r2.ms || 0 };
+
+  // Run 3: index.html
+  paintStep(2, 2, "run3: writing semantic HTML & SVG art...");
+  const r3 = await withRetry({ stage: "build_html", spec, plan: r1.plan, css: r2.css });
+  realSteps[2] = { label: stepNames[2], detail: r3.detail || "", ms: r3.ms || 0 };
+
+  // Run 4: app.js
+  paintStep(3, 3, "run4: wiring filters, drawer, FAQ & forms...");
+  const r4 = await withRetry({ stage: "build_js", spec, plan: r1.plan, html: r3.html });
+  realSteps[3] = { label: stepNames[3], detail: r4.detail || "", ms: r4.ms || 0 };
+
+  // Run 5: QA Audit & Live Multi-File Deploy
+  paintStep(4, 4, "run5: auditing code & deploying 3 files...");
+  const r5 = await api.siteBuildStep({
+    stage: "qa_deploy",
+    spec,
+    plan: r1.plan,
+    css: r2.css,
+    html: r3.html,
+    js: r4.js,
+    chatId,
+    userMsg: { ...promptMsg, _pending: false },
+    replyTo: chatId.startsWith("ai_tunsa_") ? null : {
+      id: promptMsg.id,
+      sender: promptMsg.sender,
+      senderName: promptMsg.senderName,
+      text: promptMsg.text,
+    },
+    stepTimings: realSteps,
+    totalMs: Date.now() - startMs,
+  });
+  return { message: r5.message };
+}
+
 async function triggerTunsaAi(chatId, promptMsg) {
   const tempId = `tunsa_wait_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
   const plan = guessAgentPlan(promptMsg.text);
+  const isSiteBuild = plan.stage === "BUILDING SITE";
   const startMs = Date.now();
   const waitMsg = {
     id: tempId,
@@ -877,50 +978,53 @@ async function triggerTunsaAi(chatId, promptMsg) {
   state.messages[chatId].sort(compareMessages);
   if (chatId === state.activeChatId) renderCurrentMessages(true);
 
-  // 60 FPS live execution console driver (surgical in-place DOM updates — ZERO full-list redraw!)
+  // 60 FPS live timer driver (for site builds, real step transitions happen as each run completes!)
   let aliveRun = true;
   const runTimer = setInterval(() => {
     if (!aliveRun) return;
     const elapsed = Date.now() - startMs;
     waitMsg._elapsedMs = elapsed;
-    const stepMs = plan.stage === "BUILDING SITE" ? 2800 : 850;
-    const nextStep = Math.min(plan.steps.length - 1, Math.floor(elapsed / stepMs));
-    const nextTick = Math.floor(elapsed / 650) % Math.max(1, plan.tickers.length);
-    const stepChanged = nextStep !== waitMsg._activeStep;
-    waitMsg._activeStep = nextStep;
-    waitMsg._tickerIdx = nextTick;
     if (chatId !== state.activeChatId) return;
     const card = document.querySelector(`[data-run-id="${CSS.escape(tempId)}"]`);
     if (!card) return;
     const tEl = card.querySelector("[data-ar-timer]");
     if (tEl) tEl.textContent = elapsed >= 1000 ? `${(elapsed / 1000).toFixed(1)}s` : `${Math.round(elapsed)}ms`;
-    const cEl = card.querySelector("[data-ar-cmd]");
-    if (cEl) cEl.textContent = plan.tickers[nextTick] || "agent.run()";
-    if (stepChanged) {
-      card.querySelectorAll("[data-ar-step]").forEach((row) => {
-        const idx = Number(row.dataset.arStep);
-        const st = idx < nextStep ? "done" : idx === nextStep ? "active" : "pending";
-        row.className = `ar-step ${st}`;
-        const node = row.querySelector(".ar-node");
-        if (node) node.innerHTML = st === "done" ? "✓" : st === "active" ? `<i class="ar-spin-dot"></i>` : "";
-        const msEl = row.querySelector(".ar-step-ms");
-        if (msEl) msEl.textContent = st === "active" ? "live" : st === "done" ? "✓" : "";
-      });
+    if (!isSiteBuild) {
+      const nextStep = Math.min(plan.steps.length - 1, Math.floor(elapsed / 850));
+      const nextTick = Math.floor(elapsed / 650) % Math.max(1, plan.tickers.length);
+      const stepChanged = nextStep !== waitMsg._activeStep;
+      waitMsg._activeStep = nextStep;
+      waitMsg._tickerIdx = nextTick;
+      const cEl = card.querySelector("[data-ar-cmd]");
+      if (cEl) cEl.textContent = plan.tickers[nextTick] || "agent.run()";
+      if (stepChanged) {
+        card.querySelectorAll("[data-ar-step]").forEach((row) => {
+          const idx = Number(row.dataset.arStep);
+          const st = idx < nextStep ? "done" : idx === nextStep ? "active" : "pending";
+          row.className = `ar-step ${st}`;
+          const node = row.querySelector(".ar-node");
+          if (node) node.innerHTML = st === "done" ? "✓" : st === "active" ? `<i class="ar-spin-dot"></i>` : "";
+          const msEl = row.querySelector(".ar-step-ms");
+          if (msEl) msEl.textContent = st === "active" ? "live" : st === "done" ? "✓" : "";
+        });
+      }
     }
   }, 100);
 
   try {
-    const res = await api.tunsaReply({
-      chatId,
-      prompt: promptMsg.text || "",
-      userMsg: { ...promptMsg, _pending: false },
-      replyTo: chatId.startsWith("ai_tunsa_") ? null : {
-        id: promptMsg.id,
-        sender: promptMsg.sender,
-        senderName: promptMsg.senderName,
-        text: promptMsg.text,
-      },
-    });
+    const res = isSiteBuild
+      ? await runMultiStageSiteBuild(chatId, promptMsg, tempId, waitMsg, startMs)
+      : await api.tunsaReply({
+          chatId,
+          prompt: promptMsg.text || "",
+          userMsg: { ...promptMsg, _pending: false },
+          replyTo: chatId.startsWith("ai_tunsa_") ? null : {
+            id: promptMsg.id,
+            sender: promptMsg.sender,
+            senderName: promptMsg.senderName,
+            text: promptMsg.text,
+          },
+        });
     aliveRun = false;
     clearInterval(runTimer);
     const aiMsg = res.message;

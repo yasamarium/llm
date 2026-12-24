@@ -61,6 +61,7 @@ export const api = {
   tempMailCreate: () => req("tempmail_create", { method: "POST", body: {} }),
   tempMailInbox: (inboxToken) => req("tempmail_inbox", { method: "POST", body: { inboxToken } }),
   tempMailMessage: (inboxToken, mailId) => req("tempmail_message", { method: "POST", body: { inboxToken, mailId } }),
+  siteBuildStep: (payload) => req("site_build_step", { method: "POST", body: { ...payload, username: state.user?.username } }),
 };
 
 // Live WebSocket Relay Manager with Exponential Backoff & Heartbeat
