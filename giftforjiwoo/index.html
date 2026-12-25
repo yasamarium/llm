@@ -50,12 +50,12 @@ body{
 .slide:not(.on) *,
 .slide:not(.on) *::before,
 .slide:not(.on) *::after{animation-play-state:paused !important}
-.xmas-note,#poemNote,#finalRoll,.wish-list,.msg-card{
+.xmas-note,#finalRoll,.wish-list,.msg-card{
   -webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
   touch-action:pan-y;
 }
-.msg4,.xmas-note,#poemNote p,.ft,.wish-item-text{
+.msg4,.xmas-note,.ft,.wish-item-text{
   user-select:text;
   -webkit-user-select:text;
 }
@@ -122,7 +122,7 @@ body{
 body.xmas-theme #snow{opacity:.52}
 body.s4-theme #snow{opacity:.24}
 body.boom-theme #snow{opacity:.08}
-body.poem-theme #snow{opacity:.2}
+body.poem-theme #snow{opacity:.26}
 body.final-theme #snow{opacity:.18}
 #cf{z-index:11;opacity:0;transition:opacity .6s ease}
 #cf.on{opacity:1}
@@ -201,7 +201,7 @@ body.s4-theme .hud-btn{background:rgba(255,248,238,.9);color:var(--cranberry);bo
 body.s4-theme .hud-btn:hover{background:#fff}
 body.boom-theme .hud-btn{background:rgba(30,12,8,.76);color:#ffe3a3;border-color:rgba(255,190,92,.7)}
 body.xmas-theme .hud-btn{background:rgba(20,46,28,.78);color:#fff7e0;border-color:rgba(255,216,77,.7)}
-body.poem-theme .hud-btn{background:rgba(20,36,92,.8);color:#fff8eb;border-color:rgba(255,216,77,.62)}
+body.poem-theme .hud-btn{background:rgba(12,30,24,.76);color:#fff8eb;border-color:rgba(255,216,77,.58)}
 body.final-theme .hud-btn,body.veil-theme .hud-btn{background:rgba(18,14,12,.62);color:#f6ead2;border-color:rgba(246,234,210,.36)}
 
 /* ============ SHARED PILL CTAS ============ */
@@ -287,7 +287,7 @@ body.s4-theme #dock{background:rgba(255,250,242,.9);border-color:rgba(181,18,43,
 body.s4-theme .dock-btn{color:rgba(122,20,32,.72)}
 body.s4-theme .dock-btn.active{background:var(--cranberry);color:var(--cream)}
 body.xmas-theme #dock{background:rgba(20,44,28,.8);border-color:rgba(255,216,77,.5)}
-body.poem-theme #dock{background:rgba(20,36,92,.82);border-color:rgba(255,216,77,.5)}
+body.poem-theme #dock{background:rgba(12,30,24,.78);border-color:rgba(255,216,77,.46)}
 body.final-theme #dock{background:rgba(18,14,12,.62);border-color:rgba(246,234,210,.28)}
 body.final-theme .dock-btn.active{background:rgba(255,216,77,.92);color:#24180c}
 
@@ -698,100 +698,199 @@ body.final-theme .dock-btn.active{background:rgba(255,216,77,.92);color:#24180c}
 .read-bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#b5122b,#f0a830);transition:width .12s linear}
 .xmas-actions-row,.xmas-cta{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;z-index:5}
 
-/* ============ SLIDE 6A: POEM DRUM-ROLL BUILD (Pure GPU Conic Sunburst!) ============ */
-#poemBuild{background:#120508;padding:20px}
-#poemRays{
-  position:absolute;inset:-40%;
-  background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(196,24,48,.65) 0deg 12deg,rgba(255,216,77,.52) 12deg 24deg,rgba(31,94,59,.5) 24deg 36deg,rgba(255,244,218,.28) 36deg 48deg);
-  opacity:0;overflow:hidden;pointer-events:none;transition:opacity .5s ease;will-change:transform,opacity;
+/* ============ SLIDE 6: AESTHETIC ANIMATED CHRISTMAS TREE SCENE ============ */
+#treeView{
+  background:#071312;
+  padding:calc(env(safe-area-inset-top,0px) + 52px) 16px calc(env(safe-area-inset-bottom,0px) + 74px);
+  justify-content:center;
+  gap:clamp(8px,1.5vh,14px);
 }
-#poemRays::after{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 62%,rgba(255,232,168,.55) 0%,rgba(18,5,8,.22) 48%,rgba(18,5,8,.88) 78%);
+#treeView .slide-bg{
+  background-image:url(/giftforjiwoo/assets/bg-final.webp);
+  filter:brightness(.88) saturate(1.12);
 }
-#poemRays.on{opacity:1;animation:sunSpin 18s linear infinite,raysPulse .85s ease-in-out infinite alternate}
-@keyframes sunSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes raysPulse{to{filter:brightness(1.2)}}
-#poemFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-#poemFx i{position:absolute;top:-6%;width:9px;height:15px;border-radius:2px;animation:raysFall 3s linear infinite}
-#poemFx b{position:absolute;color:#fff;text-shadow:0 0 8px #fff;animation:raysTw .9s ease-in-out infinite alternate}
-@keyframes raysFall{to{top:106%;transform:rotate(720deg)}}
-@keyframes raysTw{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1.25)}}
-#poemLine{
-  position:relative;z-index:2;max-width:min(88vw,540px);color:#fff8eb;
-  font:400 clamp(1.6rem,5.4vw,2.3rem)/1.42 "Libre Caslon Text",Georgia,serif;
-  text-shadow:0 4px 20px rgba(0,0,0,.6);opacity:0;transition:opacity .65s ease;
+#treeView::after{
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(34,112,78,.28) 0%,rgba(9,24,22,.32) 48%,rgba(4,10,12,.72) 100%);
 }
-#poemLine.on{opacity:1}
-#poemLine.pop{
-  opacity:1;color:#d61428;font-weight:700;font-size:clamp(1.72rem,6vw,2.45rem);
-  text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,3px 4px 0 #7a0710,5px 8px 16px rgba(0,0,0,.6);
-  animation:poemPop .7s var(--ease-spring) both,poemZoom .6s ease-in-out .7s infinite alternate;
+.tree-aura{
+  position:absolute;
+  left:50%;top:46%;
+  width:min(90vw,540px);height:min(90vw,540px);
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,214,120,.26) 0%,rgba(56,178,120,.14) 36%,transparent 70%);
+  pointer-events:none;
+  z-index:1;
+  animation:auraBreath 4.6s ease-in-out infinite alternate;
+  will-change:transform,opacity;
 }
-#poemLine.out{animation:none;opacity:0;transition:opacity .45s ease}
-@keyframes poemPop{0%{opacity:0;transform:scale(.24)}60%{opacity:1;transform:scale(1.16)}82%{transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
-@keyframes poemZoom{from{transform:scale(1)}to{transform:scale(1.09)}}
-.skip-pill{
-  position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:30;
-  font:700 12px/1 "Fredoka","Nunito",sans-serif;padding:8px 14px;border-radius:999px;
-  border:1.5px solid rgba(255,255,255,.45);background:rgba(0,0,0,.55);color:#fff8eb;
-  backdrop-filter:blur(8px);cursor:pointer;transition:opacity .3s ease,transform .2s var(--ease-spring);
+@keyframes auraBreath{
+  from{transform:translate(-50%,-50%) scale(.92);opacity:.75}
+  to{transform:translate(-50%,-50%) scale(1.1);opacity:1}
 }
-.skip-pill:hover{transform:scale(1.06)}
-.skip-pill.hidden{opacity:0;pointer-events:none}
-
-/* ============ SLIDE 6B: POEM ON PATCHWORK STATIONERY ============ */
-#poemView .slide-bg{background-image:url(/giftforjiwoo/assets/bg-poem.webp);filter:blur(10px) brightness(.52)}
-#poemView::after{background:radial-gradient(ellipse at center,rgba(0,0,0,.1) 0%,rgba(14,10,16,.66) 100%)}
-#poemView{padding:calc(env(safe-area-inset-top,0px) + 52px) 10px calc(env(safe-area-inset-bottom,0px) + 76px)}
-#poemStage{
-  position:relative;height:100%;max-height:820px;aspect-ratio:9/16;max-width:min(96vw,460px);
-  background:url(/giftforjiwoo/assets/bg-poem.webp) center/cover no-repeat;
-  border-radius:22px;border:2px solid rgba(255,216,77,.52);
-  box-shadow:0 26px 70px rgba(0,0,0,.62),0 0 40px rgba(255,216,77,.14),inset 0 1px 0 rgba(255,255,255,.3);
-  container-type:inline-size;overflow:hidden;
+.tree-motes{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;
 }
-.poem-tools{
-  position:absolute;left:12.5%;right:12.5%;top:11.8%;z-index:6;
-  display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;
+.tree-motes i{
+  position:absolute;bottom:-6%;border-radius:50%;
+  background:radial-gradient(circle,#fff9dc 0%,var(--mc,#ffd84d) 52%,transparent 78%);
+  opacity:0;
+  animation:moteFloat var(--md,9s) linear var(--mdl,0s) infinite;
+  will-change:transform,opacity;
 }
-.poem-tool-group{
-  display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:999px;
-  background:rgba(255,248,235,.92);border:1.5px solid rgba(20,36,92,.26);
-  box-shadow:0 3px 10px rgba(0,0,0,.16);pointer-events:auto;
+@keyframes moteFloat{
+  0%{transform:translate3d(0,0,0) scale(.5);opacity:0}
+  15%{opacity:.85}
+  80%{opacity:.55}
+  100%{transform:translate3d(var(--mx,24px),-92vh,0) scale(1.15);opacity:0}
 }
-.poem-sz-btn{border:0;background:transparent;color:var(--navy);font:700 clamp(10px,2.9cqw,13px)/1 "Fredoka","Nunito",sans-serif;padding:4px 7px;border-radius:999px;cursor:pointer}
-.poem-sz-btn:hover{background:rgba(20,36,92,.12)}
-.poem-read-bar{flex:1;max-width:96px;height:4px;border-radius:999px;background:rgba(255,248,235,.55);border:1px solid rgba(20,36,92,.2);overflow:hidden}
-.poem-read-bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#14245c,#e0a324);transition:width .12s linear}
-#poemNote{
-  position:absolute;left:13%;right:12%;top:16.5%;bottom:13.5%;
-  overflow-y:auto;color:var(--navy);
-  font:var(--poem-fs,4.6cqw)/1.44 "Patrick Hand",cursive;text-align:center;
-  padding:2.5cqw 2.5cqw 5cqw;scrollbar-width:thin;scrollbar-color:rgba(20,36,92,.32) transparent;
-  mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);
+.tree-scene-inner{
+  position:relative;z-index:3;
+  width:100%;max-width:560px;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+  gap:clamp(6px,1.2vh,12px);
 }
-#poemNote p{margin:0 0 1.05em}
-#poemNote p.stanza{padding:1.2cqw 2.2cqw;border-radius:12px;cursor:pointer;transition:background .3s ease,box-shadow .3s ease,transform .25s var(--ease-spring)}
-#poemNote p.stanza:hover{background:rgba(255,248,214,.34)}
-#poemNote p.stanza.hl{background:rgba(255,232,148,.62) !important;box-shadow:0 3px 14px rgba(212,154,28,.24),inset 0 0 0 1px rgba(20,36,92,.18);transform:scale(1.018)}
-#poemNote .sig{text-align:right;font-weight:700;padding-right:2cqw}
-.poem-in{width:24cqw;display:block;margin:0 auto 2.8cqw;filter:drop-shadow(0 4px 6px rgba(0,0,0,.22));animation:pSway 2.3s ease-in-out -.9s infinite alternate}
-.ps{position:absolute;filter:drop-shadow(0 4px 8px rgba(0,0,0,.44));animation:pSway 2.6s ease-in-out infinite alternate;z-index:2}
-.ps:nth-of-type(2n){animation-duration:2s;animation-delay:-.9s}
-.ps:nth-of-type(3n){animation-duration:3.1s;animation-delay:-1.7s}
-@keyframes pSway{from{transform:translateY(-4px) rotate(-5deg)}to{transform:translateY(5px) rotate(5deg)}}
-#poemHint{
-  position:absolute;bottom:7.5%;left:50%;transform:translateX(-50%);white-space:nowrap;
-  background:var(--navy);color:#fff;border:1.5px solid rgba(255,216,77,.65);border-radius:999px;
-  padding:1.4cqw 4.2cqw;font:4.2cqw "Patrick Hand",cursive;pointer-events:none;
-  box-shadow:0 4px 14px rgba(0,0,0,.35);animation:hintBob 1s ease-in-out infinite alternate;
-  transition:opacity .4s ease;z-index:4;
+.tree-stage-box{
+  position:relative;
+  flex:1 1 auto;min-height:0;
+  width:100%;max-width:min(92vw,420px);
+  display:flex;align-items:center;justify-content:center;
 }
-#poemHint.off{opacity:0}
-@keyframes hintBob{to{transform:translateX(-50%) translateY(4px)}}
-#poemNextBtn{font-size:4.5cqw;padding:2.2cqw 6.4cqw;margin-top:1cqw}
+.grand-tree{
+  width:auto;height:100%;
+  max-height:min(54vh,430px);
+  max-width:min(86vw,360px);
+  overflow:visible;
+  filter:drop-shadow(0 18px 40px rgba(0,0,0,.55));
+  cursor:pointer;
+}
+.gt-tier{
+  transform-box:fill-box;transform-origin:50% 100%;
+  opacity:0;transform:translateY(14px) scale(.86);
+  transition:opacity .7s var(--ease-smooth),transform .85s var(--ease-spring);
+}
+#treeView.on .gt-tier{opacity:1;transform:translateY(0) scale(1)}
+#treeView.on .gt-t1{transition-delay:.08s}
+#treeView.on .gt-t2{transition-delay:.18s}
+#treeView.on .gt-t3{transition-delay:.28s}
+#treeView.on .gt-t4{transition-delay:.38s}
+#treeView.on .gt-trunk{transition-delay:.02s}
+.gt-sway{
+  transform-box:fill-box;transform-origin:50% 96%;
+  animation:treeBreeze 6s ease-in-out infinite alternate;
+}
+@keyframes treeBreeze{
+  0%{transform:rotate(-.6deg)}
+  100%{transform:rotate(.6deg)}
+}
+.gt-garland{
+  fill:none;stroke-linecap:round;
+  stroke-dasharray:460;stroke-dashoffset:460;
+  transition:stroke-dashoffset 1.35s var(--ease-smooth) .46s;
+}
+#treeView.on .gt-garland{stroke-dashoffset:0}
+.gt-shimmer{
+  fill:none;stroke-linecap:round;
+  stroke-dasharray:6 18;
+  animation:garlandRun 2.6s linear infinite;
+  opacity:.85;
+}
+@keyframes garlandRun{to{stroke-dashoffset:-48}}
+.gt-star-rays{
+  transform-box:fill-box;transform-origin:center;
+  animation:starRaysSpin 16s linear infinite;
+  opacity:.72;
+}
+@keyframes starRaysSpin{to{transform:rotate(360deg)}}
+.gt-star-btn{
+  cursor:pointer;transform-box:fill-box;transform-origin:center;
+  animation:gtStarPulse 2.4s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 12px #ffd84d) drop-shadow(0 0 26px rgba(255,190,72,.82));
+}
+.gt-star-btn:hover{filter:drop-shadow(0 0 18px #fff2b2) drop-shadow(0 0 34px #ffbe48)}
+@keyframes gtStarPulse{
+  from{transform:scale(.94)}
+  to{transform:scale(1.1) rotate(6deg)}
+}
+.gt-bulb{
+  cursor:pointer;
+  transform-box:fill-box;transform-origin:center;
+  filter:drop-shadow(0 0 6px var(--gc,#ffd84d));
+  animation:gtTwinkle var(--td,2.1s) ease-in-out var(--dl,0s) infinite alternate;
+  transition:fill .45s ease,filter .45s ease,transform .28s var(--ease-spring);
+}
+.gt-bulb.wave{
+  animation:gtWavePop .65s var(--ease-spring) 1 !important;
+}
+@keyframes gtTwinkle{
+  0%{opacity:.55;transform:scale(.85)}
+  100%{opacity:1;transform:scale(1.18)}
+}
+@keyframes gtWavePop{
+  0%{transform:scale(1);filter:drop-shadow(0 0 6px var(--gc,#ffd84d))}
+  40%{transform:scale(1.95);filter:drop-shadow(0 0 16px #fff) drop-shadow(0 0 24px var(--gc,#ffd84d))}
+  100%{transform:scale(1);filter:drop-shadow(0 0 6px var(--gc,#ffd84d))}
+}
+.gt-orn{
+  cursor:pointer;
+  transform-box:fill-box;transform-origin:50% 0%;
+  animation:ornTinySwing var(--od,3.6s) ease-in-out var(--odl,0s) infinite alternate;
+  transition:transform .26s var(--ease-spring),filter .3s ease;
+}
+.gt-orn:hover{filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,224,130,.7))}
+.gt-orn.ping{animation:ornRing .58s var(--ease-spring) 1 !important}
+@keyframes ornTinySwing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes ornRing{
+  0%{transform:rotate(0)}
+  25%{transform:rotate(-18deg) scale(1.14)}
+  55%{transform:rotate(14deg) scale(1.1)}
+  80%{transform:rotate(-8deg)}
+  100%{transform:rotate(0)}
+}
+.tree-base-stk{
+  position:absolute;bottom:2%;pointer-events:auto;cursor:pointer;z-index:4;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));
+}
+.tree-base-stk.left{left:clamp(0px,5%,28px);width:clamp(54px,16vw,84px);--base-r:-6deg;animation:stkFloat 3.8s ease-in-out infinite}
+.tree-base-stk.right{right:clamp(0px,5%,28px);width:clamp(58px,17vw,92px);--base-r:5deg;animation:stkFloat 4.2s ease-in-out -.9s infinite}
+.tree-controls-row{
+  flex:none;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;z-index:5;
+}
+.pal-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 5px;border-radius:999px;
+  background:rgba(10,26,22,.72);border:1.5px solid rgba(255,216,77,.38);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 22px rgba(0,0,0,.35);
+}
+.pal-btn{
+  border:0;background:transparent;color:rgba(255,248,235,.78);
+  font:700 11px/1 "Fredoka","Nunito",sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  transition:background .25s ease,color .25s ease,transform .2s var(--ease-spring);
+}
+.pal-btn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot,#ffd84d);box-shadow:0 0 8px var(--dot,#ffd84d)}
+.pal-btn:hover{color:#fff}
+.pal-btn.active{background:rgba(255,216,77,.2);color:#fff8dc;box-shadow:inset 0 0 0 1px rgba(255,216,77,.48)}
+.wave-btn{
+  border:1.5px solid rgba(255,216,77,.52);background:rgba(16,44,34,.82);color:#ffe9a8;
+  font:700 11.5px/1 "Fredoka","Nunito",sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:transform .22s var(--ease-spring),background .22s ease;white-space:nowrap;
+}
+.wave-btn:hover{transform:translateY(-2px) scale(1.04);background:rgba(28,72,54,.92)}
+.wave-btn:active{transform:scale(.95)}
+.tree-cta-row{flex:none;display:flex;justify-content:center;z-index:5}
+@media (max-width:440px){
+  .grand-tree{max-height:min(49vh,380px)}
+  .pal-btn{padding:6px 8px;font-size:10px}
+  .wave-btn{padding:8px 11px;font-size:10.5px}
+  .tree-base-stk.left{width:clamp(46px,14vw,64px)}
+  .tree-base-stk.right{width:clamp(50px,15vw,70px)}
+}
+@media (max-height:700px){
+  .grand-tree{max-height:44vh}
+}
 
 /* ============ VEIL & SLIDE 7 FINALE ============ */
 #veil{
@@ -899,7 +998,7 @@ body.xmas-theme .rx-bar{background:rgba(20,42,26,.8);border-color:rgba(255,216,7
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
 body.s4-theme #toast{background:rgba(255,250,242,.95);color:var(--cranberry);border-color:rgba(181,18,43,.35)}
 body.xmas-theme #toast{background:rgba(20,44,28,.92);border-color:rgba(255,216,77,.62)}
-body.poem-theme #toast{background:rgba(20,36,92,.92);border-color:rgba(255,216,77,.58)}
+body.poem-theme #toast{background:rgba(12,34,26,.92);border-color:rgba(255,216,77,.58)}
 body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color:rgba(255,216,77,.42)}
 
 .modal-back{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:rgba(16,6,8,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s}
@@ -1142,9 +1241,8 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     <div class="xmas-note-wrap">
       <div class="read-bar" aria-hidden="true"><i id="xmasReadFill"></i></div>
       <article class="xmas-note" id="xmasNote">
-        <p>Merry Christmas, Jiwoo!! Gotta admit December already has good vibes, and somehow you still manage to outshine the fairy lights. Enjoy every quiet second and every loud laugh today — I just hope there was a tiny bit from my side to make your Christmas feel a little warmer (or at least make you smile for two seconds).</p>
-        <p>Hope Santa actually checks his list properly this year and brings you something awesome — and if you end up with fluffy socks, honestly, cozy socks are undefeated. Eat way too many cookies, sleep in with zero alarms, take cute pictures, and stay ridiculously cozy all week.</p>
-        <p>Also wishing you the happiest New Year in advance! May the next twelve months be lighter, kinder, louder with laughter, and full of little wins you didn't even see coming. Keep being exactly who you are — always cheering for you, from woxsov.</p>
+        <p>🥀 well this Christmas..  i hope kuch aacha ho jaye and kyuki ye tera board year hai to aache se padhai karna baki chize hote rahenge... :)</p>
+        <p>And BE RATIONAL! No matter what! :)<br>Ha bachpan pe mujhe bhi lagta tha ki santa hote hai and wo hamko jo gift ham mange wo denge but the reality is ~ hamko jo chiz chahiye agar wo hamko koi gift le dede to ham us chiz ki proper value hi nahi kar payenge so better yehi hoga ki ham us chiz ko khudse earn kare jo hamko chahiye aur deserving banaye khudko! 🎄</p>
       </article>
       <img class="xn-bow" alt="" src="/giftforjiwoo/assets/stk-holly-bow.webp">
     </div>
@@ -1159,51 +1257,138 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
       <button class="soft-pill pine-soft" id="shakeSnowBtn" type="button">❄️ Shake snow</button>
     </div>
     <div class="xmas-cta">
-      <button class="cta-pill" id="toPoem" type="button">Another stupid poem →</button>
+      <button class="cta-pill" id="toPoem" type="button">To the Tree 🎄</button>
     </div>
   </main>
 </div>
 
-<!-- SLIDE 6A: Poem Drum-Roll Intro -->
-<div class="slide" id="poemBuild">
-  <div id="poemRays" aria-hidden="true"></div>
-  <div id="poemFx" aria-hidden="true"></div>
-  <div id="poemLine" aria-live="polite"></div>
-</div>
-<button class="skip-pill hidden" id="skipPoem" type="button">Skip intro ›</button>
-
-<!-- SLIDE 6B: Poem on Vintage Patchwork Stationery -->
-<div class="slide" id="poemView">
+<!-- SLIDE 6: Aesthetic Animated Christmas Tree -->
+<div class="slide" id="treeView">
   <div class="slide-bg"></div>
-  <div id="poemStage">
-    <div class="poem-tools">
-      <div class="poem-tool-group" role="group" aria-label="Text size">
-        <button class="poem-sz-btn" id="poemFsDown" type="button" aria-label="Smaller text">A−</button>
-        <button class="poem-sz-btn" id="poemFsUp" type="button" aria-label="Larger text">A+</button>
-      </div>
-      <div class="poem-read-bar" aria-hidden="true"><i id="poemReadFill"></i></div>
-      <div class="poem-tool-group" aria-label="Reactions">
-        <button class="poem-sz-btn rx-mini" type="button" data-e="⛄" aria-label="Snowman">⛄</button>
-        <button class="poem-sz-btn rx-mini" type="button" data-e="💙" aria-label="Blue heart">💙</button>
-        <button class="poem-sz-btn rx-mini" type="button" data-e="✨" aria-label="Sparkles">✨</button>
-      </div>
+  <div class="tree-aura" aria-hidden="true"></div>
+  <div class="tree-motes" id="treeMotes" aria-hidden="true"></div>
+
+  <div class="tree-scene-inner">
+    <div class="tree-stage-box">
+      <img class="tree-base-stk left boop" id="treeStkLeft" alt="" src="/giftforjiwoo/assets/stk-penguin.webp">
+      <svg class="grand-tree" id="grandTree" viewBox="0 0 320 410" role="img" aria-label="Glowing animated Christmas tree">
+        <defs>
+          <linearGradient id="gtTrunk" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#3c2010"/>
+            <stop offset="48%" stop-color="#6b3e22"/>
+            <stop offset="100%" stop-color="#341b0c"/>
+          </linearGradient>
+          <linearGradient id="gtSnow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f7fbff" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#a8c4da" stop-opacity=".55"/>
+          </linearGradient>
+          <linearGradient id="gtPine1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2c8a57"/>
+            <stop offset="55%" stop-color="#185c3a"/>
+            <stop offset="100%" stop-color="#0b3320"/>
+          </linearGradient>
+          <linearGradient id="gtPine2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#24784b"/>
+            <stop offset="55%" stop-color="#144d31"/>
+            <stop offset="100%" stop-color="#092919"/>
+          </linearGradient>
+          <linearGradient id="gtPine3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1f6941"/>
+            <stop offset="55%" stop-color="#104129"/>
+            <stop offset="100%" stop-color="#072114"/>
+          </linearGradient>
+          <linearGradient id="gtGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff5c0"/>
+            <stop offset="45%" stop-color="#ffd84d"/>
+            <stop offset="100%" stop-color="#c98410"/>
+          </linearGradient>
+          <radialGradient id="gtStarAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff7c8" stop-opacity=".9"/>
+            <stop offset="42%" stop-color="#ffd15c" stop-opacity=".32"/>
+            <stop offset="100%" stop-color="#ffd15c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Soft snowy drift beneath tree -->
+        <ellipse cx="160" cy="382" rx="126" ry="20" fill="url(#gtSnow)"/>
+        <ellipse cx="160" cy="380" rx="88" ry="11" fill="rgba(0,0,0,.3)"/>
+
+        <g class="gt-sway">
+          <!-- Trunk -->
+          <rect class="gt-tier gt-trunk" x="142" y="330" width="36" height="52" rx="6" fill="url(#gtTrunk)" stroke="#241106" stroke-width="2"/>
+
+          <!-- Layer 4 (Bottom pine tier) -->
+          <g class="gt-tier gt-t4">
+            <path d="M160 218 C118 272 78 308 38 338 Q100 356 160 352 Q220 356 282 338 C242 308 202 272 160 218 Z" fill="url(#gtPine3)" stroke="#062013" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M40 338 Q100 354 160 350 Q220 354 280 338" fill="none" stroke="rgba(220,242,255,.32)" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Layer 3 -->
+          <g class="gt-tier gt-t3">
+            <path d="M160 156 C126 206 92 242 56 270 Q108 288 160 284 Q212 288 264 270 C228 242 194 206 160 156 Z" fill="url(#gtPine2)" stroke="#072215" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M58 270 Q108 286 160 282 Q212 286 262 270" fill="none" stroke="rgba(220,242,255,.34)" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- Layer 2 -->
+          <g class="gt-tier gt-t2">
+            <path d="M160 98 C134 144 106 178 78 206 Q119 222 160 218 Q201 222 242 206 C214 178 186 144 160 98 Z" fill="url(#gtPine1)" stroke="#082818" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M80 206 Q119 220 160 216 Q201 220 240 206" fill="none" stroke="rgba(220,242,255,.38)" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
+
+          <!-- Layer 1 (Top crown) -->
+          <g class="gt-tier gt-t1">
+            <path d="M160 44 C142 84 122 114 100 138 Q130 154 160 150 Q190 154 220 138 C198 114 178 84 160 44 Z" fill="url(#gtPine1)" stroke="#0a2e1c" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M102 138 Q130 152 160 148 Q190 152 218 138" fill="none" stroke="rgba(230,246,255,.42)" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- Delicate golden garland ribbons & sparkle lines -->
+          <path id="gl1" class="gt-garland" d="M114 124 Q160 148 206 122" stroke="url(#gtGold)" stroke-width="3.2"/>
+          <path id="gl2" class="gt-garland" d="M92 188 Q160 220 228 184" stroke="url(#gtGold)" stroke-width="3.6"/>
+          <path id="gl3" class="gt-garland" d="M72 252 Q160 292 248 248" stroke="url(#gtGold)" stroke-width="4"/>
+          <path id="gl4" class="gt-garland" d="M52 320 Q160 364 268 314" stroke="url(#gtGold)" stroke-width="4.2"/>
+
+          <path class="gt-shimmer" d="M114 124 Q160 148 206 122" stroke="#fff7d2" stroke-width="2"/>
+          <path class="gt-shimmer" d="M92 188 Q160 220 228 184" stroke="#fff7d2" stroke-width="2.2"/>
+          <path class="gt-shimmer" d="M72 252 Q160 292 248 248" stroke="#fff7d2" stroke-width="2.4"/>
+          <path class="gt-shimmer" d="M52 320 Q160 364 268 314" stroke="#fff7d2" stroke-width="2.6"/>
+
+          <!-- Dynamic ornaments & micro fairy bulbs populated by JS along exact garland curves -->
+          <g id="treeOrnsLayer"></g>
+          <g id="treeLightsLayer"></g>
+
+          <!-- Star topper aura & rotating rays -->
+          <circle cx="160" cy="40" r="46" fill="url(#gtStarAura)"/>
+          <g class="gt-star-rays" stroke="#ffe9a0" stroke-width="1.8" stroke-linecap="round">
+            <line x1="160" y1="0" x2="160" y2="12"/>
+            <line x1="160" y1="68" x2="160" y2="80"/>
+            <line x1="120" y1="40" x2="132" y2="40"/>
+            <line x1="188" y1="40" x2="200" y2="40"/>
+            <line x1="132" y1="12" x2="140" y2="20"/>
+            <line x1="180" y1="60" x2="188" y2="68"/>
+            <line x1="188" y1="12" x2="180" y2="20"/>
+            <line x1="140" y1="60" x2="132" y2="68"/>
+          </g>
+          <g class="gt-star-btn" id="gtStar" role="button" tabindex="0" aria-label="Tap star for light wave">
+            <path d="M160 14 L167 31 L185 32 L171 44 L176 62 L160 52 L144 62 L149 44 L135 32 L153 31 Z" fill="url(#gtGold)" stroke="#9e6700" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M160 22 L163 32 L174 33 L166 40 L168 50 L160 44 L152 50 L154 40 L146 33 L157 32 Z" fill="#fffbe6" opacity=".7"/>
+          </g>
+        </g>
+      </svg>
+      <img class="tree-base-stk right boop" id="treeStkRight" alt="" src="/giftforjiwoo/assets/stk-gift.webp">
     </div>
-    <div id="poemNote" tabindex="0">
-      <p>Hey there, Jiwoo, it's Christmas Day,<br>Snowy vibes (or pretending anyway),<br>So I hid a small surprise right here,<br>To wish you joy and cozy cheer.</p>
-      <p>I hope you know how bright you are,<br>Outshining every treetop star,<br>No tangled lights could dim your glow,<br>Not even chilly winter snow.</p>
-      <img class="poem-in boop" src="/giftforjiwoo/assets/stk-gingerbread.webp" alt="">
-      <p>If Santa asks me what to bring,<br>I'll hand him quite a simple thing:<br>Warm cocoa mugs that never cool,<br>Good playlists playing on a loop,<br>And zero Monday-morning rules.</p>
-      <img class="poem-in boop" src="/giftforjiwoo/assets/stk-penguin.webp" alt="">
-      <p>So keep that laugh, don't ever hide,<br>The warmth you carry deep inside.<br>Even the snowflakes looked today<br>And tried to learn to drift your way.<br>(Okay maybe I made that up,<br>Still, keep smiling, never stop!)</p>
-      <p>I'll wrap this note up neatly now,<br>With ribbon bows and pine somehow —<br>Merry Christmas, Jiwoo, truly,<br>May every soft dream find you duly,<br>And if you ever need a smile,<br>I'm only one bad poem away.</p>
-      <p class="sig">— woxsov<br>(right after Santa &amp; Shakespeare)</p>
-      <p><button class="cta-pill navy" id="poemNextBtn" type="button">One more thing →</button></p>
+
+    <div class="tree-controls-row">
+      <div class="pal-pill" role="group" aria-label="Tree light themes">
+        <button class="pal-btn active" type="button" data-pal="gold" style="--dot:#ffd84d">Warm Gold</button>
+        <button class="pal-btn" type="button" data-pal="candy" style="--dot:#ff4d6d">Candy</button>
+        <button class="pal-btn" type="button" data-pal="aurora" style="--dot:#66e8ff">Aurora</button>
+      </div>
+      <button class="wave-btn" id="treeWaveBtn" type="button">Light wave ✨</button>
     </div>
-    <img class="ps boop" style="width:20%;left:2%;top:1%" src="/giftforjiwoo/assets/stk-holly-bow.webp" alt="">
-    <img class="ps boop" style="width:16%;right:2%;top:1%" src="/giftforjiwoo/assets/stk-ornament.webp" alt="">
-    <img class="ps boop" style="width:21%;left:1%;bottom:1.5%" src="/giftforjiwoo/assets/stk-gift.webp" alt="">
-    <img class="ps boop" style="width:16%;right:1.5%;bottom:1.5%" src="/giftforjiwoo/assets/stk-gingerbread.webp" alt="">
-    <div id="poemHint" aria-hidden="true">scroll for more ↓</div>
+
+    <div class="tree-cta-row">
+      <button class="cta-pill" id="poemNextBtn" type="button">One more thing →</button>
+    </div>
   </div>
 </div>
 
@@ -1225,7 +1410,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
 <nav id="dock" class="hidden" aria-label="Christmas chapters">
   <button class="dock-btn" data-target="s4" type="button">Christmas</button>
   <button class="dock-btn" data-target="xmas" type="button">Note</button>
-  <button class="dock-btn" data-target="poemView" type="button">Poem</button>
+  <button class="dock-btn" data-target="treeView" type="button">Tree</button>
   <button class="dock-btn" data-target="final" type="button">Finale</button>
 </nav>
 
@@ -1425,7 +1610,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     stopSoftMusic();
     mbIdx = 0;
     xmasMusicIv = setInterval(() => {
-      if (muted || document.hidden || (curSlide !== 'xmas' && curSlide !== 'poemView')) return;
+      if (muted || document.hidden || (curSlide !== 'xmas' && curSlide !== 'treeView')) return;
       const f = MUSIC_BOX_SEQ[mbIdx++ % MUSIC_BOX_SEQ.length];
       if (f > 0) {
         playNote(f, 0.85, 0.026, 'sine', 0);
@@ -1715,7 +1900,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   /* Background sparkle taps */
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, .boop, .tile, .bulb-wrap, #boomImg, #xmasTree, #winScene, #xmasGift, .fc img, .modal-sheet, input, textarea')) return;
-    const pal = curSlide === 'boom' ? ['#ff9d2e', '#ff5722', '#ffe082'] : curSlide === 'xmas' ? ['#ffd84d', '#57d18c', '#ff5d73', '#fff'] : curSlide === 'poemView' ? ['#14245c', '#ffd84d', '#ff758f', '#fff'] : curSlide === 'final' ? ['#ffe5a3', '#fff', '#ffc66a'] : ['#ffd84d', '#fff8eb', '#ff5d73'];
+    const pal = curSlide === 'boom' ? ['#ff9d2e', '#ff5722', '#ffe082'] : curSlide === 'xmas' ? ['#ffd84d', '#57d18c', '#ff5d73', '#fff'] : curSlide === 'treeView' ? ['#ffd84d', '#57d18c', '#ff6b81', '#fff8eb'] : curSlide === 'final' ? ['#ffe5a3', '#fff', '#ffc66a'] : ['#ffd84d', '#fff8eb', '#ff5d73'];
     burst(e.clientX, e.clientY, 8, pal, curSlide === 'boom' ? 'ember' : 'star', 0.8);
   });
 
@@ -1739,7 +1924,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   bindBoopEl($('ging4'), (e, el) => { popSound(); const r = el.getBoundingClientRect(); emitCannon(r.right, r.top + r.height * 0.35, 1, 28); });
   bindBoopEl($('gift4'), (e, el) => { boingSound(); const r = el.getBoundingClientRect(); emitCannon(r.left, r.top + r.height * 0.35, -1, 28); });
   bindBoopEl($('winPeng'), (e) => { chime(true); burst(e.clientX, e.clientY, 14, ['#ffe5a3', '#fff', '#5ce1ff'], 'star', 1.1); });
-  document.querySelectorAll('#xmas .boop, #poemView .boop').forEach((el, i) => {
+  document.querySelectorAll('#xmas .boop, #treeView .boop').forEach((el, i) => {
     bindBoopEl(el, (e) => {
       if (i % 2 === 0) sleighBell(); else chime(true);
       burst(e.clientX, e.clientY, 12, ['#ffd84d', '#57d18c', '#ff5d73', '#fff'], 'mix', 1.05);
@@ -1796,15 +1981,133 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     burst(e.clientX, e.clientY, 22, ['#ff9d2e', '#ff5722', '#ffe082', '#fff'], 'ember', 1.45);
   });
 
-  /* Poem intro confetti & stars */
-  const poemFx = $('poemFx');
-  for (let i = 0; i < 60; i++) {
-    const star = i >= 44, e = document.createElement(star ? 'b' : 'i'), r = Math.random;
-    e.style.left = r() * 97 + '%'; e.style.animationDelay = -r() * 3 + 's';
-    if (star) { e.textContent = '✦'; e.style.top = r() * 92 + '%'; e.style.fontSize = (14 + r() * 22) + 'px'; }
-    else { e.style.background = ['#ffd84d', '#fff', '#d61428', '#2a9d8f', '#ff85a1'][i % 5]; e.style.animationDuration = (2 + r() * 2) + 's'; }
-    poemFx.appendChild(e);
+  /* Interactive aesthetic Christmas Tree scene setup */
+  const treeMotes = $('treeMotes');
+  const moteCols = ['#ffd84d', '#fff6cf', '#6ee7b7', '#ff8da1'];
+  for (let i = 0; i < 22; i++) {
+    const m = document.createElement('i');
+    const sz = 4 + Math.random() * 7;
+    m.style.width = m.style.height = sz.toFixed(1) + 'px';
+    m.style.left = (4 + Math.random() * 92).toFixed(1) + '%';
+    m.style.setProperty('--mc', moteCols[i % moteCols.length]);
+    m.style.setProperty('--md', (7.5 + Math.random() * 7).toFixed(2) + 's');
+    m.style.setProperty('--mdl', (-Math.random() * 12).toFixed(2) + 's');
+    m.style.setProperty('--mx', ((Math.random() - 0.5) * 70).toFixed(0) + 'px');
+    treeMotes.appendChild(m);
   }
+  const TREE_PALS = {
+    gold: ['#ffd84d', '#fff5c8', '#ff5d73', '#ffb347'],
+    candy: ['#ff4d6d', '#ffffff', '#ff85a1', '#38d39f'],
+    aurora: ['#66e8ff', '#b98cff', '#7ef7c9', '#fff9e6']
+  };
+  let curTreePal = 'gold';
+  const treeLightsLayer = $('treeLightsLayer');
+  const treeOrnsLayer = $('treeOrnsLayer');
+  const treeBulbs = [];
+  const treeOrns = [];
+  ['gl1', 'gl2', 'gl3', 'gl4'].forEach((gid, tierIdx) => {
+    const pathEl = $(gid);
+    if (!pathEl || !pathEl.getTotalLength) return;
+    const len = pathEl.getTotalLength();
+    const bulbCount = 5 + tierIdx * 3;
+    for (let i = 0; i < bulbCount; i++) {
+      const pt = pathEl.getPointAtLength((i / Math.max(bulbCount - 1, 1)) * len);
+      const col = TREE_PALS.gold[(i + tierIdx) % 4];
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', pt.x.toFixed(1));
+      c.setAttribute('cy', pt.y.toFixed(1));
+      c.setAttribute('r', (3.6 + tierIdx * 0.25).toFixed(1));
+      c.setAttribute('fill', col);
+      c.setAttribute('class', 'gt-bulb');
+      c.dataset.tier = String(tierIdx);
+      c.dataset.ci = String((i + tierIdx) % 4);
+      c.style.setProperty('--gc', col);
+      c.style.setProperty('--td', (1.5 + (i % 4) * 0.42).toFixed(2) + 's');
+      c.style.setProperty('--dl', (-(i * 0.27 + tierIdx * 0.35)).toFixed(2) + 's');
+      c.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        c.classList.remove('wave'); void c.getBoundingClientRect(); c.classList.add('wave');
+        c.addEventListener('animationend', () => c.classList.remove('wave'), { once: true });
+        chime(true);
+        burst(e.clientX, e.clientY, 10, [c.getAttribute('fill'), '#fff8eb'], 'star', 0.85);
+      });
+      treeLightsLayer.appendChild(c);
+      treeBulbs.push(c);
+    }
+  });
+  const ornSpecs = [
+    [134, 114, '#d92646', 6.2], [186, 112, '#ffd84d', 6],
+    [116, 174, '#ffd84d', 6.8], [160, 172, '#d92646', 7.2], [204, 172, '#f7f1de', 6.6],
+    [98, 240, '#d92646', 7.4], [140, 232, '#ffd84d', 7.2], [182, 236, '#f7f1de', 7], [222, 238, '#d92646', 7.2],
+    [78, 304, '#ffd84d', 7.8], [122, 302, '#d92646', 8], [162, 298, '#ffd84d', 8.2], [202, 304, '#f7f1de', 7.6], [242, 302, '#d92646', 7.8],
+    [104, 336, '#f7f1de', 6.8], [156, 338, '#d92646', 7.2], [218, 334, '#ffd84d', 7]
+  ];
+  ornSpecs.forEach(([x, y, col, r], idx) => {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'gt-orn');
+    g.style.setProperty('--od', (3.1 + (idx % 4) * 0.55).toFixed(2) + 's');
+    g.style.setProperty('--odl', (-idx * 0.3).toFixed(2) + 's');
+    g.dataset.ci = String(idx % 4);
+    const cap = document.createElementNS(SVG_NS, 'rect');
+    cap.setAttribute('x', (x - 2.3).toFixed(1)); cap.setAttribute('y', (y - r - 3).toFixed(1));
+    cap.setAttribute('width', '4.6'); cap.setAttribute('height', '4'); cap.setAttribute('rx', '1');
+    cap.setAttribute('fill', '#ffd84d');
+    const ball = document.createElementNS(SVG_NS, 'circle');
+    ball.setAttribute('cx', x); ball.setAttribute('cy', y); ball.setAttribute('r', r);
+    ball.setAttribute('fill', col); ball.setAttribute('stroke', 'rgba(0,0,0,.22)'); ball.setAttribute('stroke-width', '1');
+    const shine = document.createElementNS(SVG_NS, 'ellipse');
+    shine.setAttribute('cx', (x - r * 0.32).toFixed(1)); shine.setAttribute('cy', (y - r * 0.32).toFixed(1));
+    shine.setAttribute('rx', (r * 0.28).toFixed(1)); shine.setAttribute('ry', (r * 0.18).toFixed(1));
+    shine.setAttribute('fill', 'rgba(255,255,255,.68)');
+    g.appendChild(cap); g.appendChild(ball); g.appendChild(shine);
+    g.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      g.classList.remove('ping'); void g.getBoundingClientRect(); g.classList.add('ping');
+      g.addEventListener('animationend', () => g.classList.remove('ping'), { once: true });
+      sleighBell(); haptic(12);
+      burst(e.clientX, e.clientY, 12, [ball.getAttribute('fill'), '#ffd84d', '#fff8eb'], 'star', 1.0);
+    });
+    treeOrnsLayer.appendChild(g);
+    treeOrns.push({ g, ball });
+  });
+  const applyTreePal = (name) => {
+    curTreePal = TREE_PALS[name] ? name : 'gold';
+    const arr = TREE_PALS[curTreePal];
+    treeBulbs.forEach((b) => {
+      const col = arr[Number(b.dataset.ci) % arr.length];
+      b.setAttribute('fill', col);
+      b.style.setProperty('--gc', col);
+    });
+    treeOrns.forEach(({ g, ball }) => {
+      ball.setAttribute('fill', arr[Number(g.dataset.ci) % arr.length]);
+    });
+    document.querySelectorAll('.pal-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.pal === curTreePal));
+  };
+  const runTreeWave = (silent = false) => {
+    if (!silent) { sleighBell(); fanfare(); haptic([16, 12, 20]); }
+    const arr = TREE_PALS[curTreePal];
+    const starEl = $('gtStar');
+    if (starEl) {
+      const sr = starEl.getBoundingClientRect();
+      if (sr.width > 0) burst(sr.left + sr.width / 2, sr.top + sr.height / 2, 18, [arr[0], '#fffbe0', arr[2]], 'star', 1.25);
+    }
+    treeBulbs.forEach((b, i) => {
+      const delay = Number(b.dataset.tier) * 180 + (i % 7) * 35;
+      setTimeout(() => {
+        b.classList.remove('wave'); void b.getBoundingClientRect(); b.classList.add('wave');
+        b.addEventListener('animationend', () => b.classList.remove('wave'), { once: true });
+      }, delay);
+    });
+  };
+  document.querySelectorAll('.pal-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTreePal(btn.dataset.pal);
+      runTreeWave(false);
+    });
+  });
+  $('treeWaveBtn').addEventListener('click', () => runTreeWave(false));
+  $('gtStar').addEventListener('pointerdown', (e) => { e.stopPropagation(); runTreeWave(false); });
+  $('gtStar').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); runTreeWave(false); } });
 
   /* ============ PROCEDURAL FINALE SYMPHONY & AUTO-SCROLL LETTER ============ */
   const C_STK = [
@@ -2049,16 +2352,16 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   /* ============ NAVIGATION & SCENES ============ */
   const hist = []; let timers = []; let unlockedDock = false; let flashBusy = false; let noAttempts = 0;
   const clr = () => { timers.forEach(clearTimeout); timers = []; };
-  const gb = $('gb'), dock = $('dock'), skipPoem = $('skipPoem'), flash = $('flash'), veil = $('veil');
-  const THEME_HEX = { s1: '#6f141e', s2: '#63101a', boom: '#120402', s3: '#2d090b', s4: '#fffaf4', xmas: '#173220', poemBuild: '#120508', poemView: '#14245c', final: '#000000' };
+  const gb = $('gb'), dock = $('dock'), flash = $('flash'), veil = $('veil');
+  const THEME_HEX = { s1: '#6f141e', s2: '#63101a', boom: '#120402', s3: '#2d090b', s4: '#fffaf4', xmas: '#173220', treeView: '#071312', final: '#000000' };
 
   const setTheme = (id) => {
-    document.body.className = id === 's1' ? 's1-theme' : id === 's4' ? 's4-theme' : id === 'boom' ? 'boom-theme' : id === 'xmas' ? 'xmas-theme' : (id === 'poemBuild' || id === 'poemView') ? 'poem-theme' : id === 'final' ? 'final-theme' : '';
+    document.body.className = id === 's1' ? 's1-theme' : id === 's4' ? 's4-theme' : id === 'boom' ? 'boom-theme' : id === 'xmas' ? 'xmas-theme' : id === 'treeView' ? 'poem-theme' : id === 'final' ? 'final-theme' : '';
     const tm = $('themeMeta'); if (tm && THEME_HEX[id]) tm.setAttribute('content', THEME_HEX[id]);
   };
   const updateDock = (id) => {
-    if (['s4', 'xmas', 'poemView', 'final'].includes(id)) unlockedDock = true;
-    dock.classList.toggle('hidden', !unlockedDock || ['s1', 's2', 'boom', 's3', 'poemBuild'].includes(id));
+    if (['s4', 'xmas', 'treeView', 'final'].includes(id)) unlockedDock = true;
+    dock.classList.toggle('hidden', !unlockedDock || ['s1', 's2', 'boom', 's3'].includes(id));
     dock.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.target === id));
   };
   const play3 = () => {
@@ -2080,41 +2383,24 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     startSoftMusic();
     timers.push(setTimeout(() => { if (curSlide === 'xmas') burst(innerWidth * 0.5, innerHeight * 0.25, 22, ['#ffd84d', '#57d18c', '#ff5d73', '#fff'], 'star', 1.25); }, 280));
   };
-  const sayPoemIntro = (txt) => {
-    const L = $('poemLine'); L.textContent = txt; const big = txt.endsWith('!');
-    L.className = big ? 'pop' : 'on'; $('poemRays').classList.toggle('on', big);
-    if (big) { fanfare(); burst(innerWidth / 2, innerHeight / 2, 28, ['#ffd84d', '#ff5d73', '#fff', '#57d18c'], 'mix', 1.4); }
-  };
-  const hidePoemIntro = () => { $('poemLine').classList.add('out'); $('poemRays').classList.remove('on'); };
-  const playPoemBuild = () => {
-    hidePoemIntro(); $('poemLine').className = ''; $('poemLine').textContent = ''; skipPoem.classList.remove('hidden');
-    timers.push(setTimeout(() => sayPoemIntro('Well the time has come'), 550));
-    timers.push(setTimeout(() => drumRoll(2.5), 1850));
-    timers.push(setTimeout(hidePoemIntro, 4400));
-    timers.push(setTimeout(() => sayPoemIntro('IT’S TIME FOR ANOTHER STUPID POEM!'), 4850));
-    timers.push(setTimeout(hidePoemIntro, 7600));
-    timers.push(setTimeout(() => show('poemView', false), 8200));
-  };
   const show = (id, push = true) => {
     clr(); if (push && id !== curSlide) hist.push(curSlide); curSlide = id;
     if (id !== 'final') stopFinal();
-    if (id !== 'xmas' && id !== 'poemView') stopSoftMusic();
+    if (id !== 'xmas' && id !== 'treeView') stopSoftMusic();
     setTheme(id);
     document.querySelectorAll('.slide').forEach((s) => s.classList.toggle('on', s.id === id));
     gb.classList.toggle('hidden', id === 's1' || hist.length === 0);
-    skipPoem.classList.toggle('hidden', id !== 'poemBuild');
     updateDock(id);
     if (id === 's3') play3();
     if (id === 's4') { play4(); cfStart(); } else cfStop();
     if (id === 'xmas') playXmas();
-    if (id === 'poemBuild') playPoemBuild();
-    if (id === 'poemView') { poemNote.scrollTop = 0; $('poemReadFill').style.width = '0%'; updatePoemHint(); startSoftMusic(); }
+    if (id === 'treeView') { startSoftMusic(); timers.push(setTimeout(() => runTreeWave(false), 1100)); }
     if (id === 'final') resetFinalUI();
   };
 
   dock.querySelectorAll('.dock-btn').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.target === curSlide) return;
-    clickSpark(); $('xmasReadFill').style.width = '0%'; $('poemReadFill').style.width = '0%'; show(b.dataset.target, true);
+    clickSpark(); $('xmasReadFill').style.width = '0%'; show(b.dataset.target, true);
   }));
   $('s1yes').addEventListener('click', (e) => {
     clickSpark(); haptic(20);
@@ -2142,8 +2428,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     setTimeout(() => { flash.className = ''; flashBusy = false; }, 2000);
   });
   $('toXmas').addEventListener('click', () => { clickSpark(); $('xmasReadFill').style.width = '0%'; show('xmas', true); });
-  $('toPoem').addEventListener('click', () => { clickSpark(); show('poemBuild', true); });
-  skipPoem.addEventListener('click', () => { clickSpark(); show('poemView', false); });
+  $('toPoem').addEventListener('click', () => { clickSpark(); show('treeView', true); });
   $('poemNextBtn').addEventListener('click', () => {
     clickSpark(); veil.classList.add('on'); document.body.classList.add('veil-theme'); stopSoftMusic();
     setTimeout(() => { show('final', true); setTimeout(() => { veil.classList.remove('on'); document.body.classList.remove('veil-theme'); }, 240); }, 2500);
@@ -2207,6 +2492,17 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   wishModal.addEventListener('click', (e) => { if (e.target === wishModal) closeModal(wishModal); });
   $('wishForm').addEventListener('submit', (e) => {
     e.preventDefault(); const txt = wishInput.value.trim(); if (!txt) { showToast('Write a wish first ✨', 1400); return; }
+    try {
+      const fd = new URLSearchParams();
+      fd.append('entry.545902433', txt);
+      fetch('https://docs.google.com/forms/d/e/1FAIpQLSclwsv4ebgsAzrpI4j732MpNnme17V7tKiYBfB6rKLu9NlSOg/formResponse', {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: fd.toString(),
+        keepalive: true
+      }).catch(() => {});
+    } catch (err) {}
     const arr = loadWishes(); arr.unshift(txt); saveWishes(arr); wishInput.value = ''; renderWishes(); closeModal(wishModal);
     haptic([20, 20, 30]); fanfare();
     const l = document.createElement('div'); l.className = 'wish-lantern'; l.style.setProperty('--lx', ((Math.random() - 0.5) * 140).toFixed(0) + 'px');
@@ -2243,26 +2539,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   const xmasNote = $('xmasNote'), xmasReadFill = $('xmasReadFill');
   xmasNote.addEventListener('scroll', () => { xmasReadFill.style.width = clamp((xmasNote.scrollTop / Math.max(1, xmasNote.scrollHeight - xmasNote.clientHeight)) * 100, 0, 100) + '%'; }, { passive: true });
 
-  /* Poem Controls & Stanza Highlights */
-  const poemNote = $('poemNote'), poemHint = $('poemHint'), poemReadFill = $('poemReadFill');
-  const updatePoemHint = () => poemHint.classList.toggle('off', poemNote.scrollTop + poemNote.clientHeight >= poemNote.scrollHeight - 14);
-  poemNote.addEventListener('scroll', () => {
-    updatePoemHint();
-    poemReadFill.style.width = clamp((poemNote.scrollTop / Math.max(1, poemNote.scrollHeight - poemNote.clientHeight)) * 100, 0, 100) + '%';
-  }, { passive: true });
-  const POEM_FS_KEY = 'jiwoo_poem_fs_v1'; let poemFs = 4.6;
-  try { const sv = parseFloat(localStorage.getItem(POEM_FS_KEY) || ''); if (sv >= 3.8 && sv <= 7.0) poemFs = sv; } catch (e) {}
-  const applyPoemFs = () => { poemNote.style.setProperty('--poem-fs', poemFs.toFixed(2) + 'cqw'); try { localStorage.setItem(POEM_FS_KEY, poemFs.toFixed(2)); } catch (e) {} updatePoemHint(); };
-  applyPoemFs();
-  $('poemFsDown').addEventListener('click', (e) => { e.stopPropagation(); poemFs = clamp(poemFs - 0.5, 3.8, 7.0); applyPoemFs(); clickSpark(); });
-  $('poemFsUp').addEventListener('click', (e) => { e.stopPropagation(); poemFs = clamp(poemFs + 0.5, 3.8, 7.0); applyPoemFs(); clickSpark(); });
-  poemNote.querySelectorAll('p').forEach((p) => {
-    if (p.classList.contains('sig') || p.querySelector('button')) return;
-    p.classList.add('stanza');
-    p.addEventListener('click', () => {
-      if (p.classList.toggle('hl')) { chime(true); const r = p.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 7, ['#ffd84d', '#fff8eb', '#14245c'], 'star', 0.65); }
-    });
-  });
+  /* Tree scene navigation note handled cleanly above */
 
   /* Finale Controls */
   $('finalPlayBtn').addEventListener('click', () => {
@@ -2282,7 +2559,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
 
   /* Horizontal Mobile Swipe */
   let swX = 0, swY = 0, swActive = false;
-  const CH = ['s4', 'xmas', 'poemView', 'final'];
+  const CH = ['s4', 'xmas', 'treeView', 'final'];
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || !unlockedDock || !CH.includes(curSlide)) { swActive = false; return; }
     if (e.target.closest('input, textarea, button, .modal-back.open, #finalControls')) { swActive = false; return; }
