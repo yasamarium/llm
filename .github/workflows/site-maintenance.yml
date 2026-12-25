@@ -32,16 +32,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git rm -rf --ignore-unmatch birthday/simrans middleware.js .github/workflows/site-maintenance.yml
+          git rm -rf --ignore-unmatch birthday/simrans .github/workflows/site-maintenance.yml
 
           node -e '
             const fs = require("fs");
             const cfg = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
             if (Array.isArray(cfg.rewrites)) {
               cfg.rewrites = cfg.rewrites.filter(r => !String(r.source || "").startsWith("/birthday/simrans"));
-            }
-            if (cfg.proxy && cfg.proxy.entrypoint === "middleware.js") {
-              delete cfg.proxy;
             }
             fs.writeFileSync("vercel.json", JSON.stringify(cfg, null, 2) + "\n");
           '
