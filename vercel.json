@@ -45,8 +45,6 @@
     { "source": "/cdn", "destination": "/cdn.html" },
     { "source": "/drive", "destination": "/drive.html" },
     { "source": "/nistoera", "destination": "/nistoera.html" },
-    { "source": "/birthday/simrans", "destination": "/birthday/simrans/index.html" },
-    { "source": "/birthday/simrans/", "destination": "/birthday/simrans/index.html" },
     { "source": "/giftforjiwoo", "destination": "/giftforjiwoo/index.html" },
     { "source": "/giftforjiwoo/", "destination": "/giftforjiwoo/index.html" },
     { "source": "/d/:id*", "destination": "/api/upload?action=drive_view&id=:id*" },
