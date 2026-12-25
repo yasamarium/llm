@@ -2,15 +2,90 @@
 
 // XOR-encoded NVIDIA API key (key: 0x5A)
 const _NIM_K = [52, 44, 59, 42, 51, 119, 54, 62, 51, 41, 2, 108, 0, 5, 107, 41, 56, 9, 3, 24, 31, 55, 111, 11, 60, 104, 27, 16, 18, 51, 108, 19, 18, 31, 108, 119, 12, 104, 109, 104, 108, 24, 31, 13, 3, 11, 48, 18, 49, 107, 43, 18, 8, 3, 23, 107, 42, 25, 16, 10, 31, 24, 19, 108, 29, 106, 45, 46, 23, 111];
-// Indexed-mask encoded Groq API key
-const _GROQ_K = [61, 18, 3, 48, 21, 11, 220, 188, 212, 221, 245, 225, 203, 249, 207, 177, 171, 159, 129, 175, 191, 163, 181, 186, 85, 78, 116, 110, 124, 22, 106, 106, 11, 37, 11, 54, 50, 24, 20, 14, 68, 18, 243, 224, 226, 249, 202, 208, 157, 218, 136, 203, 182, 183, 147, 149];
+// Indexed-mask encoded ASCloud key pool (env GROQ_API_KEYS / GROQ_API_KEY / GROQ_API_KEY_2 supported)
+const _GROQ_KEYS = [
+  [61, 18, 3, 48, 21, 11, 220, 188, 212, 221, 245, 225, 203, 249, 207, 177, 171, 159, 129, 175, 191, 163, 181, 186, 85, 78, 116, 110, 124, 22, 106, 106, 11, 37, 11, 54, 50, 24, 20, 14, 68, 18, 243, 224, 226, 249, 202, 208, 157, 218, 136, 203, 182, 183, 147, 149],
+  [61, 18, 3, 48, 46, 25, 235, 223, 234, 234, 211, 146, 215, 128, 203, 241, 128, 164, 180, 234, 171, 130, 131, 186, 85, 78, 116, 110, 124, 22, 106, 106, 74, 7, 50, 2, 60, 30, 54, 34, 58, 60, 241, 204, 202, 226, 214, 145, 233, 217, 225, 254, 180, 180, 228, 191],
+];
+
+const _groqCooldown = new Map();
+let _groqRR = 0;
+
+function decodeGroqMask(arr) {
+  return arr.map((b, i) => String.fromCharCode(b ^ ((0x5a + i * 7) & 0xff))).join("");
+}
 
 function getNimKey() {
   return process.env.NIM_API_KEY || _NIM_K.map((b) => String.fromCharCode(b ^ 0x5a)).join("");
 }
 
+export function getGroqKeys() {
+  const envList = String(process.env.GROQ_API_KEYS || "")
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const primaries = [
+    process.env.GROQ_API_KEY,
+    process.env.GROQ_API_KEY_2,
+    ...envList,
+    ..._GROQ_KEYS.map(decodeGroqMask),
+  ].filter((k) => typeof k === "string" && k.trim().length > 10);
+  return Array.from(new Set(primaries.map((k) => k.trim())));
+}
+
+function getOrderedGroqKeys() {
+  const keys = getGroqKeys();
+  if (keys.length <= 1) return keys;
+  const start = (_groqRR++) % keys.length;
+  const rotated = [...keys.slice(start), ...keys.slice(0, start)];
+  const now = Date.now();
+  const ready = rotated.filter((k) => (_groqCooldown.get(k) || 0) <= now);
+  const cooling = rotated.filter((k) => (_groqCooldown.get(k) || 0) > now);
+  return [...ready, ...cooling];
+}
+
 export function getGroqKey() {
-  return process.env.GROQ_API_KEY || _GROQ_K.map((b, i) => String.fromCharCode(b ^ ((0x5a + i * 7) & 0xff))).join("");
+  return getOrderedGroqKeys()[0] || "";
+}
+
+export async function groqFetch(path, { method = "POST", headers = {}, body = undefined, timeoutMs = 28000 } = {}) {
+  const keys = getOrderedGroqKeys();
+  if (!keys.length) throw new Error("No ASCloud API keys configured.");
+  let lastRes = null;
+  let lastErr = null;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    try {
+      const res = await fetch(`${GROQ_BASE}${path}`, {
+        method,
+        headers: {
+          ...headers,
+          Authorization: `Bearer ${key}`,
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+        body,
+      });
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403 && res.status !== 429)) {
+        _groqCooldown.delete(key);
+        return res;
+      }
+      if (res.status === 429) {
+        const ra = parseFloat(res.headers.get("retry-after") || "0");
+        const cdMs = ra > 0 ? Math.min(Math.max(ra * 1000, 3000), 30000) : 12000;
+        _groqCooldown.set(key, Date.now() + cdMs);
+      } else if (res.status === 401 || res.status === 403) {
+        _groqCooldown.set(key, Date.now() + 300000);
+      } else {
+        _groqCooldown.set(key, Date.now() + 5000);
+      }
+      lastRes = res;
+    } catch (err) {
+      _groqCooldown.set(key, Date.now() + 5000);
+      lastErr = err;
+    }
+  }
+  if (lastRes) return lastRes;
+  throw lastErr || new Error("All ASCloud API keys failed.");
 }
 
 const NIM_BASE = "https://integrate.api.nvidia.com/v1";
@@ -147,19 +222,15 @@ Each item MUST have:
   "explanation": "1-2 sentence exact logical proof"
 }`;
 
-    const groqKey = getGroqKey();
     const modelsToTry = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
     let questions = [];
 
     for (const mId of modelsToTry) {
       try {
-        const gRes = await fetch(`${GROQ_BASE}/chat/completions`, {
+        const gRes = await groqFetch("/chat/completions", {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${groqKey}`,
-            "Content-Type": "application/json",
-          },
-          signal: AbortSignal.timeout(45000),
+          headers: { "Content-Type": "application/json" },
+          timeoutMs: 45000,
           body: JSON.stringify({
             model: mId,
             response_format: { type: "json_object" },
@@ -346,7 +417,6 @@ Each item MUST have:
   // ---------------------------------------------------------------------------
   if (action === "iq_evaluate") {
     const { age = 20, iq = 100, rawScore = 0, total = 20, timeSeconds = 0, breakdown = {} } = req.body || {};
-    const groqKey = getGroqKey();
     const promptText = `User completed a 20-question MCQ IQ test.
 Age: ${age}
 Age-Adjusted IQ Score: ${iq}
@@ -357,13 +427,10 @@ Category Breakdown: ${JSON.stringify(breakdown)}
 Write a brutally honest, zero-sugarcoating 3-4 sentence cognitive assessment. Do NOT flatter or inflate weak results. Directly state what the score means for age ${age}, highlight their weakest cognitive area, and give 1 concrete takeaway.`;
 
     try {
-      const gRes = await fetch(`${GROQ_BASE}/chat/completions`, {
+      const gRes = await groqFetch("/chat/completions", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${groqKey}`,
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(15000),
+        headers: { "Content-Type": "application/json" },
+        timeoutMs: 15000,
         body: JSON.stringify({
           model: "openai/gpt-oss-120b",
           temperature: 0.5,
@@ -500,15 +567,22 @@ Write a brutally honest, zero-sugarcoating 3-4 sentence cognitive assessment. Do
       upstreamPayload.response_format = response_format;
     }
 
-    const upstreamRes = await fetch(`${apiBase}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(28000),
-      body: JSON.stringify(upstreamPayload),
-    });
+    const upstreamRes = isGroq
+      ? await groqFetch("/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          timeoutMs: 28000,
+          body: JSON.stringify(upstreamPayload),
+        })
+      : await fetch(`${apiBase}/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(28000),
+          body: JSON.stringify(upstreamPayload),
+        });
 
     if (!upstreamRes.ok) {
       const errText = await upstreamRes.text();
