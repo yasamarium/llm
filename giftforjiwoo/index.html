@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merry Christmas, Jiwoo! — from woxsov</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#6f141e" id="themeMeta">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A cozy Christmas surprise for Jiwoo, from woxsov.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fredoka:wght@600;700&family=Kalam:wght@400;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Nunito:wght@600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --butter:#f8dc82;
+  --gold:#ffd84d;
+  --ink:#360d0e;
+  --crimson:#7a1420;
+  --crimson-dark:#460a12;
+  --cranberry:#b5122b;
+  --pine:#1f5e3b;
+  --pine-deep:#123824;
+  --cream:#fff8eb;
+  --navy:#14245c;
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-smooth:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;
+  height:100dvh;
+  margin:0;
+  overflow:hidden;
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+body{
+  background:#5c1218 url(/giftforjiwoo/assets/bg-s1.webp) center/cover no-repeat;
+  font-family:"Nunito","Trebuchet MS","Segoe UI",Arial,sans-serif;
+  color:var(--butter);
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-user-select:none;
+}
+/* Pause animations inside inactive slides so phones stay buttery 60 FPS */
+.slide:not(.on) *,
+.slide:not(.on) *::before,
+.slide:not(.on) *::after{animation-play-state:paused !important}
+.xmas-note,#poemNote,#finalRoll,.wish-list,.msg-card{
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+.msg4,.xmas-note,#poemNote p,.ft,.wish-item-text{
+  user-select:text;
+  -webkit-user-select:text;
+}
+
+/* ============ SLIDE TRANSITION SYSTEM (GPU silky crossfade + depth zoom) ============ */
+.slide{
+  position:fixed;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 52px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);
+  text-align:center;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:scale(1.045) translateY(8px);
+  transition:opacity .68s var(--ease-smooth),transform .82s var(--ease-smooth),visibility 0s linear .68s;
+  will-change:opacity,transform;
+  overflow:hidden;
+}
+.slide.on{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:scale(1) translateY(0);
+  transition:opacity .68s var(--ease-smooth),transform .82s var(--ease-smooth),visibility 0s linear 0s;
+}
+.slide-bg{
+  position:absolute;
+  inset:-4%;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  z-index:0;
+  pointer-events:none;
+  animation:kbDrift 22s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes kbDrift{
+  0%{transform:scale(1) translate3d(0,0,0)}
+  100%{transform:scale(1.06) translate3d(-1.2%,1%,0)}
+}
+.slide::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+.slide > *:not(.slide-bg){position:relative;z-index:1}
+
+/* ============ GLOBAL CANVASES ============ */
+#snow,#cf,#fx{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+#snow{z-index:12;opacity:.34;transition:opacity .8s ease}
+body.xmas-theme #snow{opacity:.52}
+body.s4-theme #snow{opacity:.24}
+body.boom-theme #snow{opacity:.08}
+body.poem-theme #snow{opacity:.2}
+body.final-theme #snow{opacity:.18}
+#cf{z-index:11;opacity:0;transition:opacity .6s ease}
+#cf.on{opacity:1}
+#fx{z-index:25}
+
+/* ============ FAIRY LIGHTS ============ */
+#lights{
+  position:fixed;
+  top:0;left:0;right:0;
+  height:calc(env(safe-area-inset-top,0px) + 46px);
+  z-index:18;
+  pointer-events:none;
+  transition:opacity .8s ease;
+}
+#lights svg{
+  width:100%;
+  height:46px;
+  display:block;
+  margin-top:env(safe-area-inset-top,0px);
+  overflow:visible;
+}
+.wire{fill:none;stroke:rgba(48,22,16,.58);stroke-width:1.8;stroke-linecap:round;transition:stroke .5s ease}
+.bulb-wrap{pointer-events:auto;cursor:pointer;transform-box:fill-box;transform-origin:top center;transition:transform .25s var(--ease-spring)}
+.bulb-wrap:hover{transform:scale(1.38)}
+.bulb{animation:twinkle var(--d,2.8s) ease-in-out var(--dl,0s) infinite;filter:drop-shadow(0 0 6px var(--gc,#ffd84d))}
+.bulb.pop{animation:bulbPop .5s var(--ease-spring) 1}
+@keyframes twinkle{0%,100%{opacity:.75;transform:scale(.93)}50%{opacity:1;transform:scale(1.14)}}
+@keyframes bulbPop{0%{transform:scale(1)}35%{transform:scale(1.7)}100%{transform:scale(1)}}
+body.s4-theme .wire{stroke:rgba(120,90,70,.36)}
+body.xmas-theme .wire{stroke:rgba(31,59,37,.85)}
+body.final-theme #lights{opacity:.24}
+body.veil-theme #lights{opacity:0}
+
+/* ============ TOP HUD ============ */
+.hud-btn{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 12px);
+  z-index:30;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  font:700 13.5px/1 "Fredoka","Nunito",sans-serif;
+  padding:8px 14px;
+  min-height:38px;
+  border-radius:999px;
+  border:1.5px solid rgba(255,216,77,.65);
+  background:rgba(52,12,14,.68);
+  color:var(--cream);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 6px 18px rgba(0,0,0,.24);
+  cursor:pointer;
+  transition:transform .24s var(--ease-spring),background .25s ease,opacity .35s ease,color .25s ease,border-color .25s ease;
+}
+.hud-btn:hover{transform:translateY(-2px) scale(1.05);background:rgba(78,16,22,.86)}
+.hud-btn:active{transform:scale(.94)}
+.hud-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gb{left:12px}
+.gb.hidden{opacity:0;pointer-events:none;transform:translateX(-12px) scale(.9)}
+.hud-right{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 12px);
+  right:12px;
+  z-index:30;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  transition:opacity .4s ease;
+}
+.hud-right .hud-btn{position:static;padding:0;width:38px;height:38px;min-width:38px;font-size:15px}
+.hud-right .hud-btn svg{width:17px;height:17px;display:block}
+body.veil-theme .hud-right{opacity:0;pointer-events:none}
+#snowBtn.off{opacity:.5;filter:grayscale(.65)}
+body.s4-theme .hud-btn{background:rgba(255,248,238,.9);color:var(--cranberry);border-color:rgba(181,18,43,.32);box-shadow:0 4px 16px rgba(122,20,32,.14)}
+body.s4-theme .hud-btn:hover{background:#fff}
+body.boom-theme .hud-btn{background:rgba(30,12,8,.76);color:#ffe3a3;border-color:rgba(255,190,92,.7)}
+body.xmas-theme .hud-btn{background:rgba(20,46,28,.78);color:#fff7e0;border-color:rgba(255,216,77,.7)}
+body.poem-theme .hud-btn{background:rgba(20,36,92,.8);color:#fff8eb;border-color:rgba(255,216,77,.62)}
+body.final-theme .hud-btn,body.veil-theme .hud-btn{background:rgba(18,14,12,.62);color:#f6ead2;border-color:rgba(246,234,210,.36)}
+
+/* ============ SHARED PILL CTAS ============ */
+.cta-pill{
+  position:relative;
+  overflow:hidden;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font:700 clamp(.95rem,2.7vw,1.1rem)/1 "Fredoka","Trebuchet MS",system-ui,sans-serif;
+  letter-spacing:.02em;
+  padding:12px 24px;
+  min-height:44px;
+  border-radius:999px;
+  border:2.5px solid var(--gold);
+  background:linear-gradient(180deg,#a21e2d 0%,var(--crimson) 56%,#560c16 100%);
+  color:var(--gold);
+  box-shadow:0 5px 0 var(--crimson-dark),0 14px 26px rgba(36,6,8,.34),inset 0 1px 0 rgba(255,238,175,.48);
+  cursor:pointer;
+  transition:transform .24s var(--ease-spring),box-shadow .24s var(--ease-smooth),filter .22s ease;
+  white-space:nowrap;
+}
+.cta-pill::before{
+  content:"";
+  position:absolute;
+  top:0;left:-120%;
+  width:68%;height:100%;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,244,195,.38) 50%,transparent 100%);
+  animation:sheen 3.6s ease-in-out infinite;
+  pointer-events:none;
+}
+.cta-pill:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 8px 0 var(--crimson-dark),0 18px 32px rgba(36,6,8,.42),0 0 22px rgba(255,216,77,.34);filter:brightness(1.06)}
+.cta-pill:active{transform:translateY(3px) scale(.96);box-shadow:0 2px 0 var(--crimson-dark)}
+.cta-pill.pine{background:linear-gradient(180deg,#2f8052 0%,var(--pine) 58%,var(--pine-deep) 100%);box-shadow:0 5px 0 #0c2618,0 12px 24px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,240,190,.36)}
+.cta-pill.pine:hover{box-shadow:0 8px 0 #0c2618,0 18px 30px rgba(0,0,0,.44),0 0 20px rgba(255,216,77,.32)}
+.cta-pill.navy{background:linear-gradient(180deg,#243d8f 0%,var(--navy) 58%,#0c173d 100%);box-shadow:0 5px 0 #080f29,0 12px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,240,190,.35)}
+.cta-pill.navy:hover{box-shadow:0 8px 0 #080f29,0 18px 30px rgba(0,0,0,.42),0 0 20px rgba(255,216,77,.3)}
+@keyframes sheen{0%,56%{left:-120%}82%,100%{left:150%}}
+
+.soft-pill{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font:700 clamp(.82rem,2.3vw,.92rem)/1 "Fredoka","Nunito",sans-serif;
+  padding:10px 15px;min-height:40px;border-radius:999px;
+  border:1.5px solid rgba(181,18,43,.32);
+  background:rgba(255,250,242,.92);color:var(--cranberry);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(122,20,32,.14);cursor:pointer;white-space:nowrap;
+  transition:transform .24s var(--ease-spring),background .22s ease;
+}
+.soft-pill:hover{transform:translateY(-2px) scale(1.04);background:#fff}
+.soft-pill:active{transform:scale(.95)}
+.soft-pill.pine-soft{background:rgba(20,46,28,.82);color:#fff7e0;border-color:rgba(255,216,77,.6);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+
+/* ============ CHAPTER DOCK ============ */
+#dock{
+  position:fixed;
+  left:50%;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+  transform:translateX(-50%);
+  z-index:29;
+  display:flex;align-items:center;gap:3px;
+  padding:5px 6px;border-radius:999px;max-width:calc(100vw - 20px);
+  background:rgba(52,12,14,.72);
+  border:1.5px solid rgba(255,216,77,.46);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 28px rgba(0,0,0,.3);
+  transition:opacity .45s ease,transform .45s var(--ease-smooth),background .4s ease,border-color .4s ease;
+}
+#dock.hidden{opacity:0;pointer-events:none;transform:translate(-50%,20px) scale(.94)}
+.dock-btn{
+  display:inline-flex;align-items:center;gap:5px;min-height:32px;
+  font:700 11.5px/1 "Fredoka","Nunito",sans-serif;
+  padding:6px 11px;border-radius:999px;border:0;background:transparent;
+  color:rgba(255,248,235,.8);cursor:pointer;white-space:nowrap;
+  transition:background .25s ease,color .25s ease,transform .22s var(--ease-spring);
+}
+.dock-btn::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.4;transition:transform .25s var(--ease-spring),opacity .25s ease}
+.dock-btn:hover{color:#fff;transform:translateY(-1px)}
+.dock-btn.active{background:var(--gold);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.dock-btn.active::before{opacity:1;transform:scale(1.25)}
+body.s4-theme #dock{background:rgba(255,250,242,.9);border-color:rgba(181,18,43,.28);box-shadow:0 8px 26px rgba(122,20,32,.16)}
+body.s4-theme .dock-btn{color:rgba(122,20,32,.72)}
+body.s4-theme .dock-btn.active{background:var(--cranberry);color:var(--cream)}
+body.xmas-theme #dock{background:rgba(20,44,28,.8);border-color:rgba(255,216,77,.5)}
+body.poem-theme #dock{background:rgba(20,36,92,.82);border-color:rgba(255,216,77,.5)}
+body.final-theme #dock{background:rgba(18,14,12,.62);border-color:rgba(246,234,210,.28)}
+body.final-theme .dock-btn.active{background:rgba(255,216,77,.92);color:#24180c}
+
+/* ============ SCRAPBOOK CUTOUT LETTER TILES ============ */
+.cut-q{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px 16px;
+  max-width:min(92vw,600px);
+}
+.cut-word{display:inline-flex;gap:4px;align-items:center}
+.tile{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:clamp(28px,7.2vw,46px);
+  height:clamp(42px,10.5vw,64px);
+  padding:0 clamp(4px,1.2vw,8px);
+  border-radius:9px;
+  font:var(--tw,700) clamp(24px,6.4vw,42px)/1 var(--tf,"Fredoka","Nunito",sans-serif);
+  color:var(--tc,#3a0d0d);
+  background:var(--tb,#fff5e0);
+  border:2px solid var(--tbd,rgba(58,13,13,.18));
+  box-shadow:0 5px 0 rgba(36,8,10,.32),0 10px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.7);
+  cursor:pointer;
+  transform:rotate(var(--r,0deg));
+  transition:transform .26s var(--ease-spring),filter .22s ease;
+  animation:tileFloat var(--fd,3.4s) ease-in-out var(--fdl,0s) infinite;
+}
+.tile:hover{
+  transform:translateY(-9px) scale(1.18) rotate(calc(var(--r,0deg) * -1.4));
+  filter:brightness(1.06);
+  animation-play-state:paused;
+}
+.slide.on .tile{
+  animation:tileIn .6s var(--ease-spring) var(--in-d,0s) backwards,tileFloat var(--fd,3.4s) ease-in-out calc(var(--in-d,0s) + .6s) infinite;
+}
+.tile.booping{animation:tileBoop .48s var(--ease-spring) 1 !important}
+@keyframes tileIn{from{opacity:0;transform:translateY(30px) scale(.45) rotate(calc(var(--r,0deg) * 3.2))}to{opacity:1;transform:translateY(0) scale(1) rotate(var(--r,0deg))}}
+@keyframes tileFloat{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-4px) rotate(calc(var(--r,0deg) + 2deg))}}
+@keyframes tileBoop{0%{transform:scale(1) rotate(var(--r,0deg))}30%{transform:scale(1.25,.8) rotate(calc(var(--r,0deg) - 10deg))}65%{transform:scale(.9,1.18) rotate(calc(var(--r,0deg) + 8deg))}100%{transform:scale(1) rotate(var(--r,0deg))}}
+
+/* ============ STICKER BOOPS ============ */
+.boop{cursor:pointer;pointer-events:auto !important;-webkit-user-drag:none;transition:filter .25s ease,transform .28s var(--ease-spring)}
+.boop:hover{filter:drop-shadow(0 10px 18px rgba(0,0,0,.42)) brightness(1.06)}
+.boop.booping{animation:boopJelly .54s var(--ease-spring) 1 !important}
+@keyframes boopJelly{
+  0%{transform:scale(1) rotate(var(--base-r,0deg))}
+  24%{transform:scale(1.2,.82) rotate(calc(var(--base-r,0deg) - 9deg))}
+  50%{transform:scale(.9,1.16) rotate(calc(var(--base-r,0deg) + 8deg))}
+  74%{transform:scale(1.08,.95) rotate(calc(var(--base-r,0deg) - 3deg))}
+  100%{transform:scale(1) rotate(var(--base-r,0deg))}
+}
+
+/* ============ CORNER HOLLY SVGS ============ */
+.holly{position:absolute;width:clamp(54px,12vw,84px);height:auto;pointer-events:none;opacity:.88;filter:drop-shadow(0 4px 8px rgba(0,0,0,.38));z-index:1}
+.holly.bl{left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:rotate(12deg)}
+.holly.br{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:scaleX(-1) rotate(12deg)}
+
+/* ============ SLIDE 1: OPENING ============ */
+#s1 .slide-bg{background-image:url(/giftforjiwoo/assets/bg-s1.webp)}
+#s1::after{background:radial-gradient(ellipse at center,rgba(255,232,190,.06) 0%,rgba(46,10,12,.38) 76%,rgba(26,4,6,.62) 100%)}
+.s1-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  padding:clamp(22px,4.5vw,38px) clamp(18px,5vw,44px);
+  border-radius:30px;
+  background:linear-gradient(155deg,rgba(90,16,24,.38) 0%,rgba(46,8,12,.48) 100%);
+  border:1.5px solid rgba(255,222,120,.48);
+  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  box-shadow:0 24px 62px rgba(24,4,8,.46),inset 0 1px 0 rgba(255,244,210,.36);
+  max-width:min(94vw,620px);
+  transition:transform .38s var(--ease-smooth);
+}
+.from-pill{
+  font:700 11.5px/1 "Fredoka","Nunito",sans-serif;
+  letter-spacing:.08em;text-transform:uppercase;
+  padding:6px 14px;border-radius:999px;
+  background:rgba(255,216,77,.16);color:#ffe9a8;
+  border:1px solid rgba(255,216,77,.42);
+}
+#s1yes{font-size:clamp(1.4rem,4.4vw,1.75rem);padding:13px 56px;border-width:3px;min-height:52px}
+.tap-hint{
+  font:700 11.5px/1.2 "Fredoka","Nunito",sans-serif;letter-spacing:.03em;
+  color:rgba(255,248,235,.9);text-shadow:0 2px 8px rgba(0,0,0,.45);
+  margin-top:12px;padding:5px 12px;border-radius:999px;
+  background:rgba(48,8,12,.44);border:1px solid rgba(255,216,77,.32);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  animation:hintPulse 2.8s ease-in-out infinite;
+  transition:opacity .5s ease,transform .5s ease;pointer-events:none;
+}
+.tap-hint.fade{opacity:0;transform:translateY(6px)}
+@keyframes hintPulse{0%,100%{opacity:.76;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.s1-buddy{
+  --base-r:-6deg;
+  margin-top:12px;width:min(42vw,182px);height:auto;
+  transform:rotate(-6deg);
+  filter:drop-shadow(0 12px 18px rgba(32,6,8,.48));
+  animation:buddyBob 3.4s ease-in-out infinite;
+}
+@keyframes buddyBob{
+  0%,100%{transform:rotate(-6deg) translateY(0)}
+  50%{transform:rotate(-1deg) translateY(-8px)}
+}
+
+/* ============ SLIDE 2: JIWOO CHECK ============ */
+#s2 .slide-bg{background-image:url(/giftforjiwoo/assets/bg-s1.webp);filter:brightness(.92) saturate(1.08)}
+#s2::after{background:radial-gradient(ellipse at center,rgba(255,220,160,.08) 0%,rgba(46,8,12,.44) 72%,rgba(26,4,6,.68) 100%)}
+#s2{gap:clamp(14px,3vh,24px)}
+.s2-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2.8vh,24px);
+  max-width:94vw;padding:clamp(20px,3.6vw,34px) clamp(16px,4vw,38px);
+  border-radius:30px;
+  background:linear-gradient(155deg,rgba(82,14,20,.4) 0%,rgba(44,6,10,.5) 100%);
+  border:1.5px solid rgba(255,226,130,.46);
+  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  box-shadow:0 24px 62px rgba(24,4,6,.48),inset 0 1px 0 rgba(255,244,210,.32);
+  transition:transform .38s var(--ease-smooth);
+}
+.stk-bow-top{
+  --base-r:-3deg;
+  height:clamp(80px,16vw,122px);width:auto;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.42));
+  animation:stkFloat 3.6s ease-in-out infinite;
+}
+.stk-left{
+  --base-r:-7deg;position:absolute;left:clamp(8px,3.5vw,44px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + clamp(14px,4.5vh,46px));
+  width:clamp(74px,19vw,138px);height:auto;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.44));
+  animation:stkFloat 4.2s ease-in-out -.8s infinite;z-index:2;
+}
+.stk-right{
+  --base-r:6deg;position:absolute;right:clamp(8px,4vw,48px);
+  bottom:calc(env(safe-area-inset-bottom,0px) + clamp(14px,4.5vh,46px));
+  width:clamp(86px,22vw,160px);height:auto;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.44));
+  animation:stkFloat 3.9s ease-in-out -1.6s infinite;z-index:2;
+}
+@keyframes stkFloat{0%,100%{transform:translateY(0) rotate(var(--base-r,0deg))}50%{transform:translateY(-9px) rotate(calc(var(--base-r,0deg) + 3.5deg))}}
+.btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.btns button{
+  position:relative;overflow:hidden;
+  font:700 clamp(20px,5vw,27px) "Fredoka","Arial Black",sans-serif;
+  padding:.46em 1.45em;border:3.5px solid var(--ink);border-radius:16px;
+  background:linear-gradient(180deg,#ffe892 0%,var(--butter) 66%,#e8be4a 100%);
+  color:var(--ink);
+  box-shadow:0 6px 0 var(--ink),0 14px 24px rgba(0,0,0,.32),inset 0 2px 0 rgba(255,255,255,.55);
+  cursor:pointer;transition:transform .22s var(--ease-spring),box-shadow .22s var(--ease-smooth),background .25s ease;
+}
+#yes::before{content:"";position:absolute;top:0;left:-120%;width:65%;height:100%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);animation:sheen 3.5s ease-in-out infinite;pointer-events:none}
+#yes:hover{transform:translateY(-4px) scale(1.07);box-shadow:0 9px 0 var(--ink),0 18px 28px rgba(0,0,0,.38),0 0 24px rgba(255,216,77,.45)}
+#yes:active{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 var(--ink)}
+#no{background:linear-gradient(180deg,#fff3d8 0%,#f5cfa0 66%,#e3aa73 100%)}
+#no:hover{background:linear-gradient(180deg,#ffd4c8 0%,#ff9f8a 66%,#ee6b56 100%);animation:cheekyShake .38s ease-in-out infinite}
+#no:active{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 var(--ink);animation:none}
+@keyframes cheekyShake{0%,100%{transform:translateY(-3px) rotate(0) scale(1.04)}25%{transform:translateY(-3px) rotate(-3.5deg) scale(1.04)}75%{transform:translateY(-3px) rotate(3.5deg) scale(1.04)}}
+#noCounter{
+  font:700 11.5px/1.2 "Fredoka","Nunito",sans-serif;
+  padding:5px 12px;border-radius:999px;background:rgba(30,8,8,.62);
+  color:#ffe3a3;border:1px solid rgba(255,190,92,.48);margin-top:-4px;
+}
+#noCounter.hidden{display:none}
+
+/* ============ FLASHBANG & BOOM CAT ============ */
+#flash{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at center,#fff 0%,#fffdf5 60%,#fff8e6 100%);opacity:0;visibility:hidden;pointer-events:none}
+#flash.bloom-in{visibility:visible;pointer-events:auto;opacity:1;transition:opacity .12s cubic-bezier(.16,1,.3,1)}
+#flash.fade-out{visibility:visible;pointer-events:none;opacity:0;transition:opacity 1.6s var(--ease-smooth),visibility 0s linear 1.6s}
+#boom{padding:0;gap:0;justify-content:center;background:#120402}
+#boom .slide-bg{background-image:url(/giftforjiwoo/assets/boom-cat.webp);filter:blur(24px) brightness(.48) saturate(1.35);animation:none;transform:scale(1.1)}
+#boom::after{background:radial-gradient(ellipse at center,transparent 35%,rgba(14,2,0,.62) 100%);z-index:1}
+.boom-stage{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:100vw;height:100dvh;overflow:hidden}
+.boom-stage img{
+  width:min(98vw,92dvh);height:min(98vw,92dvh);
+  object-fit:cover;border-radius:20px;
+  box-shadow:0 0 90px rgba(255,110,28,.55),0 0 160px rgba(0,0,0,.72);
+  cursor:pointer;transform-origin:center;
+}
+#boom.on .boom-stage img{animation:boomSettle 2.1s var(--ease-smooth) 1 both}
+.boom-stage img.cat-thump{animation:catThump .42s var(--ease-spring) 1 !important}
+@keyframes boomSettle{0%{transform:scale(1.22);filter:brightness(1.35)}14%{transform:scale(1.14) translate(-5px,4px);filter:brightness(1.16)}28%{transform:scale(1.08) translate(4px,-3px)}100%{transform:scale(1) translate(0,0)}}
+@keyframes catThump{0%{transform:scale(1)}25%{transform:scale(1.08) rotate(-2deg)}60%{transform:scale(.98) rotate(2deg)}100%{transform:scale(1)}}
+#boomBadge{
+  position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);
+  z-index:5;padding:9px 16px;border-radius:999px;background:rgba(24,8,4,.8);
+  border:1.5px solid rgba(255,190,82,.6);color:#ffe7ad;font:700 12.5px/1.2 "Fredoka","Nunito",sans-serif;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;max-width:92vw;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+
+/* ============ SLIDE 3: SUSPENSE ============ */
+#s3 .slide-bg{background-image:url(/giftforjiwoo/assets/bg-s3.webp);background-position:center bottom}
+#s3::after{background:radial-gradient(ellipse at center,rgba(45,9,11,.18) 0%,rgba(22,4,6,.62) 100%)}
+#line{
+  color:var(--cream);font:600 clamp(26px,6.8vw,46px)/1.32 "Fredoka","Nunito",sans-serif;
+  max-width:min(88vw,780px);text-shadow:0 4px 26px rgba(0,0,0,.55);min-height:1.4em;padding:14px 22px;
+}
+.t1{animation:lineInSoft .85s var(--ease-smooth) both}
+.t2{
+  font-weight:700;background:linear-gradient(180deg,#fff7d6 0%,#ffd84d 60%,#ff9f43 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent !important;
+  filter:drop-shadow(0 6px 20px rgba(255,190,60,.4));animation:linePop .68s var(--ease-spring) both;
+}
+.fo{opacity:0;transform:scale(.95) translateY(-12px);filter:blur(6px);transition:opacity .7s ease,transform .7s var(--ease-smooth),filter .7s ease}
+@keyframes lineInSoft{from{opacity:0;transform:translateY(16px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes linePop{0%{opacity:0;transform:scale(.74) translateY(20px)}60%{opacity:1;transform:scale(1.07) translateY(-4px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+
+/* ============ SLIDE 4: GRAND CHRISTMAS CELEBRATION ============ */
+#s4 .slide-bg{background-image:url(/giftforjiwoo/assets/bg-s4.webp)}
+#s4::after{background:radial-gradient(ellipse at 50% 42%,rgba(255,250,242,.22) 0%,rgba(255,236,240,.14) 62%,rgba(240,224,218,.28) 100%)}
+#s4{padding:calc(env(safe-area-inset-top,0px) + 52px) clamp(10px,3vw,26px) calc(env(safe-area-inset-bottom,0px) + 76px)}
+.s4-inner{width:100%;max-width:780px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:clamp(6px,1.1vh,11px)}
+.s4-head{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;z-index:3}
+.xmas-title-art{
+  margin:0;font:700 clamp(28px,6.8vw,54px)/1.05 "Fredoka","Nunito",sans-serif;
+  letter-spacing:.01em;
+  background:linear-gradient(180deg,#d61f38 0%,#9e1225 60%,#690a17 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 7px 14px rgba(122,20,32,.22));
+  animation:headSway 4.4s ease-in-out infinite;
+}
+.s4-name-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.s4-name{
+  font:700 clamp(21px,4.8vw,32px)/1.1 "Kalam",cursive;
+  color:var(--pine);text-shadow:0 2px 0 rgba(255,255,255,.9);
+  animation:headSway 4.9s ease-in-out -1.4s infinite;
+}
+.s4-from{
+  font:700 10.5px/1 "Fredoka","Nunito",sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  padding:5px 10px;border-radius:999px;background:rgba(181,18,43,.1);color:var(--cranberry);
+  border:1px solid rgba(181,18,43,.24);
+}
+@keyframes headSway{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(-3px) rotate(.8deg)}}
+
+.s4-stage{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;flex:1 1 auto;min-height:0;max-height:clamp(196px,38vh,340px);
+}
+.vframe{
+  --v:clamp(172px,min(56vw,33vh),300px);
+  position:relative;width:var(--v);
+  padding:8px 8px 15px;
+  background:linear-gradient(145deg,#ffffff 0%,#fff6e8 100%);
+  border-radius:20px;border:2px solid rgba(218,170,82,.54);
+  box-shadow:0 18px 44px rgba(96,24,34,.2),inset 0 2px 0 rgba(255,255,255,.95);
+  transform:rotate(-.8deg);
+  transition:transform .4s var(--ease-spring),box-shadow .38s ease;z-index:2;
+}
+.vframe:hover{transform:rotate(0) scale(1.025);box-shadow:0 24px 54px rgba(96,24,34,.26),0 0 28px rgba(255,216,77,.28)}
+.vframe::before,.vframe::after{
+  content:"";position:absolute;top:-10px;width:52px;height:18px;border-radius:3px;
+  border:1px dashed rgba(255,255,255,.72);box-shadow:0 2px 5px rgba(0,0,0,.1);pointer-events:none;z-index:4;
+}
+.vframe::before{left:16px;background:rgba(198,28,52,.34);transform:rotate(-16deg)}
+.vframe::after{right:16px;background:rgba(31,94,59,.34);transform:rotate(14deg)}
+
+/* Living Snow-Globe Window inside Polaroid */
+.window-scene{
+  position:relative;width:100%;aspect-ratio:1/1;border-radius:13px;overflow:hidden;cursor:pointer;
+  background:#0f1833 url(/giftforjiwoo/assets/bg-final.webp) center/cover no-repeat;
+  box-shadow:inset 0 0 26px rgba(0,0,0,.45);
+}
+.window-glow{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 82%,rgba(255,196,104,.46) 0%,rgba(255,160,64,.14) 44%,transparent 72%);
+  animation:hearthPulse 3.6s ease-in-out infinite alternate;pointer-events:none;
+}
+@keyframes hearthPulse{from{opacity:.72}to{opacity:1}}
+.window-muntin{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+  box-shadow:inset 0 0 0 6px rgba(72,34,18,.88),inset 0 0 0 9px rgba(124,68,38,.45);
+  border-radius:13px;
+}
+.window-muntin::before,.window-muntin::after{content:"";position:absolute;background:rgba(72,34,18,.78);pointer-events:none}
+.window-muntin::before{left:50%;top:0;bottom:0;width:4px;transform:translateX(-50%)}
+.window-muntin::after{top:52%;left:0;right:0;height:4px;transform:translateY(-50%)}
+.mini-snow{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.mini-snow i{
+  position:absolute;top:-8%;border-radius:50%;background:#fff;
+  box-shadow:0 0 6px rgba(255,255,255,.8);
+  animation:miniFall var(--sd,4s) linear var(--sdl,0s) infinite;
+}
+@keyframes miniFall{0%{transform:translate3d(0,0,0);opacity:.2}15%{opacity:.95}100%{transform:translate3d(var(--sx,14px),360px,0);opacity:.25}}
+.win-penguin{
+  --base-r:0deg;
+  position:absolute;left:50%;bottom:2%;transform:translateX(-50%);
+  width:68%;height:auto;z-index:4;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.48));
+  animation:winBob 3.2s ease-in-out infinite;
+}
+@keyframes winBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-1.5deg)}50%{transform:translateX(-50%) translateY(-6px) rotate(1.5deg)}}
+.win-tip{
+  position:absolute;left:8px;top:8px;z-index:6;
+  padding:4px 9px;border-radius:999px;font:700 9.5px/1 "Fredoka","Nunito",sans-serif;
+  background:rgba(16,24,48,.68);color:#ffe9a8;border:1px solid rgba(255,216,77,.46);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;
+}
+
+/* Interactive Glowing SVG Christmas Tree on polaroid corner */
+.tree-wrap{
+  --base-r:0deg;
+  position:absolute;right:-14%;bottom:-8%;width:38%;aspect-ratio:1/1.2;z-index:6;cursor:pointer;
+  filter:drop-shadow(0 7px 12px rgba(0,0,0,.3));transition:transform .28s var(--ease-spring);
+}
+.tree-wrap:hover{transform:scale(1.09) rotate(-3deg)}
+.tree-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+.tree-star,.tree-bulb{transition:opacity .35s ease,filter .35s ease,transform .35s var(--ease-spring);transform-box:fill-box;transform-origin:center}
+.tree-wrap:not(.lit) .tree-star{opacity:.38;filter:none}
+.tree-wrap:not(.lit) .tree-bulb{opacity:.22;filter:none}
+.tree-wrap.lit .tree-star{opacity:1;filter:drop-shadow(0 0 8px #ffd84d) drop-shadow(0 0 16px #ffad33);animation:starPulse 1.5s ease-in-out infinite alternate}
+.tree-wrap.lit .tree-bulb{opacity:1;filter:drop-shadow(0 0 5px var(--bc,#ffd84d));animation:twinkle var(--bd,1.8s) ease-in-out var(--bl,0s) infinite}
+@keyframes starPulse{from{transform:scale(.95)}to{transform:scale(1.22) rotate(12deg)}}
+.hint-dot{
+  position:absolute;top:2%;right:14%;width:10px;height:10px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 0 0 rgba(255,216,77,.9);
+  animation:ping 1.8s ease-out infinite;pointer-events:none;
+}
+.hint-dot.gone{display:none}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,216,77,.9)}75%,100%{box-shadow:0 0 0 12px rgba(255,216,77,0)}}
+.wish-tip{
+  position:absolute;left:50%;top:-26px;transform:translateX(-50%);
+  font:700 10.5px/1 "Fredoka","Nunito",sans-serif;padding:4px 9px;border-radius:999px;
+  background:var(--pine);color:var(--cream);white-space:nowrap;
+  box-shadow:0 4px 12px rgba(18,56,36,.32);pointer-events:none;opacity:0;
+  transition:opacity .35s ease,transform .35s var(--ease-spring);
+}
+.wish-tip.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+.orn4{
+  --base-r:-6deg;position:absolute;left:-22%;top:2%;height:50%;width:auto;z-index:4;
+  transform-origin:50% 0%;filter:drop-shadow(0 8px 12px rgba(0,0,0,.24));
+  animation:ornSwing 3.4s ease-in-out infinite alternate;
+}
+@keyframes ornSwing{from{transform:rotate(-8deg)}to{transform:rotate(7deg)}}
+.ging4{
+  --base-r:-5deg;position:absolute;left:clamp(2px,4vw,54px);bottom:2%;
+  width:clamp(54px,13vw,98px);height:auto;z-index:5;transform-origin:50% 100%;
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.22));animation:bop4 1.65s ease-in-out infinite;
+}
+.gift4{
+  --base-r:4deg;position:absolute;right:clamp(2px,4vw,52px);bottom:2%;
+  width:clamp(62px,14vw,116px);height:auto;z-index:5;transform-origin:50% 100%;
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.22));animation:bop4 1.65s ease-in-out -.82s infinite;
+}
+@keyframes bop4{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+
+.msg-card{
+  position:relative;flex:none;width:min(94vw,640px);
+  padding:clamp(10px,1.7vh,16px) clamp(14px,3.2vw,24px);
+  border-radius:20px;background:rgba(255,251,244,.9);
+  border:1.5px solid rgba(181,18,43,.24);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 14px 36px rgba(122,20,32,.14),inset 0 1px 0 rgba(255,255,255,.95);z-index:4;
+}
+.msg4{margin:0;color:#9c1426;font:700 clamp(11px,2.2vw,14px)/1.44 "Nunito","Segoe UI",sans-serif;text-wrap:pretty}
+.s4-tools-row,.s4-cta-row{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;z-index:5}
+
+/* ============ SLIDE 5: COZY TREE ROOM ============ */
+#xmas .slide-bg{background-image:url(/giftforjiwoo/assets/bg-xmas.webp)}
+#xmas::after{background:radial-gradient(ellipse at 50% 45%,rgba(255,214,120,.08) 0%,rgba(16,12,8,.42) 72%,rgba(10,8,4,.68) 100%)}
+#xmas{padding:calc(env(safe-area-inset-top,0px) + 52px) 12px calc(env(safe-area-inset-bottom,0px) + 76px)}
+.xmas-twinkle{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.xmas-twinkle i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 10px 4px #ffe7a0;animation:twStar 1.8s ease-in-out infinite alternate}
+@keyframes twStar{from{opacity:.15;transform:scale(.35)}to{opacity:1;transform:scale(1)}}
+.xmas-deco{position:absolute;filter:drop-shadow(3px 8px 10px rgba(0,0,0,.55));z-index:2}
+.xmas-gift-deco{left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);height:clamp(108px,21vh,190px);width:auto;cursor:pointer;transition:transform .28s var(--ease-spring)}
+.xmas-gift-deco:hover{transform:scale(1.06) rotate(-4deg)}
+.xmas-gift-deco.shake{animation:giftShake .65s var(--ease-spring) 1 !important}
+@keyframes giftShake{0%,100%{transform:rotate(0) scale(1)}22%{transform:rotate(-9deg) scale(1.08)}45%{transform:rotate(9deg) scale(1.12)}70%{transform:rotate(-5deg) scale(1.06)}}
+.xmas-gift-chip{
+  position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:6;
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  border:1.5px solid rgba(255,216,77,.75);background:rgba(181,18,43,.92);color:#fff8eb;
+  font:700 11px/1 "Fredoka","Nunito",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.44);
+  animation:hintPulse 2.4s ease-in-out infinite;
+}
+.xmas-orn-hang{
+  --base-r:0deg;right:clamp(14px,7vw,92px);top:0;height:clamp(92px,17vh,160px);width:auto;
+  transform-origin:50% 0;animation:ornSwing 3s ease-in-out infinite alternate;
+}
+.xmas-main{position:relative;z-index:3;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.2vh,12px)}
+.xmas-cluster{position:relative;width:100%;flex:0 0 clamp(76px,14vh,122px);display:flex;align-items:flex-end;justify-content:center;gap:clamp(16px,7vw,48px)}
+.xc{height:92%;width:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.55))}
+.xc.p1{--base-r:-6deg;animation:stkFloat 2.8s ease-in-out infinite}
+.xc.p2{--base-r:4deg;animation:stkFloat 3.3s ease-in-out -.9s infinite}
+.xc.p3{--base-r:6deg;animation:stkFloat 2.6s ease-in-out -1.5s infinite}
+
+.xmas-note-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;justify-content:center;max-width:94vw;transform:rotate(-.6deg);transition:transform .35s var(--ease-spring);z-index:4}
+.xmas-note-wrap:hover{transform:rotate(0) scale(1.01)}
+.xmas-note{
+  position:relative;width:min(94vw,520px);max-height:46vh;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:rgba(179,38,43,.4) transparent;
+  background:linear-gradient(155deg,#fffaf0 0%,#fbf0d6 100%);
+  color:#4a1f1a;font:400 clamp(13px,3.1vw,16.5px)/1.48 "Kalam",cursive;
+  padding:clamp(30px,4.4vh,38px) clamp(18px,4.5vw,28px) clamp(16px,2.5vh,22px);
+  border-radius:18px;border:2px solid rgba(220,175,90,.55);
+  box-shadow:0 18px 46px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.94);text-align:center;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 6%,#000 94%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 6%,#000 94%,transparent 100%);
+}
+.xmas-note p{margin:0}.xmas-note p+p{margin-top:.75em}
+.xn-bow{position:absolute;width:clamp(62px,15vw,92px);left:50%;top:-34px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.38));z-index:5}
+.read-bar{position:absolute;left:18px;right:18px;top:8px;height:3px;border-radius:999px;background:rgba(179,38,43,.14);overflow:hidden;z-index:6;pointer-events:none}
+.read-bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#b5122b,#f0a830);transition:width .12s linear}
+.xmas-actions-row,.xmas-cta{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;z-index:5}
+
+/* ============ SLIDE 6A: POEM DRUM-ROLL BUILD (Pure GPU Conic Sunburst!) ============ */
+#poemBuild{background:#120508;padding:20px}
+#poemRays{
+  position:absolute;inset:-40%;
+  background:repeating-conic-gradient(from 0deg at 50% 62%,rgba(196,24,48,.65) 0deg 12deg,rgba(255,216,77,.52) 12deg 24deg,rgba(31,94,59,.5) 24deg 36deg,rgba(255,244,218,.28) 36deg 48deg);
+  opacity:0;overflow:hidden;pointer-events:none;transition:opacity .5s ease;will-change:transform,opacity;
+}
+#poemRays::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 62%,rgba(255,232,168,.55) 0%,rgba(18,5,8,.22) 48%,rgba(18,5,8,.88) 78%);
+}
+#poemRays.on{opacity:1;animation:sunSpin 18s linear infinite,raysPulse .85s ease-in-out infinite alternate}
+@keyframes sunSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes raysPulse{to{filter:brightness(1.2)}}
+#poemFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+#poemFx i{position:absolute;top:-6%;width:9px;height:15px;border-radius:2px;animation:raysFall 3s linear infinite}
+#poemFx b{position:absolute;color:#fff;text-shadow:0 0 8px #fff;animation:raysTw .9s ease-in-out infinite alternate}
+@keyframes raysFall{to{top:106%;transform:rotate(720deg)}}
+@keyframes raysTw{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1.25)}}
+#poemLine{
+  position:relative;z-index:2;max-width:min(88vw,540px);color:#fff8eb;
+  font:400 clamp(1.6rem,5.4vw,2.3rem)/1.42 "Libre Caslon Text",Georgia,serif;
+  text-shadow:0 4px 20px rgba(0,0,0,.6);opacity:0;transition:opacity .65s ease;
+}
+#poemLine.on{opacity:1}
+#poemLine.pop{
+  opacity:1;color:#d61428;font-weight:700;font-size:clamp(1.72rem,6vw,2.45rem);
+  text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,3px 4px 0 #7a0710,5px 8px 16px rgba(0,0,0,.6);
+  animation:poemPop .7s var(--ease-spring) both,poemZoom .6s ease-in-out .7s infinite alternate;
+}
+#poemLine.out{animation:none;opacity:0;transition:opacity .45s ease}
+@keyframes poemPop{0%{opacity:0;transform:scale(.24)}60%{opacity:1;transform:scale(1.16)}82%{transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+@keyframes poemZoom{from{transform:scale(1)}to{transform:scale(1.09)}}
+.skip-pill{
+  position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:30;
+  font:700 12px/1 "Fredoka","Nunito",sans-serif;padding:8px 14px;border-radius:999px;
+  border:1.5px solid rgba(255,255,255,.45);background:rgba(0,0,0,.55);color:#fff8eb;
+  backdrop-filter:blur(8px);cursor:pointer;transition:opacity .3s ease,transform .2s var(--ease-spring);
+}
+.skip-pill:hover{transform:scale(1.06)}
+.skip-pill.hidden{opacity:0;pointer-events:none}
+
+/* ============ SLIDE 6B: POEM ON PATCHWORK STATIONERY ============ */
+#poemView .slide-bg{background-image:url(/giftforjiwoo/assets/bg-poem.webp);filter:blur(10px) brightness(.52)}
+#poemView::after{background:radial-gradient(ellipse at center,rgba(0,0,0,.1) 0%,rgba(14,10,16,.66) 100%)}
+#poemView{padding:calc(env(safe-area-inset-top,0px) + 52px) 10px calc(env(safe-area-inset-bottom,0px) + 76px)}
+#poemStage{
+  position:relative;height:100%;max-height:820px;aspect-ratio:9/16;max-width:min(96vw,460px);
+  background:url(/giftforjiwoo/assets/bg-poem.webp) center/cover no-repeat;
+  border-radius:22px;border:2px solid rgba(255,216,77,.52);
+  box-shadow:0 26px 70px rgba(0,0,0,.62),0 0 40px rgba(255,216,77,.14),inset 0 1px 0 rgba(255,255,255,.3);
+  container-type:inline-size;overflow:hidden;
+}
+.poem-tools{
+  position:absolute;left:12.5%;right:12.5%;top:11.8%;z-index:6;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;
+}
+.poem-tool-group{
+  display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:999px;
+  background:rgba(255,248,235,.92);border:1.5px solid rgba(20,36,92,.26);
+  box-shadow:0 3px 10px rgba(0,0,0,.16);pointer-events:auto;
+}
+.poem-sz-btn{border:0;background:transparent;color:var(--navy);font:700 clamp(10px,2.9cqw,13px)/1 "Fredoka","Nunito",sans-serif;padding:4px 7px;border-radius:999px;cursor:pointer}
+.poem-sz-btn:hover{background:rgba(20,36,92,.12)}
+.poem-read-bar{flex:1;max-width:96px;height:4px;border-radius:999px;background:rgba(255,248,235,.55);border:1px solid rgba(20,36,92,.2);overflow:hidden}
+.poem-read-bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#14245c,#e0a324);transition:width .12s linear}
+#poemNote{
+  position:absolute;left:13%;right:12%;top:16.5%;bottom:13.5%;
+  overflow-y:auto;color:var(--navy);
+  font:var(--poem-fs,5.0cqw)/1.44 "Patrick Hand",cursive;text-align:center;
+  padding:2.5cqw 2.5cqw 5cqw;scrollbar-width:thin;scrollbar-color:rgba(20,36,92,.32) transparent;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);
+}
+#poemNote p{margin:0 0 1.05em}
+#poemNote p.stanza{padding:1.2cqw 2.2cqw;border-radius:12px;cursor:pointer;transition:background .3s ease,box-shadow .3s ease,transform .25s var(--ease-spring)}
+#poemNote p.stanza:hover{background:rgba(255,248,214,.34)}
+#poemNote p.stanza.hl{background:rgba(255,232,148,.62) !important;box-shadow:0 3px 14px rgba(212,154,28,.24),inset 0 0 0 1px rgba(20,36,92,.18);transform:scale(1.018)}
+#poemNote .sig{text-align:right;font-weight:700;padding-right:2cqw}
+.poem-in{width:24cqw;display:block;margin:0 auto 2.8cqw;filter:drop-shadow(0 4px 6px rgba(0,0,0,.22));animation:pSway 2.3s ease-in-out -.9s infinite alternate}
+.ps{position:absolute;filter:drop-shadow(0 4px 8px rgba(0,0,0,.44));animation:pSway 2.6s ease-in-out infinite alternate;z-index:2}
+.ps:nth-of-type(2n){animation-duration:2s;animation-delay:-.9s}
+.ps:nth-of-type(3n){animation-duration:3.1s;animation-delay:-1.7s}
+@keyframes pSway{from{transform:translateY(-4px) rotate(-5deg)}to{transform:translateY(5px) rotate(5deg)}}
+#poemHint{
+  position:absolute;bottom:7.5%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  background:var(--navy);color:#fff;border:1.5px solid rgba(255,216,77,.65);border-radius:999px;
+  padding:1.4cqw 4.2cqw;font:4.2cqw "Patrick Hand",cursive;pointer-events:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);animation:hintBob 1s ease-in-out infinite alternate;
+  transition:opacity .4s ease;z-index:4;
+}
+#poemHint.off{opacity:0}
+@keyframes hintBob{to{transform:translateX(-50%) translateY(4px)}}
+#poemNextBtn{font-size:4.5cqw;padding:2.2cqw 6.4cqw;margin-top:1cqw}
+
+/* ============ VEIL & SLIDE 7 FINALE ============ */
+#veil{
+  position:fixed;inset:0;z-index:35;background:#000;color:#f6ead2;
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;
+  font:italic clamp(1.5rem,5vw,2.2rem)/1.4 "Libre Caslon Text",Georgia,serif;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1.4s ease,visibility 0s linear 1.4s;
+}
+#veil.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 1.4s ease,visibility 0s linear 0s}
+#veil span{opacity:0;transition:opacity 1.3s .9s ease}
+#veil.on span{opacity:1}
+
+#final{background:#000;color:#f6ead2;font-family:"Cormorant Garamond",Georgia,serif;padding:0}
+#finalBg{
+  position:absolute;inset:-8%;background:url(/giftforjiwoo/assets/bg-final.webp) center/cover no-repeat;
+  opacity:0;filter:brightness(.72);transition:opacity 2.4s ease;
+  animation:kbDrift 20s ease-in-out infinite alternate;z-index:0;
+}
+#finalGlow{
+  position:absolute;left:50%;top:50%;width:64vmin;height:64vmin;margin:-32vmin;border-radius:50%;
+  background:radial-gradient(rgba(255,198,106,.66),transparent 66%);opacity:0;pointer-events:none;z-index:1;
+}
+#finalRoll{
+  position:absolute;inset:0;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity 2s ease;
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.52) 18%,rgba(0,0,0,.52) 82%,transparent);
+  scrollbar-width:none;z-index:2;
+}
+#finalRoll::-webkit-scrollbar{display:none}
+#finalPanel{margin:18vh auto 48vh;width:min(88%,560px);padding:24px 20px;font-size:clamp(1.28rem,4.4vw,1.68rem);line-height:1.58;text-align:center;color:#fff}
+.ft{margin:.3em 0;font-weight:600;opacity:0;filter:blur(6px);transform:translateY(8px);transition:1.1s ease;position:relative}
+.ft.on{opacity:.7;filter:none;transform:none;animation:finalTw 3s var(--d) ease-in-out infinite}
+.ft.on.now{opacity:1;transform:scale(1.07)}
+.ft.on::after{content:"✦";position:absolute;top:-.3em;right:calc(var(--d)*-4%);font-size:.55em;animation:finalSp 3s var(--d) infinite}
+@keyframes finalTw{0%,100%{text-shadow:0 1px 3px #000,0 0 6px rgba(255,217,138,.4)}50%{text-shadow:0 1px 3px #000,0 0 10px rgba(255,255,255,.65),0 0 22px #ffd98a}}
+@keyframes finalSp{0%,60%,100%{opacity:0;transform:scale(.3)}78%{opacity:1;transform:scale(1.3)}}
+.fgap{height:1.25em}
+.fc{display:block;width:min(46%,190px);margin:24px 0;opacity:0;filter:blur(8px);transform:translateY(20px);transition:opacity 1.8s ease,filter 1.8s ease,transform 1.8s ease}
+.fc.r{margin-left:auto;margin-right:-6px}
+.fc.l{margin-left:-6px}
+.fc.on{opacity:.94;filter:none;transform:none}
+.fc img{width:100%;height:auto;display:block;cursor:pointer;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6));animation:fcSw 3s ease-in-out infinite alternate}
+@keyframes fcSw{from{transform:rotate(-5deg) translateY(4px)}to{transform:rotate(5deg) translateY(-9px) scale(1.04)}}
+.final-end-actions{margin-top:42px;padding-bottom:66px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;opacity:0;transition:opacity 1.5s ease}
+.final-end-actions.on{opacity:1}
+#finalLine{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;font:italic clamp(1.5rem,5.2vw,2.2rem)/1.45 "Cormorant Garamond",Georgia,serif;color:#f6ead2;text-shadow:0 0 18px #000;pointer-events:none}
+#finalVig{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(transparent 55%,rgba(0,0,0,.72))}
+#finalGrain{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;opacity:.08;image-rendering:pixelated}
+#finalStart{position:absolute;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity 1s ease,visibility 0s linear 1s}
+#finalStart.off{opacity:0;visibility:hidden;pointer-events:none}
+#finalStart p{margin:0;font:italic clamp(1.25rem,4vw,1.55rem) "Cormorant Garamond",Georgia,serif;color:#f6ead2;opacity:.92}
+#finalGo{
+  font:italic clamp(1.42rem,4.6vw,1.88rem) "Cormorant Garamond",Georgia,serif;
+  color:#f6ead2;background:rgba(255,216,77,.09);border:1.5px solid rgba(246,234,210,.58);
+  border-radius:999px;padding:12px 34px;cursor:pointer;box-shadow:0 0 30px rgba(255,198,106,.18);
+  transition:transform .25s var(--ease-spring),background .25s ease,border-color .25s ease;
+}
+#finalGo:hover{transform:scale(1.06);background:rgba(255,216,77,.2);border-color:var(--gold)}
+#finalControls{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);
+  transform:translateX(-50%) translateY(16px);z-index:28;
+  display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+  background:rgba(18,14,12,.76);border:1.5px solid rgba(246,234,210,.3);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 10px 28px rgba(0,0,0,.44);opacity:0;pointer-events:none;
+  transition:opacity .45s ease,transform .45s var(--ease-spring);max-width:calc(100vw - 24px);
+}
+#finalControls.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.fc-btn{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,216,77,.42);background:rgba(255,216,77,.12);color:#f6ead2;font:700 13px/1 sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:transform .2s var(--ease-spring)}
+.fc-btn:hover{transform:scale(1.1)}
+#finalVol{width:68px;accent-color:#ffd84d;cursor:pointer}
+.fc-prog{width:58px;height:4px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.fc-prog > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffd84d,#ff9f43)}
+#finalPauseTag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);z-index:28;padding:5px 12px;border-radius:999px;background:rgba(18,14,12,.76);border:1px solid rgba(246,234,210,.3);color:#f6ead2;font:italic 13px/1.2 "Cormorant Garamond",Georgia,serif;opacity:0;pointer-events:none;transition:opacity .3s ease}
+#finalPauseTag.on{opacity:1}
+
+/* ============ REACTIONS, FLOATERS, TOAST & MODALS ============ */
+.rx-bar{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:999px;background:rgba(58,13,13,.56);border:1.5px solid rgba(255,216,77,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.rx-btn{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-size:17px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:transform .2s var(--ease-spring),background .2s ease}
+.rx-btn:hover{transform:scale(1.24) translateY(-2px);background:rgba(255,255,255,.16)}
+.rx-btn:active{transform:scale(.86)}
+body.s4-theme .rx-bar{background:rgba(255,250,242,.92);border-color:rgba(181,18,43,.24);box-shadow:0 8px 20px rgba(122,20,32,.14)}
+body.xmas-theme .rx-bar{background:rgba(20,42,26,.8);border-color:rgba(255,216,77,.48)}
+
+#floatLayer{position:fixed;inset:0;z-index:48;pointer-events:none;overflow:hidden}
+.floater{position:absolute;bottom:14%;font-size:26px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.28));will-change:transform,opacity;animation:floaterRise var(--dur,2.1s) cubic-bezier(.18,.78,.32,1) forwards}
+@keyframes floaterRise{0%{opacity:0;transform:translate(-50%,16px) scale(.55)}15%{opacity:1;transform:translate(calc(-50% + var(--dx,0px)*.2),-28px) scale(1.18) rotate(var(--r1,-8deg))}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),var(--rise,-340px)) scale(.9) rotate(var(--r2,12deg))}}
+.wish-lantern{
+  position:absolute;bottom:8%;left:50%;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:210px;
+  padding:10px 14px;border-radius:18px 18px 10px 10px;
+  background:linear-gradient(180deg,#fff3be 0%,#ffb74d 72%,#e65100 100%);
+  color:#421303;font:700 12.5px/1.3 "Kalam",cursive;
+  box-shadow:0 0 36px rgba(255,193,7,.85),0 10px 26px rgba(0,0,0,.35);border:1.5px solid rgba(255,250,220,.9);
+  animation:lanternFly 4.8s cubic-bezier(.2,.75,.3,1) forwards;text-align:center;
+}
+@keyframes lanternFly{0%{opacity:0;transform:translate(-50%,20px) scale(.7)}12%{opacity:1;transform:translate(-50%,-10px) scale(1.04)}82%{opacity:.95;transform:translate(calc(-50% + var(--lx,26px)),-72vh) scale(.86)}100%{opacity:0;transform:translate(calc(-50% + var(--lx,26px)),-94vh) scale(.62)}}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);
+  transform:translate(-50%,16px) scale(.94);z-index:65;max-width:min(88vw,360px);
+  padding:9px 16px;border-radius:999px;background:rgba(36,12,16,.9);color:#fff8eb;
+  border:1.5px solid rgba(255,216,77,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 12px 30px rgba(0,0,0,.38);font:700 12.5px/1.3 "Fredoka","Nunito",sans-serif;
+  text-align:center;pointer-events:none;opacity:0;transition:opacity .3s ease,transform .35s var(--ease-spring);
+}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+body.s4-theme #toast{background:rgba(255,250,242,.95);color:var(--cranberry);border-color:rgba(181,18,43,.35)}
+body.xmas-theme #toast{background:rgba(20,44,28,.92);border-color:rgba(255,216,77,.62)}
+body.poem-theme #toast{background:rgba(20,36,92,.92);border-color:rgba(255,216,77,.58)}
+body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color:rgba(255,216,77,.42)}
+
+.modal-back{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);background:rgba(16,6,8,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s linear .28s}
+.modal-back.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s ease,visibility 0s linear 0s}
+@media (min-width:640px){.modal-back{align-items:center}}
+.modal-sheet{position:relative;width:min(94vw,430px);max-height:82dvh;display:flex;flex-direction:column;gap:12px;padding:20px 18px 18px;border-radius:26px;background:linear-gradient(160deg,#fffaf2 0%,#fcedd7 100%);color:#4a161c;border:2px solid rgba(181,18,43,.28);box-shadow:0 24px 64px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.92);transform:translateY(28px) scale(.96);transition:transform .38s var(--ease-spring);text-align:left}
+.modal-back.open .modal-sheet{transform:translateY(0) scale(1)}
+.modal-sheet.xmas-sheet{background:linear-gradient(160deg,#fffaf0 0%,#f6e7c6 100%);border-color:rgba(218,165,64,.65);color:#3c1f16;text-align:center}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-title{margin:0;font:700 19px/1.2 "Fredoka","Nunito",sans-serif;color:var(--cranberry)}
+.xmas-sheet .modal-title{color:var(--pine)}
+.modal-close{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(122,20,32,.2);background:rgba(255,255,255,.8);color:#5c1a22;font:700 18px/1 "Nunito",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.wish-form{display:flex;flex-direction:column;gap:9px}
+.wish-input{width:100%;min-height:76px;resize:none;border-radius:16px;border:1.5px solid rgba(181,18,43,.28);background:#fff;color:#3a0d0d;padding:11px 13px;font:600 15px/1.45 "Nunito",sans-serif;outline:none}
+.wish-input:focus{border-color:var(--cranberry);box-shadow:0 0 0 3px rgba(181,18,43,.14)}
+.wish-list{display:flex;flex-direction:column;gap:7px;max-height:28dvh;overflow-y:auto;padding-right:2px}
+.wish-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.84);border:1px solid rgba(181,18,43,.14)}
+.wish-item-text{font:600 14px/1.38 "Kalam",cursive;color:#5c1820;word-break:break-word}
+.wish-del{flex:none;border:0;background:transparent;color:rgba(122,20,32,.52);font-size:16px;cursor:pointer;padding:2px 6px}
+.wish-empty{margin:4px 0 0;font:600 12.5px/1.4 "Nunito",sans-serif;color:rgba(122,20,32,.62);text-align:center}
+.gift-msg-body{margin:0;font:600 16px/1.55 "Kalam",cursive;color:#4a1f1a}
+.gift-tag{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(31,94,59,.12);color:var(--pine);font:700 12px/1.2 "Fredoka","Nunito",sans-serif;margin-top:4px}
+
+/* ============ PHONE & SHORT HEIGHT BREAKPOINTS ============ */
+@media (max-width:440px){
+  .s1-card{padding:20px 15px;gap:16px;border-radius:24px}
+  .cut-q{gap:8px 11px}
+  .tile{min-width:clamp(24px,6.8vw,34px);height:clamp(36px,9.8vw,48px);font-size:clamp(20px,5.8vw,30px);border-radius:7px}
+  .s1-buddy{width:min(38vw,152px)}
+  .s2-wrap{padding:16px 13px;gap:13px;border-radius:24px}
+  .stk-left{width:clamp(62px,17vw,92px);left:6px}
+  .stk-right{width:clamp(74px,20vw,108px);right:6px}
+  .vframe{--v:clamp(158px,54vw,222px);padding:6px 6px 12px}
+  .orn4{left:-16%;height:46%}
+  .tree-wrap{right:-12%;width:38%}
+  .ging4{left:2px;width:clamp(46px,13vw,68px)}
+  .gift4{right:2px;width:clamp(54px,15vw,76px)}
+  .msg-card{max-height:22vh;overflow-y:auto;padding:9px 12px}
+  .msg4{font-size:clamp(10.6px,2.8vw,12.8px);line-height:1.38}
+  .dock-btn{padding:6px 8px;font-size:10.5px;gap:3px}
+  .dock-btn::before{width:4px;height:4px}
+  .xmas-note{max-height:42vh;padding:28px 15px 15px;font-size:clamp(12.5px,3.4vw,15px)}
+  .xmas-gift-deco{height:clamp(84px,16vh,126px)}
+  .rx-btn{width:31px;height:31px;font-size:15.5px}
+  #finalVol{width:54px}
+  .fc-prog{width:40px}
+}
+@media (max-width:365px){
+  .dock-btn{padding:6px 7px;font-size:9.8px}
+  .cta-pill{padding:11px 18px;font-size:.9rem}
+  .soft-pill{padding:9px 13px;font-size:.8rem}
+  .hud-right .hud-btn{width:34px;height:34px;min-width:34px}
+}
+@media (max-height:700px){
+  .s1-buddy{width:min(30vw,128px);margin-top:8px}
+  .stk-bow-top{height:clamp(64px,13vh,96px)}
+  .s4-stage{max-height:33vh}
+  .vframe{--v:clamp(138px,min(46vw,27vh),210px)}
+  .msg-card{max-height:19vh;overflow-y:auto;padding:7px 12px}
+  .xmas-cluster{flex-basis:clamp(60px,11vh,86px)}
+  .xmas-note{max-height:38vh}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.15s !important}
+  #snow,#cf{opacity:.14 !important}
+}
+</style>
+</head>
+<body class="s1-theme">
+
+<!-- Top Fairy Lights -->
+<div id="lights" aria-hidden="true">
+  <svg viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice">
+    <path class="wire" d="M-20,6 Q100,30 220,10 T460,12 T700,10 T940,12 T1220,6"/>
+    <g id="bulbs"></g>
+  </svg>
+</div>
+
+<!-- Top HUD -->
+<button class="hud-btn gb hidden" id="gb" type="button" aria-label="Go back">← Go back</button>
+<div class="hud-right">
+  <button class="hud-btn" id="partyBtn" type="button" aria-label="Fire confetti" title="Celebrate!">🎉</button>
+  <button class="hud-btn" id="snowBtn" type="button" aria-label="Toggle snowfall" title="Snowfall">❄️</button>
+  <button class="hud-btn" id="snd" type="button" aria-label="Toggle sound" title="Toggle sound">
+    <svg id="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <svg id="snd-off" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+  </button>
+</div>
+
+<!-- SLIDE 1: Opening -->
+<div class="slide on" id="s1">
+  <div class="slide-bg"></div>
+  <div class="s1-card">
+    <span class="from-pill">a little gift from woxsov</span>
+    <div id="s1q" class="cut-q" role="img" aria-label="Is it Christmas today?"></div>
+    <button class="cta-pill" id="s1yes" type="button">Yes</button>
+  </div>
+  <div class="tap-hint" id="s1Hint">psst… tap the letters, lights &amp; winter buddies ✨</div>
+  <img class="s1-buddy boop" id="s1Buddy" alt="Cute penguin and snowman" src="/giftforjiwoo/assets/stk-penguin.webp">
+  <svg class="holly bl" viewBox="0 0 64 48" aria-hidden="true">
+    <path d="M32,26 C20,16 10,18 4,26 C12,32 18,40 28,34 Z" fill="#1f5e3b" stroke="#0f341f" stroke-width="1.5"/>
+    <path d="M32,26 C40,12 52,10 58,18 C50,28 44,36 34,32 Z" fill="#287349" stroke="#0f341f" stroke-width="1.5"/>
+    <circle cx="29" cy="27" r="4.5" fill="#d92038"/><circle cx="36" cy="25" r="4.2" fill="#b8162c"/><circle cx="33" cy="31.5" r="4.2" fill="#e63047"/><circle cx="27.8" cy="25.5" r="1.2" fill="rgba(255,255,255,.65)"/>
+  </svg>
+  <svg class="holly br" viewBox="0 0 64 48" aria-hidden="true">
+    <path d="M32,26 C20,16 10,18 4,26 C12,32 18,40 28,34 Z" fill="#1f5e3b" stroke="#0f341f" stroke-width="1.5"/>
+    <path d="M32,26 C40,12 52,10 58,18 C50,28 44,36 34,32 Z" fill="#287349" stroke="#0f341f" stroke-width="1.5"/>
+    <circle cx="29" cy="27" r="4.5" fill="#d92038"/><circle cx="36" cy="25" r="4.2" fill="#b8162c"/><circle cx="33" cy="31.5" r="4.2" fill="#e63047"/><circle cx="27.8" cy="25.5" r="1.2" fill="rgba(255,255,255,.65)"/>
+  </svg>
+</div>
+
+<!-- SLIDE 2: Jiwoo Check -->
+<div class="slide" id="s2">
+  <div class="slide-bg"></div>
+  <img class="stk-bow-top boop" id="s2Bow" alt="" src="/giftforjiwoo/assets/stk-holly-bow.webp">
+  <div class="s2-wrap">
+    <div id="q" class="cut-q" role="img" aria-label="Sooo you must be Jiwoo !!"></div>
+    <div class="btns">
+      <button id="yes" type="button">Yes</button>
+      <button id="no" type="button">No</button>
+    </div>
+    <div id="noCounter" class="hidden" aria-live="polite"></div>
+  </div>
+  <img class="stk-left boop" id="s2Ging" alt="" src="/giftforjiwoo/assets/stk-gingerbread.webp">
+  <img class="stk-right boop" id="s2Gift" alt="" src="/giftforjiwoo/assets/stk-gift.webp">
+</div>
+
+<!-- SLIDE BOOM: Dramatic Santa Cat Explosion -->
+<div class="slide" id="boom">
+  <div class="slide-bg"></div>
+  <div class="boom-stage">
+    <img id="boomImg" src="/giftforjiwoo/assets/boom-cat.webp" alt="Dramatic screaming Santa kitten in front of an explosion of candy canes and golden glitter">
+  </div>
+  <div id="boomBadge">WRONG ANSWER! Come back when you're Jiwoo 💥</div>
+</div>
+
+<!-- SLIDE 3: Suspense -->
+<div class="slide" id="s3">
+  <div class="slide-bg"></div>
+  <div id="line" class="t1" aria-live="polite"></div>
+</div>
+
+<!-- SLIDE 4: Grand Christmas Showcase -->
+<div class="slide" id="s4">
+  <div class="slide-bg"></div>
+  <div class="s4-inner">
+    <div class="s4-head">
+      <h1 class="xmas-title-art boop" id="hTitle">Merry Christmas</h1>
+      <div class="s4-name-row">
+        <span class="s4-name boop" id="hName">Jiwoo</span>
+        <span class="s4-from">from woxsov</span>
+      </div>
+    </div>
+
+    <div class="s4-stage">
+      <img class="ging4 boop" id="ging4" alt="" src="/giftforjiwoo/assets/stk-gingerbread.webp">
+      <div class="vframe" id="vframe">
+        <img class="orn4 boop" id="orn4" alt="" src="/giftforjiwoo/assets/stk-ornament.webp">
+        <div class="window-scene" id="winScene" role="button" tabindex="0" aria-label="Shake the winter snow globe window">
+          <div class="window-glow"></div>
+          <div class="mini-snow" id="miniSnow" aria-hidden="true"></div>
+          <div class="window-muntin" aria-hidden="true"></div>
+          <span class="win-tip">tap window ❄️</span>
+          <img class="win-penguin boop" id="winPeng" alt="Penguin and snowman holding a golden star" src="/giftforjiwoo/assets/stk-penguin.webp">
+        </div>
+        <div class="tree-wrap" id="xmasTree" role="button" tabindex="0" aria-label="Christmas tree — tap to light up the fairy lights">
+          <svg viewBox="0 0 120 144" aria-hidden="true">
+            <rect x="52" y="114" width="16" height="22" rx="3" fill="#5e361c" stroke="#361d0e" stroke-width="2"/>
+            <path d="M60 18 L92 60 L28 60 Z" fill="#1e6b40" stroke="#103d24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M60 39 L102 90 L18 90 Z" fill="#1a5c36" stroke="#103d24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M60 66 L112 118 L8 118 Z" fill="#144d2c" stroke="#0d311c" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M38 56 Q60 66 82 54" fill="none" stroke="#ffd84d" stroke-width="2.4" stroke-linecap="round" opacity=".82"/>
+            <path d="M27 84 Q60 98 94 82" fill="none" stroke="#ffd84d" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+            <path d="M18 111 Q60 126 102 108" fill="none" stroke="#ffd84d" stroke-width="2.8" stroke-linecap="round" opacity=".85"/>
+            <circle class="tree-bulb" cx="50" cy="48" r="4.8" fill="#ff5268" style="--bc:#ff5268;--bd:1.4s;--bl:0s"/>
+            <circle class="tree-bulb" cx="72" cy="52" r="4.5" fill="#ffd84d" style="--bc:#ffd84d;--bd:1.8s;--bl:-.4s"/>
+            <circle class="tree-bulb" cx="40" cy="79" r="5" fill="#5ce1ff" style="--bc:#5ce1ff;--bd:1.6s;--bl:-.8s"/>
+            <circle class="tree-bulb" cx="62" cy="76" r="5.2" fill="#ffd84d" style="--bc:#ffd84d;--bd:1.5s;--bl:-.2s"/>
+            <circle class="tree-bulb" cx="84" cy="81" r="4.8" fill="#ff5268" style="--bc:#ff5268;--bd:2s;--bl:-1.1s"/>
+            <circle class="tree-bulb" cx="30" cy="107" r="5.4" fill="#ffd84d" style="--bc:#ffd84d;--bd:1.7s;--bl:-.6s"/>
+            <circle class="tree-bulb" cx="55" cy="106" r="5.4" fill="#ff5268" style="--bc:#ff5268;--bd:1.4s;--bl:-.9s"/>
+            <circle class="tree-bulb" cx="77" cy="108" r="5.4" fill="#70f0a4" style="--bc:#70f0a4;--bd:1.9s;--bl:-.3s"/>
+            <circle class="tree-bulb" cx="94" cy="105" r="4.8" fill="#5ce1ff" style="--bc:#5ce1ff;--bd:1.6s;--bl:-1.2s"/>
+            <path class="tree-star" d="M60 4 L64.5 14 L75 15 L67 22 L69.5 32.5 L60 27 L50.5 32.5 L53 22 L45 15 L55.5 14 Z" fill="#ffd84d" stroke="#b87d00" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span class="hint-dot" id="treeDot" aria-hidden="true"></span>
+          <span class="wish-tip" id="wishTip" aria-live="polite">Light the tree! ✨</span>
+        </div>
+      </div>
+      <img class="gift4 boop" id="gift4" alt="" src="/giftforjiwoo/assets/stk-gift.webp">
+    </div>
+
+    <div class="msg-card">
+      <p class="msg4">Merry Christmas, Jiwoo!! I hope today wraps you in the coziest blankets, way too many good snacks, zero stress, and the kind of warmth that sticks around long after the fairy lights come down. Honestly, you make every room a little brighter and way funnier just by showing up. Wishing you the happiest holiday season, peaceful nights, loud laughs, and a brilliant year ahead — and don't forget to share the hot cocoa! — woxsov</p>
+    </div>
+
+    <div class="s4-tools-row">
+      <div class="rx-bar" aria-label="Christmas reactions">
+        <button class="rx-btn" type="button" data-e="🎄" aria-label="Tree">🎄</button>
+        <button class="rx-btn" type="button" data-e="💖" aria-label="Heart">💖</button>
+        <button class="rx-btn" type="button" data-e="✨" aria-label="Sparkles">✨</button>
+        <button class="rx-btn" type="button" data-e="🎁" aria-label="Gift">🎁</button>
+      </div>
+      <button class="soft-pill" id="openWishBtn" type="button">🏮 Make a wish</button>
+    </div>
+    <div class="s4-cta-row">
+      <button class="cta-pill pine" id="toXmas" type="button">Under the tree →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5: Under the Tree & Letter Note -->
+<div class="slide" id="xmas">
+  <div class="slide-bg"></div>
+  <div class="xmas-twinkle" aria-hidden="true">
+    <i style="left:6%;top:14%;animation-delay:-0.2s"></i>
+    <i style="left:22%;top:28%;animation-delay:-0.8s"></i>
+    <i style="left:48%;top:12%;animation-delay:-1.4s"></i>
+    <i style="left:74%;top:22%;animation-delay:-0.5s"></i>
+    <i style="left:89%;top:36%;animation-delay:-1.1s"></i>
+    <i style="left:12%;top:64%;animation-delay:-1.7s"></i>
+    <i style="left:36%;top:78%;animation-delay:-0.4s"></i>
+    <i style="left:68%;top:72%;animation-delay:-1.3s"></i>
+    <i style="left:86%;top:80%;animation-delay:-0.9s"></i>
+    <i style="left:54%;top:88%;animation-delay:-1.6s"></i>
+  </div>
+  <img class="xmas-deco xmas-orn-hang boop" id="xmasOrn" alt="" src="/giftforjiwoo/assets/stk-ornament.webp">
+  <img class="xmas-deco xmas-gift-deco" id="xmasGift" role="button" tabindex="0" aria-label="Open Christmas gift" alt="" src="/giftforjiwoo/assets/stk-gift.webp">
+  <button class="xmas-gift-chip" id="openGiftBtn" type="button">🎁 Open gift</button>
+
+  <main class="xmas-main">
+    <section class="xmas-cluster">
+      <img class="xc p1 boop" alt="" src="/giftforjiwoo/assets/stk-gingerbread.webp">
+      <img class="xc p2 boop" alt="" src="/giftforjiwoo/assets/stk-penguin.webp">
+      <img class="xc p3 boop" alt="" src="/giftforjiwoo/assets/stk-ornament.webp">
+    </section>
+
+    <div class="xmas-note-wrap">
+      <div class="read-bar" aria-hidden="true"><i id="xmasReadFill"></i></div>
+      <article class="xmas-note" id="xmasNote">
+        <p>Merry Christmas, Jiwoo!! Gotta admit December already has good vibes, and somehow you still manage to outshine the fairy lights. Enjoy every quiet second and every loud laugh today — I just hope there was a tiny bit from my side to make your Christmas feel a little warmer (or at least make you smile for two seconds).</p>
+        <p>Hope Santa actually checks his list properly this year and brings you something awesome — and if you end up with fluffy socks, honestly, cozy socks are undefeated. Eat way too many cookies, sleep in with zero alarms, take cute pictures, and stay ridiculously cozy all week.</p>
+        <p>Also wishing you the happiest New Year in advance! May the next twelve months be lighter, kinder, louder with laughter, and full of little wins you didn't even see coming. Keep being exactly who you are — always cheering for you, from woxsov.</p>
+      </article>
+      <img class="xn-bow" alt="" src="/giftforjiwoo/assets/stk-holly-bow.webp">
+    </div>
+
+    <div class="xmas-actions-row">
+      <div class="rx-bar" aria-label="Winter reactions">
+        <button class="rx-btn" type="button" data-e="🎄" aria-label="Tree">🎄</button>
+        <button class="rx-btn" type="button" data-e="❄️" aria-label="Snow">❄️</button>
+        <button class="rx-btn" type="button" data-e="🍪" aria-label="Cookie">🍪</button>
+        <button class="rx-btn" type="button" data-e="💖" aria-label="Heart">💖</button>
+      </div>
+      <button class="soft-pill pine-soft" id="shakeSnowBtn" type="button">❄️ Shake snow</button>
+    </div>
+    <div class="xmas-cta">
+      <button class="cta-pill" id="toPoem" type="button">Another stupid poem →</button>
+    </div>
+  </main>
+</div>
+
+<!-- SLIDE 6A: Poem Drum-Roll Intro -->
+<div class="slide" id="poemBuild">
+  <div id="poemRays" aria-hidden="true"></div>
+  <div id="poemFx" aria-hidden="true"></div>
+  <div id="poemLine" aria-live="polite"></div>
+</div>
+<button class="skip-pill hidden" id="skipPoem" type="button">Skip intro ›</button>
+
+<!-- SLIDE 6B: Poem on Vintage Patchwork Stationery -->
+<div class="slide" id="poemView">
+  <div class="slide-bg"></div>
+  <div id="poemStage">
+    <div class="poem-tools">
+      <div class="poem-tool-group" role="group" aria-label="Text size">
+        <button class="poem-sz-btn" id="poemFsDown" type="button" aria-label="Smaller text">A−</button>
+        <button class="poem-sz-btn" id="poemFsUp" type="button" aria-label="Larger text">A+</button>
+      </div>
+      <div class="poem-read-bar" aria-hidden="true"><i id="poemReadFill"></i></div>
+      <div class="poem-tool-group" aria-label="Reactions">
+        <button class="poem-sz-btn rx-mini" type="button" data-e="⛄" aria-label="Snowman">⛄</button>
+        <button class="poem-sz-btn rx-mini" type="button" data-e="💙" aria-label="Blue heart">💙</button>
+        <button class="poem-sz-btn rx-mini" type="button" data-e="✨" aria-label="Sparkles">✨</button>
+      </div>
+    </div>
+    <div id="poemNote" tabindex="0">
+      <p>Hey there, Jiwoo, it's Christmas Day,<br>Snowy vibes (or pretending anyway),<br>So I hid a small surprise right here,<br>To wish you joy and cozy cheer.</p>
+      <p>I hope you know how bright you are,<br>Outshining every treetop star,<br>No tangled lights could dim your glow,<br>Not even chilly winter snow.</p>
+      <img class="poem-in boop" src="/giftforjiwoo/assets/stk-gingerbread.webp" alt="">
+      <p>If Santa asks me what to bring,<br>I'll hand him quite a simple thing:<br>Warm cocoa mugs that never cool,<br>Good playlists playing on a loop,<br>And zero Monday-morning rules.</p>
+      <img class="poem-in boop" src="/giftforjiwoo/assets/stk-penguin.webp" alt="">
+      <p>So keep that laugh, don't ever hide,<br>The warmth you carry deep inside.<br>Even the snowflakes looked today<br>And tried to learn to drift your way.<br>(Okay maybe I made that up,<br>Still, keep smiling, never stop!)</p>
+      <p>I'll wrap this note up neatly now,<br>With ribbon bows and pine somehow —<br>Merry Christmas, Jiwoo, truly,<br>May every soft dream find you duly,<br>And if you ever need a smile,<br>I'm only one bad poem away.</p>
+      <p class="sig">— woxsov<br>(right after Santa &amp; Shakespeare)</p>
+      <p><button class="cta-pill navy" id="poemNextBtn" type="button">One more thing →</button></p>
+    </div>
+    <img class="ps boop" style="width:20%;left:2%;top:1%" src="/giftforjiwoo/assets/stk-holly-bow.webp" alt="">
+    <img class="ps boop" style="width:16%;right:2%;top:1%" src="/giftforjiwoo/assets/stk-ornament.webp" alt="">
+    <img class="ps boop" style="width:21%;left:1%;bottom:1.5%" src="/giftforjiwoo/assets/stk-gift.webp" alt="">
+    <img class="ps boop" style="width:16%;right:1.5%;bottom:1.5%" src="/giftforjiwoo/assets/stk-gingerbread.webp" alt="">
+    <div id="poemHint" aria-hidden="true">scroll for more ↓</div>
+  </div>
+</div>
+
+<!-- SLIDE 7: One More Thing -->
+<div class="slide" id="final">
+  <div id="finalBg"></div>
+  <div id="finalGlow"></div>
+  <div id="finalRoll"><div id="finalPanel"></div></div>
+  <div id="finalLine"></div>
+  <div id="finalVig"></div>
+  <canvas id="finalGrain" width="180" height="320"></canvas>
+  <div id="finalStart">
+    <p>turn your volume up 🎧</p>
+    <button id="finalGo" type="button">tap when you’re ready</button>
+  </div>
+</div>
+
+<!-- Chapter Progress Dock -->
+<nav id="dock" class="hidden" aria-label="Christmas chapters">
+  <button class="dock-btn" data-target="s4" type="button">Christmas</button>
+  <button class="dock-btn" data-target="xmas" type="button">Note</button>
+  <button class="dock-btn" data-target="poemView" type="button">Poem</button>
+  <button class="dock-btn" data-target="final" type="button">Finale</button>
+</nav>
+
+<!-- Atmospheric Canvases & Global UI -->
+<canvas id="cf"></canvas>
+<canvas id="snow"></canvas>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="veil" aria-live="polite"><span>there’s one more thing…</span></div>
+<div id="floatLayer" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Finale Floating Controls -->
+<div id="finalPauseTag">paused — tap play to continue</div>
+<div id="finalControls" aria-label="Finale playback controls">
+  <button class="fc-btn" id="finalPlayBtn" type="button" aria-label="Pause or resume finale">❚❚</button>
+  <input id="finalVol" type="range" min="0" max="1" step="0.02" value="0.85" aria-label="Finale volume">
+  <div class="fc-prog" aria-hidden="true"><i id="finalProgFill"></i></div>
+  <button class="fc-btn" id="finalHeartBtn" type="button" aria-label="Send warm sparkle">✦</button>
+</div>
+
+<!-- Wish Lantern Modal -->
+<div class="modal-back" id="wishModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 class="modal-title" id="wishTitle">🏮 Release a Christmas wish</h2>
+      <button class="modal-close" id="closeWishBtn" type="button" aria-label="Close">×</button>
+    </div>
+    <form class="wish-form" id="wishForm">
+      <textarea class="wish-input" id="wishInput" maxlength="220" placeholder="Write a quiet wish for Christmas &amp; the year ahead…"></textarea>
+      <button class="cta-pill" type="submit" style="width:100%">Release wish lantern ✨</button>
+    </form>
+    <div class="wish-list" id="wishList"></div>
+  </div>
+</div>
+
+<!-- Bonus Gift Modal -->
+<div class="modal-back" id="giftModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+  <div class="modal-sheet xmas-sheet">
+    <div class="modal-head">
+      <h2 class="modal-title" id="giftTitle">🎁 A tiny bonus gift from woxsov!</h2>
+      <button class="modal-close" id="closeGiftBtn" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="gift-msg-body">Official Holiday Voucher for <strong>Jiwoo</strong>: unlimited cozy cocoa vibes, zero alarm guilt, extra good luck all next year, and at least one guaranteed laugh whenever you need it. 🎄✨</p>
+    <div id="giftTag" class="gift-tag">Certified Nice List · From woxsov ✨</div>
+    <button class="cta-pill pine" id="giftCheerBtn" type="button" style="width:100%;margin-top:4px">Let it snow more ❄️</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const $ = (id) => document.getElementById(id);
+
+  let curSlide = 's1';
+  let toastTimer = 0;
+  const showToast = (msg, ms = 2000) => {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), ms);
+  };
+  const haptic = (p = 15) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+  /* ============ PROCEDURAL WEB AUDIO ENGINE (0ms load, crisp holiday audio!) ============ */
+  let ac = null;
+  let muted = false;
+  let userVolMul = 0.85;
+  let finalGain = null;
+  let finalBaseVol = 0.32;
+  let musicIv = null;
+  let xmasMusicIv = null;
+
+  const ensureAC = () => {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      return ac;
+    } catch (e) { return null; }
+  };
+  const getAC = () => muted ? null : ensureAC();
+
+  const playNote = (freq, dur = 0.28, vol = 0.08, type = 'sine', delay = 0, slideTo = null) => {
+    const ctx = getAC();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.04);
+    } catch (e) {}
+  };
+
+  const PENT = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  let pIdx = 0;
+  const chime = (step = true) => {
+    const f = PENT[pIdx % PENT.length];
+    if (step) pIdx++;
+    playNote(f, 0.38, 0.07, 'triangle', 0);
+    playNote(f * 2, 0.22, 0.028, 'sine', 0.01);
+  };
+  const sleighBell = () => {
+    [1318.5, 1568, 2093, 2637].forEach((f, i) => playNote(f, 0.32, 0.032, 'sine', i * 0.028));
+  };
+  const popSound = () => { playNote(320, 0.11, 0.09, 'sine', 0, 740); playNote(920, 0.18, 0.04, 'triangle', 0.03); };
+  const clickSpark = () => { playNote(660, 0.12, 0.06, 'triangle', 0); playNote(990, 0.22, 0.05, 'sine', 0.05); };
+  const boingSound = () => { playNote(240, 0.24, 0.085, 'sine', 0, 520); playNote(520, 0.16, 0.045, 'triangle', 0.08, 410); };
+  const fanfare = () => {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      playNote(f, 0.45, 0.055, 'triangle', i * 0.065);
+      playNote(f * 2, 0.3, 0.02, 'sine', i * 0.065 + 0.02);
+    });
+  };
+  const boomSound = () => {
+    const ctx = getAC();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      // Sub-bass comedic drop
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(34, t + 0.55);
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(800, t);
+      lp.frequency.exponentialRampToValueAtTime(90, t + 0.55);
+      o.connect(lp).connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.68);
+      // Tinsel explosion noise burst
+      const len = Math.floor(ctx.sampleRate * 0.9);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.18, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
+      src.connect(ng).connect(ctx.destination);
+      src.start(t);
+    } catch (e) {}
+  };
+  const drumRoll = (durSec = 2.6) => {
+    const ctx = getAC();
+    if (!ctx) return;
+    try {
+      let t = 0, step = 0.095;
+      while (t < durSec) {
+        const p = t / durSec;
+        const len = Math.floor(ctx.sampleRate * 0.045);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1800 + p * 800; bp.Q.value = 1.2;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.025 + p * 0.09, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.04);
+        src.connect(bp).connect(g).connect(ctx.destination);
+        src.start(ctx.currentTime + t);
+        step = Math.max(0.036, 0.095 - p * 0.058);
+        t += step;
+      }
+      // Final crash sparkle
+      fanfare();
+    } catch (e) {}
+  };
+
+  /* Gentle background holiday celesta loop for Slide 5 & 6B */
+  const MUSIC_BOX_SEQ = [
+    659.25, 0, 783.99, 1046.5, 987.77, 783.99, 659.25, 0,
+    587.33, 659.25, 783.99, 0, 523.25, 0, 587.33, 0,
+    659.25, 783.99, 880, 1046.5, 987.77, 0, 783.99, 0,
+    659.25, 587.33, 523.25, 0, 392.0, 0, 523.25, 0
+  ];
+  let mbIdx = 0;
+  const stopSoftMusic = () => { if (xmasMusicIv) { clearInterval(xmasMusicIv); xmasMusicIv = null; } };
+  const startSoftMusic = () => {
+    stopSoftMusic();
+    mbIdx = 0;
+    xmasMusicIv = setInterval(() => {
+      if (muted || document.hidden || (curSlide !== 'xmas' && curSlide !== 'poemView')) return;
+      const f = MUSIC_BOX_SEQ[mbIdx++ % MUSIC_BOX_SEQ.length];
+      if (f > 0) {
+        playNote(f, 0.85, 0.026, 'sine', 0);
+        playNote(f * 2, 0.35, 0.008, 'triangle', 0.01);
+      }
+    }, 460);
+  };
+
+  const syncMute = () => {
+    if (finalGain && ac) {
+      try { finalGain.gain.setValueAtTime(muted ? 0 : finalBaseVol * userVolMul, ac.currentTime); } catch (e) {}
+    }
+    $('snd-on').style.display = muted ? 'none' : 'block';
+    $('snd-off').style.display = muted ? 'block' : 'none';
+  };
+  $('snd').addEventListener('click', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    syncMute();
+    if (!muted) chime(false);
+  });
+
+  /* ============ FAIRY LIGHTS ============ */
+  const bulbsGroup = $('bulbs');
+  const lightPalette = [
+    { fill: '#ffd84d', glow: '#ffd84d' },
+    { fill: '#ff5d73', glow: '#ff425e' },
+    { fill: '#fff4d1', glow: '#ffe9a8' },
+    { fill: '#57d18c', glow: '#39c074' }
+  ];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const bulbCount = 13;
+  for (let i = 0; i < bulbCount; i++) {
+    const x = 42 + i * (1116 / (bulbCount - 1));
+    const wave = Math.sin((i / (bulbCount - 1)) * Math.PI * 5) * 9 + 16;
+    const col = lightPalette[i % lightPalette.length];
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'bulb-wrap');
+    g.setAttribute('transform', `translate(${x.toFixed(1)}, ${wave.toFixed(1)})`);
+    const cap = document.createElementNS(SVG_NS, 'rect');
+    cap.setAttribute('x', '-3'); cap.setAttribute('y', '-4'); cap.setAttribute('width', '6'); cap.setAttribute('height', '6'); cap.setAttribute('rx', '1.5'); cap.setAttribute('fill', '#2b1a14');
+    const orb = document.createElementNS(SVG_NS, 'ellipse');
+    orb.setAttribute('cx', '0'); orb.setAttribute('cy', '6'); orb.setAttribute('rx', '4.6'); orb.setAttribute('ry', '6.2'); orb.setAttribute('fill', col.fill); orb.setAttribute('class', 'bulb');
+    orb.style.setProperty('--gc', col.glow);
+    orb.style.setProperty('--d', (2.3 + (i % 4) * 0.55).toFixed(2) + 's');
+    orb.style.setProperty('--dl', (-i * 0.35).toFixed(2) + 's');
+    g.appendChild(cap); g.appendChild(orb);
+    g.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      orb.classList.remove('pop'); void orb.getBoundingClientRect(); orb.classList.add('pop');
+      orb.addEventListener('animationend', () => orb.classList.remove('pop'), { once: true });
+      sleighBell();
+      burst(e.clientX, e.clientY, 10, [col.fill, '#fff8eb', '#ffd84d'], 'star');
+    });
+    bulbsGroup.appendChild(g);
+  }
+
+  /* ============ SCRAPBOOK CUTOUT LETTER BUILDER ============ */
+  const TILE_STYLES = [
+    { tb: '#fff6e0', tc: '#7a1420', tbd: 'rgba(122,20,32,.25)', tf: '"Fredoka",sans-serif', tw: 700 },
+    { tb: '#a81c2e', tc: '#fff8eb', tbd: 'rgba(255,216,77,.5)', tf: '"Libre Caslon Text",serif', tw: 700 },
+    { tb: '#1f5e3b', tc: '#ffe68a', tbd: 'rgba(255,230,138,.45)', tf: '"Fredoka",sans-serif', tw: 700 },
+    { tb: '#ffd84d', tc: '#3a0d0d', tbd: 'rgba(58,13,13,.22)', tf: '"Kalam",cursive', tw: 700 },
+    { tb: '#fdf0d5', tc: '#14245c', tbd: 'rgba(20,36,92,.25)', tf: '"Patrick Hand",cursive', tw: 700 }
+  ];
+  const buildCutout = (el, words) => {
+    let idx = 0;
+    words.forEach((word) => {
+      const wSpan = document.createElement('span');
+      wSpan.className = 'cut-word';
+      wSpan.setAttribute('aria-hidden', 'true');
+      [...word].forEach((ch) => {
+        const st = TILE_STYLES[(idx * 7 + ch.charCodeAt(0)) % TILE_STYLES.length];
+        const t = document.createElement('span');
+        t.className = 'tile';
+        t.textContent = ch;
+        const rot = ((idx * 37) % 11) - 5;
+        t.style.setProperty('--tb', st.tb);
+        t.style.setProperty('--tc', st.tc);
+        t.style.setProperty('--tbd', st.tbd);
+        t.style.setProperty('--tf', st.tf);
+        t.style.setProperty('--tw', st.tw);
+        t.style.setProperty('--r', rot + 'deg');
+        t.style.setProperty('--in-d', (0.04 + idx * 0.032).toFixed(3) + 's');
+        t.style.setProperty('--fd', (3.1 + (idx % 5) * 0.35).toFixed(2) + 's');
+        t.style.setProperty('--fdl', (-idx * 0.22).toFixed(2) + 's');
+        t.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          t.classList.remove('booping'); void t.offsetWidth; t.classList.add('booping');
+          t.addEventListener('animationend', () => t.classList.remove('booping'), { once: true });
+          chime(true);
+          burst(e.clientX, e.clientY, 8, ['#ffd84d', '#fff8eb', '#ff5d73'], 'star');
+        });
+        idx++;
+        wSpan.appendChild(t);
+      });
+      el.appendChild(wSpan);
+    });
+  };
+  buildCutout($('s1q'), ['Is', 'it', 'Christmas', 'today?']);
+  buildCutout($('q'), ['Sooo', 'you', 'must', 'be', 'Jiwoo', '!!']);
+
+  /* Mini snow inside Polaroid winter window */
+  const miniSnow = $('miniSnow');
+  for (let i = 0; i < 24; i++) {
+    const f = document.createElement('i');
+    const sz = 2 + Math.random() * 4;
+    f.style.width = f.style.height = sz.toFixed(1) + 'px';
+    f.style.left = (Math.random() * 100).toFixed(1) + '%';
+    f.style.setProperty('--sd', (3.2 + Math.random() * 4.5).toFixed(2) + 's');
+    f.style.setProperty('--sdl', (-Math.random() * 6).toFixed(2) + 's');
+    f.style.setProperty('--sx', ((Math.random() - 0.5) * 34).toFixed(0) + 'px');
+    miniSnow.appendChild(f);
+  }
+
+  /* ============ SNOW / FX / CONFETTI CANVASES ============ */
+  const snowCv = $('snow'), sCtx = snowCv.getContext('2d');
+  const fxCv = $('fx'), fCtx = fxCv.getContext('2d');
+  const cfCv = $('cf'), cx = cfCv.getContext('2d');
+  let sw = 0, sh = 0, pointerX = 0.5, flakes = [], fxParts = [], pc = [];
+  let snowMode = 1, snowGust = 0, cfOn = false, cfRaf = 0;
+  let lastResizeW = innerWidth, lastResizeH = innerHeight, resizeRaf = 0;
+
+  const sizeCanvas = (cv, ctx) => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  const makeFlake = (randY = false) => {
+    const d = Math.random();
+    return {
+      x: Math.random() * innerWidth,
+      y: randY ? Math.random() * innerHeight : -16 - Math.random() * 60,
+      r: 1.4 + d * 3.8, vy: 0.35 + d * 1.15, sway: 0.35 + d * 0.9,
+      phase: Math.random() * Math.PI * 2, phaseV: 0.008 + Math.random() * 0.018,
+      rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.02,
+      crystal: d > 0.72 && Math.random() < 0.42, alpha: 0.48 + d * 0.52, gold: Math.random() < 0.14
+    };
+  };
+  const initSnow = () => {
+    sizeCanvas(snowCv, sCtx); sw = innerWidth; sh = innerHeight;
+    const base = reducedMotion ? 20 : clamp(Math.floor((sw * sh) / 15500), 36, 92);
+    const count = snowMode === 0 ? 0 : snowMode === 2 ? Math.min(150, Math.round(base * 1.75)) : base;
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+  };
+  const drawCrystal = (ctx, r) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r * 1.7, Math.sin(a) * r * 1.7); }
+    ctx.stroke();
+  };
+  const drawStar4 = (ctx, r) => {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4, rad = i % 2 === 0 ? r : r * 0.36;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  };
+  const drawHeart = (ctx, s) => {
+    ctx.beginPath(); ctx.moveTo(0, s * 0.35);
+    ctx.bezierCurveTo(-s, -s * 0.35, -s * 0.55, -s * 1.15, 0, -s * 0.45);
+    ctx.bezierCurveTo(s * 0.55, -s * 1.15, s, -s * 0.35, 0, s * 0.35); ctx.fill();
+  };
+  const snowLoop = () => {
+    if (!document.hidden) {
+      sCtx.clearRect(0, 0, sw, sh);
+      if (snowGust > 0.01) snowGust *= 0.965; else snowGust = 0;
+      const wind = (pointerX - 0.5) * 0.7 + snowGust * Math.sin(performance.now() * 0.004) * 2.4;
+      const onLight = curSlide === 's4', warm = curSlide === 'final';
+      const sm = snowMode === 2 ? 1.45 : 1;
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        if (!reducedMotion) {
+          f.y += (warm ? f.vy * 0.45 : f.vy) * (sm + snowGust * 1.1);
+          f.phase += f.phaseV * (1 + snowGust * 1.4);
+          f.x += Math.sin(f.phase) * f.sway + wind * (0.4 + f.r * 0.14);
+          f.rot += f.vrot;
+        }
+        if (f.y > sh + 20) Object.assign(f, makeFlake(false));
+        if (f.x < -20) f.x = sw + 18; if (f.x > sw + 20) f.x = -18;
+        sCtx.save(); sCtx.globalAlpha = f.alpha; sCtx.translate(f.x, f.y); sCtx.rotate(f.rot);
+        const col = warm ? '#ffe5a3' : f.gold ? (onLight ? '#e8b532' : '#ffe38a') : (onLight ? '#b5cde2' : '#fff');
+        if (f.crystal && !warm) { sCtx.strokeStyle = col; sCtx.lineWidth = 1.1; drawCrystal(sCtx, f.r); }
+        else { sCtx.fillStyle = col; sCtx.beginPath(); sCtx.arc(0, 0, f.r, 0, Math.PI * 2); sCtx.fill(); }
+        sCtx.restore();
+      }
+    }
+    requestAnimationFrame(snowLoop);
+  };
+
+  const CC = ['#ff4d6d', '#ffd84d', '#57d18c', '#4dd2ff', '#ff9f43', '#ffffff'];
+  const burst = (x, y, count = 12, colors = ['#ffd84d', '#fff8eb', '#ff5d73'], kind = 'mix', spread = 1) => {
+    if (reducedMotion) return;
+    const kinds = ['star', 'circle', 'heart', 'rect'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = (1.6 + Math.random() * 4.4) * spread;
+      fxParts.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, g: 0.14, drag: 0.965,
+        r: 4.5 + Math.random() * 5, rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.28,
+        c: colors[i % colors.length], life: 1, decay: 0.016 + Math.random() * 0.018,
+        kind: kind === 'mix' ? kinds[i % kinds.length] : kind
+      });
+    }
+  };
+  const emitCannon = (x, y, dirX = 1, count = 26) => {
+    if (reducedMotion) return;
+    for (let i = 0; i < count; i++) {
+      const a = (dirX > 0 ? -0.95 : -2.19) + (Math.random() - 0.5) * 0.85, sp = 4.5 + Math.random() * 7;
+      fxParts.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.2, g: 0.16, drag: 0.975,
+        r: 4 + Math.random() * 5.5, rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.35,
+        c: CC[i % CC.length], life: 1, decay: 0.0085 + Math.random() * 0.009,
+        kind: i % 3 === 0 ? 'star' : i % 3 === 1 ? 'rect' : 'circle'
+      });
+    }
+  };
+  const spawnEmber = () => {
+    fxParts.push({
+      x: Math.random() * innerWidth, y: innerHeight + 10,
+      vx: (Math.random() - 0.5) * 1.1, vy: -(1.2 + Math.random() * 2.6), g: -0.01, drag: 0.996,
+      r: 2 + Math.random() * 3.8, rot: 0, vrot: 0,
+      c: Math.random() < 0.5 ? '#ff9d2e' : (Math.random() < 0.7 ? '#ff5722' : '#ffe082'),
+      life: 1, decay: 0.006 + Math.random() * 0.009, kind: 'ember'
+    });
+  };
+  const fxLoop = () => {
+    if (!document.hidden) {
+      fCtx.clearRect(0, 0, innerWidth, innerHeight);
+      if (curSlide === 'boom' && !reducedMotion && Math.random() < 0.44) spawnEmber();
+      for (let i = fxParts.length - 1; i >= 0; i--) {
+        const p = fxParts[i];
+        p.vx *= p.drag; p.vy *= p.drag; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life -= p.decay;
+        if (p.life <= 0) { fxParts.splice(i, 1); continue; }
+        fCtx.save(); fCtx.globalAlpha = clamp(p.life, 0, 1); fCtx.translate(p.x, p.y); fCtx.rotate(p.rot); fCtx.fillStyle = p.c;
+        if (p.kind === 'star') drawStar4(fCtx, p.r);
+        else if (p.kind === 'heart') drawHeart(fCtx, p.r * 1.15);
+        else if (p.kind === 'rect') fCtx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+        else if (p.kind === 'ember') { fCtx.shadowColor = p.c; fCtx.shadowBlur = 10; fCtx.beginPath(); fCtx.arc(0, 0, p.r, 0, Math.PI * 2); fCtx.fill(); }
+        else { fCtx.beginPath(); fCtx.arc(0, 0, p.r, 0, Math.PI * 2); fCtx.fill(); }
+        fCtx.restore();
+      }
+    }
+    requestAnimationFrame(fxLoop);
+  };
+  const cfNew = (top) => ({
+    x: Math.random() * innerWidth, y: top ? -24 - Math.random() * innerHeight * 0.22 : Math.random() * innerHeight,
+    w: 5 + Math.random() * 7, h: 3.5 + Math.random() * 5.5, c: CC[Math.floor(Math.random() * CC.length)],
+    vy: 1 + Math.random() * 1.8, ph: Math.random() * 6.28, sw: 0.5 + Math.random() * 1.1,
+    r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.14, shape: Math.floor(Math.random() * 3)
+  });
+  const cfLoop = () => {
+    if (!cfOn) return;
+    if (!document.hidden) {
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      for (let i = 0; i < pc.length; i++) {
+        const p = pc[i];
+        p.y += p.vy; p.ph += 0.032; p.x += Math.sin(p.ph) * p.sw; p.r += p.vr;
+        if (p.y > innerHeight + 24) Object.assign(p, cfNew(true));
+        cx.save(); cx.globalAlpha = 0.85; cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(Math.cos(p.ph * 1.4), 1); cx.fillStyle = p.c;
+        if (p.shape === 1) { cx.beginPath(); cx.arc(0, 0, p.w * 0.5, 0, Math.PI * 2); cx.fill(); }
+        else if (p.shape === 2) drawStar4(cx, p.w * 0.72);
+        else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cx.restore();
+      }
+    }
+    cfRaf = requestAnimationFrame(cfLoop);
+  };
+  const cfStart = () => {
+    if (cfOn || reducedMotion) return;
+    cfOn = true; sizeCanvas(cfCv, cx); cfCv.classList.add('on');
+    pc = Array.from({ length: clamp(Math.floor(innerWidth / 13), 42, 88) }, () => cfNew(false));
+    cfLoop();
+  };
+  const cfStop = () => { cfOn = false; cancelAnimationFrame(cfRaf); cfCv.classList.remove('on'); };
+
+  addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      if (Math.abs(innerWidth - lastResizeW) === 0 && Math.abs(innerHeight - lastResizeH) < 80) return;
+      lastResizeW = innerWidth; lastResizeH = innerHeight;
+      initSnow(); sizeCanvas(fxCv, fCtx); if (cfOn) sizeCanvas(cfCv, cx);
+    });
+  }, { passive: true });
+  addEventListener('pointermove', (e) => { pointerX = clamp(e.clientX / Math.max(innerWidth, 1), 0, 1); }, { passive: true });
+
+  /* Background sparkle taps */
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, .boop, .tile, .bulb-wrap, #boomImg, #xmasTree, #winScene, #xmasGift, .fc img, .modal-sheet, input, textarea')) return;
+    const pal = curSlide === 'boom' ? ['#ff9d2e', '#ff5722', '#ffe082'] : curSlide === 'xmas' ? ['#ffd84d', '#57d18c', '#ff5d73', '#fff'] : curSlide === 'poemView' ? ['#14245c', '#ffd84d', '#ff758f', '#fff'] : curSlide === 'final' ? ['#ffe5a3', '#fff', '#ffc66a'] : ['#ffd84d', '#fff8eb', '#ff5d73'];
+    burst(e.clientX, e.clientY, 8, pal, curSlide === 'boom' ? 'ember' : 'star', 0.8);
+  });
+
+  /* ============ STICKER BOOPS ============ */
+  const bindBoopEl = (el, fn) => {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      el.classList.remove('booping'); void el.offsetWidth; el.classList.add('booping');
+      el.addEventListener('animationend', () => el.classList.remove('booping'), { once: true });
+      fn(e, el);
+    });
+  };
+  bindBoopEl($('s1Buddy'), (e) => { boingSound(); burst(e.clientX, e.clientY, 14, ['#ffd84d', '#fff', '#ff5d73'], 'heart', 1.15); });
+  bindBoopEl($('s2Bow'), (e) => { sleighBell(); burst(e.clientX, e.clientY, 14, ['#ffd84d', '#57d18c', '#ff5d73'], 'mix', 1.1); });
+  bindBoopEl($('s2Ging'), (e) => { popSound(); burst(e.clientX, e.clientY, 14, ['#ffd84d', '#ffb3c6', '#fff'], 'heart', 1.1); });
+  bindBoopEl($('s2Gift'), (e) => { chime(true); burst(e.clientX, e.clientY, 14, ['#ffd84d', '#ff5d73', '#57d18c'], 'star', 1.15); });
+  bindBoopEl($('hTitle'), (e) => { fanfare(); burst(e.clientX, e.clientY, 18, CC, 'mix', 1.2); });
+  bindBoopEl($('hName'), (e) => { chime(true); burst(e.clientX, e.clientY, 14, ['#57d18c', '#ffd84d', '#ff5d73'], 'heart', 1.1); });
+  bindBoopEl($('orn4'), (e) => { sleighBell(); burst(e.clientX, e.clientY, 14, ['#ffd84d', '#ff5d73', '#fff'], 'star', 1.15); });
+  bindBoopEl($('ging4'), (e, el) => { popSound(); const r = el.getBoundingClientRect(); emitCannon(r.right, r.top + r.height * 0.35, 1, 28); });
+  bindBoopEl($('gift4'), (e, el) => { boingSound(); const r = el.getBoundingClientRect(); emitCannon(r.left, r.top + r.height * 0.35, -1, 28); });
+  bindBoopEl($('winPeng'), (e) => { chime(true); burst(e.clientX, e.clientY, 14, ['#ffe5a3', '#fff', '#5ce1ff'], 'star', 1.1); });
+  document.querySelectorAll('#xmas .boop, #poemView .boop').forEach((el, i) => {
+    bindBoopEl(el, (e) => {
+      if (i % 2 === 0) sleighBell(); else chime(true);
+      burst(e.clientX, e.clientY, 12, ['#ffd84d', '#57d18c', '#ff5d73', '#fff'], 'mix', 1.05);
+    });
+  });
+
+  /* Living snow-globe window shake */
+  const winScene = $('winScene');
+  const shakeGlobe = (e) => {
+    if (e.target.closest('#xmasTree, #orn4')) return;
+    sleighBell(); haptic(12);
+    const r = winScene.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height * 0.35, 16, ['#ffffff', '#ffe5a3', '#9ad8ff'], 'star', 1.15);
+    showToast('Snow globe shook! ❄️', 1300);
+  };
+  winScene.addEventListener('click', shakeGlobe);
+
+  /* Interactive glowing SVG Christmas tree */
+  const treeEl = $('xmasTree');
+  const treeDot = $('treeDot');
+  const wishTip = $('wishTip');
+  let treeLit = false;
+  const toggleTree = (e) => {
+    if (e) e.stopPropagation();
+    treeDot.classList.add('gone');
+    treeLit = !treeLit;
+    treeEl.classList.toggle('lit', treeLit);
+    treeEl.classList.remove('booping'); void treeEl.offsetWidth; treeEl.classList.add('booping');
+    treeEl.addEventListener('animationend', () => treeEl.classList.remove('booping'), { once: true });
+    const r = treeEl.getBoundingClientRect();
+    if (treeLit) {
+      sleighBell(); fanfare(); haptic([20, 15, 25]);
+      wishTip.textContent = 'Merry Christmas, Jiwoo! ✨';
+      wishTip.classList.add('show');
+      emitCannon(r.left + r.width * 0.5, r.top + r.height * 0.2, 1, 20);
+      emitCannon(r.left + r.width * 0.5, r.top + r.height * 0.2, -1, 20);
+    } else {
+      clickSpark();
+      wishTip.textContent = 'Tap to relight ✨';
+      wishTip.classList.add('show');
+      setTimeout(() => { if (!treeLit) wishTip.classList.remove('show'); }, 1500);
+    }
+  };
+  treeEl.addEventListener('pointerdown', toggleTree);
+  treeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTree(e); } });
+
+  /* Boom cat interactive thump */
+  const boomImg = $('boomImg');
+  boomImg.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    boomImg.classList.remove('cat-thump'); void boomImg.offsetWidth; boomImg.classList.add('cat-thump');
+    boomImg.addEventListener('animationend', () => boomImg.classList.remove('cat-thump'), { once: true });
+    boomSound(); haptic(35);
+    burst(e.clientX, e.clientY, 22, ['#ff9d2e', '#ff5722', '#ffe082', '#fff'], 'ember', 1.45);
+  });
+
+  /* Poem intro confetti & stars */
+  const poemFx = $('poemFx');
+  for (let i = 0; i < 60; i++) {
+    const star = i >= 44, e = document.createElement(star ? 'b' : 'i'), r = Math.random;
+    e.style.left = r() * 97 + '%'; e.style.animationDelay = -r() * 3 + 's';
+    if (star) { e.textContent = '✦'; e.style.top = r() * 92 + '%'; e.style.fontSize = (14 + r() * 22) + 'px'; }
+    else { e.style.background = ['#ffd84d', '#fff', '#d61428', '#2a9d8f', '#ff85a1'][i % 5]; e.style.animationDuration = (2 + r() * 2) + 's'; }
+    poemFx.appendChild(e);
+  }
+
+  /* ============ PROCEDURAL FINALE SYMPHONY & AUTO-SCROLL LETTER ============ */
+  const C_STK = [
+    '/giftforjiwoo/assets/stk-penguin.webp',
+    '/giftforjiwoo/assets/stk-ornament.webp',
+    '/giftforjiwoo/assets/stk-gingerbread.webp',
+    '/giftforjiwoo/assets/stk-gift.webp',
+    '/giftforjiwoo/assets/stk-holly-bow.webp'
+  ];
+  const M = [
+    "JIWOO", 0, 1, "Stay a second.", "And read this !", 0, 2,
+    "Someday this Christmas will feel like a long time ago.",
+    "You won't remember every cookie,",
+    "or what song played on the speakers.",
+    "But I hope you remember how it felt",
+    "to be warmed by the lights.", 0, 3,
+    "So take it all in.",
+    "The quiet snow, the laughter, the glow, the peace.",
+    "Have the coziest night.",
+    "Some seasons only pass by once,",
+    "and they leave softly when morning comes.", 0, 4,
+    "And when everything slows down tonight,",
+    "when the tree lights twinkle low",
+    "and the world goes wonderfully quiet,",
+    "I hope you're still smiling",
+    "at nothing in particular.", 0,
+    "I think about the year waiting ahead of you.",
+    "New places. New memories. Brighter mornings.",
+    "And I already know",
+    "you're going to shine in every single one of them.", 0, 5,
+    "You don't have to carry everything perfectly.",
+    "Some days can be slow.",
+    "Some days can be messy.",
+    "It won't change how awesome you are.", 0, 1,
+    "I hope you're as gentle with yourself",
+    "as you are with everyone around you.",
+    "I hope you celebrate the tiny wins out loud,",
+    "without shrugging and saying \"it's nothing.\"", 0, 3,
+    "I hope the new year brings you easy mornings,",
+    "good news that makes you grin,",
+    "warm drinks that stay hot,",
+    "and people who always save you the best seat.", 0, 2,
+    "Things change. People get busy.",
+    "Even the warmest nights turn into photographs.",
+    "But some people stay with you quietly,",
+    "like a holiday tune you always remember.",
+    "You're definitely one of them.", 0, 4,
+    "So if you ever wonder",
+    "whether someone out there",
+    "is genuinely wishing good things for you",
+    "on an ordinary winter day —",
+    "the answer is yes.", 0,
+    "Merry Christmas, Jiwoo!",
+    "Have the happiest holidays",
+    "and a brilliant year ahead.",
+    "Good night! — woxsov", 0,
+    1, 5
+  ];
+
+  const finalPanel = $('finalPanel'), finalRoll = $('finalRoll'), finalBg = $('finalBg'), finalGlow = $('finalGlow');
+  const finalLine = $('finalLine'), finalStart = $('finalStart'), finalGo = $('finalGo');
+  const grainCtx = $('finalGrain').getContext('2d');
+  const Q = M.map((m, i) => {
+    let e;
+    if (typeof m === 'string') {
+      e = document.createElement('p'); e.textContent = m; e.className = 'ft';
+      e.style.setProperty('--d', (-(i % 7) * 0.45) + 's');
+    } else if (m === 0) {
+      e = document.createElement('div'); e.className = 'fgap';
+    } else {
+      e = document.createElement('div'); e.className = 'fc ' + (i % 2 ? 'r' : 'l');
+      const im = document.createElement('img'); im.alt = 'Christmas sticker'; im.src = C_STK[(m - 1) % C_STK.length];
+      im.style.animationDelay = (-(i % 5) * 0.6) + 's';
+      im.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); sleighBell(); burst(ev.clientX, ev.clientY, 10, ['#ffe5a3', '#fff', '#ffc66a'], 'star', 0.9); });
+      e.appendChild(im);
+    }
+    finalPanel.appendChild(e); return e;
+  });
+  const finalEndRow = document.createElement('div');
+  finalEndRow.className = 'final-end-actions';
+  finalEndRow.innerHTML = '<button class="cta-pill" id="finalReplay" type="button">Replay finale</button><button class="hud-btn" style="position:static" id="finalHome" type="button">Back to start</button>';
+  finalPanel.appendChild(finalEndRow);
+
+  let finalIv = null, finalGrainIv = null, finalRaf = 0, finalActive = false, finalPaused = false;
+  let finalLP = null, finalOscs = [], finalGlowAnim = null, finalQueue = [];
+  let finalT0 = 0, finalElapsed = 0, finalGrainFrames = [], finalGrainIdx = 0;
+  let fIdx = 0, fNext = 0, fHold = 0, fY = 0, fLast = 0, fDown = false;
+  const FINAL_CHORDS = [
+    [261.63, 329.63, 392.00, 493.88], // Cmaj7
+    [220.00, 261.63, 329.63, 392.00], // Am7
+    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+    [196.00, 246.94, 293.66, 392.00]  // G6
+  ];
+  const FINAL_MEL = [
+    1046.5, 987.77, 783.99, 659.25, 783.99, 880.00, 659.25, 0,
+    587.33, 659.25, 783.99, 1046.5, 987.77, 783.99, 523.25, 0
+  ];
+  const ensureGrainFrames = () => {
+    if (finalGrainFrames.length) return;
+    for (let k = 0; k < 4; k++) {
+      const d = grainCtx.createImageData(180, 320);
+      for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() * 255) | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+      finalGrainFrames.push(d);
+    }
+  };
+  const touchFinal = () => { fHold = performance.now() + 2200; };
+  ['wheel', 'touchmove', 'keydown'].forEach((ev) => addEventListener(ev, () => { if (curSlide === 'final') touchFinal(); }, { passive: true }));
+  ['pointerdown', 'touchstart'].forEach((ev) => finalRoll.addEventListener(ev, () => { fDown = true; }, { passive: true }));
+  ['pointerup', 'touchend', 'touchcancel'].forEach((ev) => addEventListener(ev, () => { fDown = false; if (curSlide === 'final') touchFinal(); }));
+
+  const sayFinal = (s) => {
+    finalLine.textContent = ''; let i = 0; clearInterval(sayFinal.t);
+    sayFinal.t = setInterval(() => { finalLine.textContent = s.slice(0, ++i); if (i >= s.length) clearInterval(sayFinal.t); }, 56);
+  };
+  const finalTick = (t) => {
+    if (!finalActive) return;
+    if (finalPaused) { fLast = t; finalRaf = requestAnimationFrame(finalTick); return; }
+    const dt = Math.min(t - fLast, 50); fLast = t;
+    if (fIdx < Q.length && t >= fNext) {
+      const e = Q[fIdx++]; e.classList.add('on');
+      if (e.classList.contains('ft')) { finalPanel.querySelector('.ft.now')?.classList.remove('now'); e.classList.add('now'); }
+      fNext = t + (e.classList.contains('ft') ? 1150 : e.classList.contains('fgap') ? 480 : 900);
+      if (fIdx === Q.length) finalEndRow.classList.add('on');
+    }
+    const curE = Q[Math.max(fIdx - 1, 0)];
+    const goal = Math.max(0, finalRoll.scrollTop + curE.getBoundingClientRect().bottom - innerHeight * 0.78);
+    if (fDown || t < fHold) fY = finalRoll.scrollTop;
+    else { fY += (goal - fY) * dt * 0.0018; finalRoll.scrollTop = fY; }
+    finalRaf = requestAnimationFrame(finalTick);
+  };
+  const stopFinal = () => {
+    finalActive = false; finalPaused = false;
+    clearInterval(finalIv); finalIv = null; clearInterval(musicIv); musicIv = null;
+    clearInterval(finalGrainIv); finalGrainIv = null; clearInterval(sayFinal.t); cancelAnimationFrame(finalRaf);
+    if (finalGlowAnim) { try { finalGlowAnim.cancel(); } catch (e) {} finalGlowAnim = null; }
+    finalOscs.forEach((o) => { try { o.stop(); } catch (e) {} }); finalOscs = [];
+    finalGain = null; finalLP = null;
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    $('finalControls').classList.remove('on'); $('finalPauseTag').classList.remove('on');
+  };
+  const resetFinalUI = () => {
+    stopFinal();
+    finalStart.classList.remove('off'); finalBg.style.opacity = '0';
+    finalRoll.style.opacity = '0'; finalRoll.style.visibility = 'hidden'; finalRoll.scrollTop = 0;
+    finalGlow.style.opacity = '0'; finalGlow.style.visibility = 'visible'; finalLine.textContent = '';
+    $('finalPlayBtn').textContent = '❚❚'; $('finalProgFill').style.width = '0%';
+    Q.forEach((e) => e.classList.remove('on', 'now')); finalEndRow.classList.remove('on');
+    fIdx = 0; fNext = 0; fY = 0; fHold = 0; finalElapsed = 0;
+  };
+  const startFinal = () => {
+    const ctx = ensureAC();
+    finalActive = true; finalPaused = false; finalElapsed = 0;
+    finalStart.classList.add('off');
+    $('finalControls').classList.add('on');
+    $('finalPlayBtn').textContent = '❚❚';
+
+    // Warm procedural holiday pad + music-box lowpass filter sweep!
+    if (ctx) {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      const mg = ctx.createGain(); finalBaseVol = 0.28;
+      mg.gain.setValueAtTime(0.001, ctx.currentTime);
+      if (!muted) {
+        mg.gain.linearRampToValueAtTime(0.28 * userVolMul, ctx.currentTime + 3.5);
+        mg.gain.setValueAtTime(0.28 * userVolMul, ctx.currentTime + 17.5);
+        mg.gain.linearRampToValueAtTime(0.65 * userVolMul, ctx.currentTime + 19);
+      }
+      lp.frequency.setValueAtTime(420, ctx.currentTime + 17.5);
+      lp.frequency.exponentialRampToValueAtTime(16000, ctx.currentTime + 19.2);
+      lp.connect(mg).connect(ctx.destination);
+      finalLP = lp; finalGain = mg; finalT0 = ctx.currentTime;
+
+      let step = 0;
+      const playChord = (notes) => {
+        if (!finalActive || finalPaused || !finalLP) return;
+        const now = ctx.currentTime;
+        notes.forEach((f) => {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.09, now + 0.8);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+          o.connect(g).connect(finalLP); o.start(now); o.stop(now + 3.7);
+          finalOscs.push(o);
+        });
+        if (finalOscs.length > 32) finalOscs.splice(0, finalOscs.length - 32);
+      };
+      const playBell = (f) => {
+        if (!finalActive || finalPaused || !finalLP || !f) return;
+        const now = ctx.currentTime;
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        o.connect(g).connect(finalLP); o.start(now); o.stop(now + 1.4);
+      };
+      playChord(FINAL_CHORDS[0]);
+      musicIv = setInterval(() => {
+        if (!finalActive || finalPaused || document.hidden) return;
+        if (step % 4 === 0) playChord(FINAL_CHORDS[(step / 4) % FINAL_CHORDS.length]);
+        playBell(FINAL_MEL[step % FINAL_MEL.length]);
+        step++;
+      }, 900);
+    } else {
+      finalT0 = performance.now() / 1000;
+    }
+
+    if (!reducedMotion) {
+      ensureGrainFrames();
+      finalGrainIv = setInterval(() => {
+        if (document.hidden || finalPaused) return;
+        grainCtx.putImageData(finalGrainFrames[finalGrainIdx++ % finalGrainFrames.length], 0, 0);
+      }, 110);
+    }
+    finalGlow.style.visibility = 'visible';
+    finalGlowAnim = finalGlow.animate(
+      [{ opacity: 0, transform: 'scale(.2)' }, { opacity: .76, transform: 'scale(1)', offset: .85 }, { opacity: 1, transform: 'scale(3)' }],
+      { duration: 19000, fill: 'forwards' }
+    );
+    finalQueue = [
+      [2.8, () => sayFinal('Okay…')],
+      [6.2, () => sayFinal('since it’s Christmas…')],
+      [10.8, () => sayFinal('here’s a quiet little note from woxsov.')],
+      [17.6, () => { sayFinal(''); finalGlow.style.visibility = 'hidden'; }],
+      [18.6, () => {
+        finalBg.style.opacity = '1'; finalRoll.style.visibility = 'visible'; finalRoll.style.opacity = '1';
+        fLast = performance.now(); fNext = fLast; finalRaf = requestAnimationFrame(finalTick);
+      }]
+    ];
+    finalIv = setInterval(() => {
+      if (!finalActive || finalPaused) return;
+      finalElapsed = ac ? Math.max(0, ac.currentTime - finalT0) : Math.max(0, performance.now() / 1000 - finalT0);
+      if (finalElapsed >= 19) finalBaseVol = 0.65;
+      $('finalProgFill').style.width = clamp((finalElapsed / 95) * 100, 0, 100) + '%';
+      while (finalQueue.length && finalElapsed >= finalQueue[0][0]) finalQueue.shift()[1]();
+    }, 120);
+  };
+  finalGo.addEventListener('click', startFinal);
+  $('finalReplay').addEventListener('click', () => { resetFinalUI(); startFinal(); });
+  $('finalHome').addEventListener('click', () => { clickSpark(); show('s1', true); });
+
+  /* ============ NAVIGATION & SCENES ============ */
+  const hist = []; let timers = []; let unlockedDock = false; let flashBusy = false; let noAttempts = 0;
+  const clr = () => { timers.forEach(clearTimeout); timers = []; };
+  const gb = $('gb'), dock = $('dock'), skipPoem = $('skipPoem'), flash = $('flash'), veil = $('veil');
+  const THEME_HEX = { s1: '#6f141e', s2: '#63101a', boom: '#120402', s3: '#2d090b', s4: '#fffaf4', xmas: '#173220', poemBuild: '#120508', poemView: '#14245c', final: '#000000' };
+
+  const setTheme = (id) => {
+    document.body.className = id === 's1' ? 's1-theme' : id === 's4' ? 's4-theme' : id === 'boom' ? 'boom-theme' : id === 'xmas' ? 'xmas-theme' : (id === 'poemBuild' || id === 'poemView') ? 'poem-theme' : id === 'final' ? 'final-theme' : '';
+    const tm = $('themeMeta'); if (tm && THEME_HEX[id]) tm.setAttribute('content', THEME_HEX[id]);
+  };
+  const updateDock = (id) => {
+    if (['s4', 'xmas', 'poemView', 'final'].includes(id)) unlockedDock = true;
+    dock.classList.toggle('hidden', !unlockedDock || ['s1', 's2', 'boom', 's3', 'poemBuild'].includes(id));
+    dock.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.target === id));
+  };
+  const play3 = () => {
+    const L = $('line'); L.className = 't1'; L.textContent = '';
+    timers.push(setTimeout(() => { L.className = 't1'; L.textContent = 'well merry christmas ig'; playNote(440, 0.45, 0.055, 'sine', 0); }, 650));
+    timers.push(setTimeout(() => { L.className = 't2'; L.textContent = "OKAY I WAS KIDDING, THERE'S MORE!"; fanfare(); burst(innerWidth / 2, innerHeight / 2, 26, ['#ffd84d', '#fff8eb', '#ff9f43', '#ff5d73'], 'star', 1.45); }, 2400));
+    timers.push(setTimeout(() => L.classList.add('fo'), 4100));
+    timers.push(setTimeout(() => show('s4', false), 4750));
+  };
+  const play4 = () => {
+    timers.push(setTimeout(() => {
+      if (curSlide !== 's4') return;
+      sleighBell(); fanfare();
+      emitCannon(innerWidth * 0.14, innerHeight * 0.65, 1, 26);
+      emitCannon(innerWidth * 0.86, innerHeight * 0.65, -1, 26);
+    }, 260));
+  };
+  const playXmas = () => {
+    startSoftMusic();
+    timers.push(setTimeout(() => { if (curSlide === 'xmas') burst(innerWidth * 0.5, innerHeight * 0.25, 22, ['#ffd84d', '#57d18c', '#ff5d73', '#fff'], 'star', 1.25); }, 280));
+  };
+  const sayPoemIntro = (txt) => {
+    const L = $('poemLine'); L.textContent = txt; const big = txt.endsWith('!');
+    L.className = big ? 'pop' : 'on'; $('poemRays').classList.toggle('on', big);
+    if (big) { fanfare(); burst(innerWidth / 2, innerHeight / 2, 28, ['#ffd84d', '#ff5d73', '#fff', '#57d18c'], 'mix', 1.4); }
+  };
+  const hidePoemIntro = () => { $('poemLine').classList.add('out'); $('poemRays').classList.remove('on'); };
+  const playPoemBuild = () => {
+    hidePoemIntro(); $('poemLine').className = ''; $('poemLine').textContent = ''; skipPoem.classList.remove('hidden');
+    timers.push(setTimeout(() => sayPoemIntro('Well the time has come'), 550));
+    timers.push(setTimeout(() => drumRoll(2.5), 1850));
+    timers.push(setTimeout(hidePoemIntro, 4400));
+    timers.push(setTimeout(() => sayPoemIntro('IT’S TIME FOR ANOTHER STUPID POEM!'), 4850));
+    timers.push(setTimeout(hidePoemIntro, 7600));
+    timers.push(setTimeout(() => show('poemView', false), 8200));
+  };
+  const show = (id, push = true) => {
+    clr(); if (push && id !== curSlide) hist.push(curSlide); curSlide = id;
+    if (id !== 'final') stopFinal();
+    if (id !== 'xmas' && id !== 'poemView') stopSoftMusic();
+    setTheme(id);
+    document.querySelectorAll('.slide').forEach((s) => s.classList.toggle('on', s.id === id));
+    gb.classList.toggle('hidden', id === 's1' || hist.length === 0);
+    skipPoem.classList.toggle('hidden', id !== 'poemBuild');
+    updateDock(id);
+    if (id === 's3') play3();
+    if (id === 's4') { play4(); cfStart(); } else cfStop();
+    if (id === 'xmas') playXmas();
+    if (id === 'poemBuild') playPoemBuild();
+    if (id === 'poemView') { poemNote.scrollTop = 0; $('poemReadFill').style.width = '0%'; updatePoemHint(); startSoftMusic(); }
+    if (id === 'final') resetFinalUI();
+  };
+
+  dock.querySelectorAll('.dock-btn').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.target === curSlide) return;
+    clickSpark(); $('xmasReadFill').style.width = '0%'; $('poemReadFill').style.width = '0%'; show(b.dataset.target, true);
+  }));
+  $('s1yes').addEventListener('click', (e) => {
+    clickSpark(); haptic(20);
+    const r = e.currentTarget.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 18, ['#ffd84d', '#fff', '#ff5d73'], 'star', 1.25);
+    setTimeout(() => show('s2'), 110);
+  });
+  const goBack = () => { if (!hist.length) return; clickSpark(); flash.className = ''; flashBusy = false; veil.classList.remove('on'); show(hist.pop(), false); };
+  gb.addEventListener('click', goBack);
+  $('yes').addEventListener('click', (e) => {
+    clickSpark(); haptic(20);
+    const r = e.currentTarget.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 20, ['#ffd84d', '#fff', '#57d18c'], 'mix', 1.25);
+    setTimeout(() => show('s3'), 90);
+  });
+  $('no').addEventListener('click', () => {
+    if (flashBusy) return; flashBusy = true; noAttempts++;
+    const nc = $('noCounter');
+    nc.textContent = noAttempts === 1 ? 'nice try (#1) — Santa kitten activated 🐱' : `wrong answer #${noAttempts} — kitten is losing it 💥`;
+    nc.classList.remove('hidden');
+    boomSound(); haptic([40, 20, 70]);
+    flash.className = ''; void flash.offsetWidth; flash.classList.add('bloom-in');
+    setTimeout(() => show('boom', true), 150);
+    setTimeout(() => { flash.classList.remove('bloom-in'); flash.classList.add('fade-out'); for (let i = 0; i < 16; i++) spawnEmber(); }, 380);
+    setTimeout(() => { flash.className = ''; flashBusy = false; }, 2000);
+  });
+  $('toXmas').addEventListener('click', () => { clickSpark(); $('xmasReadFill').style.width = '0%'; show('xmas', true); });
+  $('toPoem').addEventListener('click', () => { clickSpark(); show('poemBuild', true); });
+  skipPoem.addEventListener('click', () => { clickSpark(); show('poemView', false); });
+  $('poemNextBtn').addEventListener('click', () => {
+    clickSpark(); veil.classList.add('on'); document.body.classList.add('veil-theme'); stopSoftMusic();
+    setTimeout(() => { show('final', true); setTimeout(() => { veil.classList.remove('on'); document.body.classList.remove('veil-theme'); }, 240); }, 2500);
+  });
+
+  /* ============ EXTRA INTERACTIVE FEATURES ============ */
+  const s1Hint = $('s1Hint');
+  if (s1Hint) document.addEventListener('pointerdown', () => s1Hint.classList.add('fade'), { once: true });
+
+  $('partyBtn').addEventListener('click', (e) => {
+    e.stopPropagation(); haptic(20); fanfare();
+    emitCannon(innerWidth * 0.1, innerHeight * 0.72, 1, 26); emitCannon(innerWidth * 0.9, innerHeight * 0.72, -1, 26);
+    showToast('Confetti deployed! 🎉', 1400);
+  });
+  const snowBtn = $('snowBtn');
+  snowBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); haptic(12); snowMode = (snowMode + 1) % 3;
+    snowBtn.classList.toggle('off', snowMode === 0); snowGust = snowMode === 2 ? 1.8 : 0.4; initSnow(); chime(true);
+    showToast(snowMode === 0 ? 'Snowfall paused' : snowMode === 2 ? 'Snow flurry! ❄️' : 'Soft snowfall ✨', 1400);
+  });
+
+  const floatLayer = $('floatLayer');
+  const spawnFloater = (emoji, xPct = null) => {
+    const el = document.createElement('span'); el.className = 'floater'; el.textContent = emoji;
+    el.style.left = (xPct !== null ? xPct : 18 + Math.random() * 64) + '%';
+    el.style.setProperty('--dx', ((Math.random() - 0.5) * 90).toFixed(0) + 'px');
+    el.style.setProperty('--rise', (-220 - Math.random() * 200).toFixed(0) + 'px');
+    el.style.setProperty('--r1', ((Math.random() - 0.5) * 28).toFixed(0) + 'deg');
+    el.style.setProperty('--r2', ((Math.random() - 0.5) * 44).toFixed(0) + 'deg');
+    el.style.setProperty('--dur', (1.8 + Math.random() * 0.9).toFixed(2) + 's');
+    floatLayer.appendChild(el); el.addEventListener('animationend', () => el.remove(), { once: true });
+  };
+  document.querySelectorAll('.rx-btn, .rx-mini').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation(); const emoji = btn.dataset.e || '✨'; haptic(12); chime(true);
+      const r = btn.getBoundingClientRect(); const pct = clamp(((r.left + r.width / 2) / Math.max(innerWidth, 1)) * 100, 8, 92);
+      for (let i = 0; i < 4; i++) setTimeout(() => spawnFloater(emoji, pct + (Math.random() - 0.5) * 14), i * 85);
+      burst(r.left + r.width / 2, r.top + r.height / 2, 7, ['#ffd84d', '#fff8eb', '#ff5d73'], 'star', 0.72);
+    });
+  });
+
+  /* Wish Lantern Modal */
+  const WISH_KEY = 'jiwoo_xmas_wishes_v1', wishModal = $('wishModal'), wishInput = $('wishInput'), wishList = $('wishList');
+  const loadWishes = () => { try { return JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch (e) { return []; } };
+  const saveWishes = (arr) => { try { localStorage.setItem(WISH_KEY, JSON.stringify(arr.slice(0, 20))); } catch (e) {} };
+  const openModal = (m) => { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); };
+  const closeModal = (m) => { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); };
+  const renderWishes = () => {
+    const arr = loadWishes(); wishList.innerHTML = '';
+    if (!arr.length) { const p = document.createElement('p'); p.className = 'wish-empty'; p.textContent = 'No wishes released yet — make your first one above ✨'; wishList.appendChild(p); return; }
+    arr.forEach((w, idx) => {
+      const row = document.createElement('div'); row.className = 'wish-item';
+      const s = document.createElement('span'); s.className = 'wish-item-text'; s.textContent = w;
+      const d = document.createElement('button'); d.className = 'wish-del'; d.type = 'button'; d.textContent = '×';
+      d.addEventListener('click', () => { const n = loadWishes(); n.splice(idx, 1); saveWishes(n); renderWishes(); });
+      row.appendChild(s); row.appendChild(d); wishList.appendChild(row);
+    });
+  };
+  $('openWishBtn').addEventListener('click', () => { clickSpark(); renderWishes(); openModal(wishModal); setTimeout(() => wishInput.focus(), 180); });
+  $('closeWishBtn').addEventListener('click', () => closeModal(wishModal));
+  wishModal.addEventListener('click', (e) => { if (e.target === wishModal) closeModal(wishModal); });
+  $('wishForm').addEventListener('submit', (e) => {
+    e.preventDefault(); const txt = wishInput.value.trim(); if (!txt) { showToast('Write a wish first ✨', 1400); return; }
+    const arr = loadWishes(); arr.unshift(txt); saveWishes(arr); wishInput.value = ''; renderWishes(); closeModal(wishModal);
+    haptic([20, 20, 30]); fanfare();
+    const l = document.createElement('div'); l.className = 'wish-lantern'; l.style.setProperty('--lx', ((Math.random() - 0.5) * 140).toFixed(0) + 'px');
+    l.textContent = '🏮 ' + (txt.length > 72 ? txt.slice(0, 72) + '…' : txt);
+    floatLayer.appendChild(l); l.addEventListener('animationend', () => l.remove(), { once: true });
+    emitCannon(innerWidth * 0.5, innerHeight * 0.78, 1, 20); emitCannon(innerWidth * 0.5, innerHeight * 0.78, -1, 20);
+    showToast('Wish lantern released! 🏮✨', 2300);
+  });
+
+  /* Gift Modal & Snow Burst */
+  const giftModal = $('giftModal'), xmasGift = $('xmasGift');
+  const triggerGift = () => {
+    haptic([25, 20, 35]); xmasGift.classList.remove('shake'); void xmasGift.offsetWidth; xmasGift.classList.add('shake');
+    fanfare(); sleighBell();
+    const r = xmasGift.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height * 0.3, 26, ['#ffd84d', '#57d18c', '#ff5d73', '#fff'], 'mix', 1.4);
+    const now = new Date(), ny = new Date(now.getFullYear() + 1, 0, 1), days = Math.ceil((ny - now) / 86400000);
+    $('giftTag').textContent = (now.getMonth() === 11 && days > 0 && days <= 31) ? `${days} day${days === 1 ? '' : 's'} until ${now.getFullYear() + 1} · Certified Nice List ✨` : 'Certified Nice List · From woxsov ✨';
+    setTimeout(() => openModal(giftModal), 240);
+  };
+  xmasGift.addEventListener('click', triggerGift); $('openGiftBtn').addEventListener('click', triggerGift);
+  $('closeGiftBtn').addEventListener('click', () => closeModal(giftModal));
+  giftModal.addEventListener('click', (e) => { if (e.target === giftModal) closeModal(giftModal); });
+  $('giftCheerBtn').addEventListener('click', () => {
+    closeModal(giftModal); snowMode = 2; snowGust = 2.4; snowBtn.classList.remove('off'); initSnow();
+    for (let i = 0; i < 6; i++) setTimeout(() => spawnFloater(i % 2 ? '❄️' : '✨', 12 + Math.random() * 76), i * 80);
+    showToast('Winter magic engaged! ❄️🎄', 1800);
+  });
+  $('shakeSnowBtn').addEventListener('click', () => {
+    haptic(20); snowMode = 2; snowGust = 2.6; snowBtn.classList.remove('off'); initSnow(); sleighBell();
+    burst(innerWidth / 2, innerHeight * 0.28, 22, ['#fff', '#ffe5a3', '#a8d8ff'], 'star', 1.3);
+    showToast('Let it snow! ❄️', 1600);
+  });
+  const xmasNote = $('xmasNote'), xmasReadFill = $('xmasReadFill');
+  xmasNote.addEventListener('scroll', () => { xmasReadFill.style.width = clamp((xmasNote.scrollTop / Math.max(1, xmasNote.scrollHeight - xmasNote.clientHeight)) * 100, 0, 100) + '%'; }, { passive: true });
+
+  /* Poem Controls & Stanza Highlights */
+  const poemNote = $('poemNote'), poemHint = $('poemHint'), poemReadFill = $('poemReadFill');
+  const updatePoemHint = () => poemHint.classList.toggle('off', poemNote.scrollTop + poemNote.clientHeight >= poemNote.scrollHeight - 14);
+  poemNote.addEventListener('scroll', () => {
+    updatePoemHint();
+    poemReadFill.style.width = clamp((poemNote.scrollTop / Math.max(1, poemNote.scrollHeight - poemNote.clientHeight)) * 100, 0, 100) + '%';
+  }, { passive: true });
+  const POEM_FS_KEY = 'jiwoo_poem_fs_v1'; let poemFs = 5.0;
+  try { const sv = parseFloat(localStorage.getItem(POEM_FS_KEY) || ''); if (sv >= 3.8 && sv <= 7.0) poemFs = sv; } catch (e) {}
+  const applyPoemFs = () => { poemNote.style.setProperty('--poem-fs', poemFs.toFixed(2) + 'cqw'); try { localStorage.setItem(POEM_FS_KEY, poemFs.toFixed(2)); } catch (e) {} updatePoemHint(); };
+  applyPoemFs();
+  $('poemFsDown').addEventListener('click', (e) => { e.stopPropagation(); poemFs = clamp(poemFs - 0.5, 3.8, 7.0); applyPoemFs(); clickSpark(); });
+  $('poemFsUp').addEventListener('click', (e) => { e.stopPropagation(); poemFs = clamp(poemFs + 0.5, 3.8, 7.0); applyPoemFs(); clickSpark(); });
+  poemNote.querySelectorAll('p').forEach((p) => {
+    if (p.classList.contains('sig') || p.querySelector('button')) return;
+    p.classList.add('stanza');
+    p.addEventListener('click', () => {
+      if (p.classList.toggle('hl')) { chime(true); const r = p.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 7, ['#ffd84d', '#fff8eb', '#14245c'], 'star', 0.65); }
+    });
+  });
+
+  /* Finale Controls */
+  $('finalPlayBtn').addEventListener('click', () => {
+    if (!finalActive) return;
+    if (!finalPaused) {
+      finalPaused = true; $('finalPlayBtn').textContent = '▶'; $('finalPauseTag').classList.add('on');
+      if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+      if (finalGlowAnim) try { finalGlowAnim.pause(); } catch (e) {}
+    } else {
+      finalPaused = false; $('finalPlayBtn').textContent = '❚❚'; $('finalPauseTag').classList.remove('on');
+      if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      if (finalGlowAnim) try { finalGlowAnim.play(); } catch (e) {}
+    }
+  });
+  $('finalVol').addEventListener('input', (e) => { userVolMul = clamp(parseFloat(e.target.value) || 0, 0, 1); if (muted && userVolMul > 0) muted = false; syncMute(); });
+  $('finalHeartBtn').addEventListener('click', () => { chime(true); for (let i = 0; i < 4; i++) setTimeout(() => spawnFloater(i % 2 ? '✨' : '💛', 28 + Math.random() * 44), i * 110); });
+
+  /* Horizontal Mobile Swipe */
+  let swX = 0, swY = 0, swActive = false;
+  const CH = ['s4', 'xmas', 'poemView', 'final'];
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || !unlockedDock || !CH.includes(curSlide)) { swActive = false; return; }
+    if (e.target.closest('input, textarea, button, .modal-back.open, #finalControls')) { swActive = false; return; }
+    swX = e.touches[0].clientX; swY = e.touches[0].clientY; swActive = true;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!swActive || !e.changedTouches.length) return; swActive = false;
+    const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
+    if (Math.abs(dx) < 88 || Math.abs(dy) > 48 || Math.abs(dx) < Math.abs(dy) * 2.1) return;
+    const idx = CH.indexOf(curSlide);
+    if (dx < 0 && idx < CH.length - 1) { clickSpark(); show(CH[idx + 1], true); }
+    else if (dx > 0 && idx > 0) { clickSpark(); show(CH[idx - 1], true); }
+  }, { passive: true });
+
+  /* Desktop Card 3D Parallax */
+  if (matchMedia('(pointer: fine)').matches && !reducedMotion) {
+    const bindTilt = (el, maxDeg = 4.5) => {
+      if (!el) return;
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / Math.max(r.width, 1) - 0.5;
+        const ny = (e.clientY - r.top) / Math.max(r.height, 1) - 0.5;
+        el.style.transform = `perspective(900px) rotateX(${(-ny * maxDeg).toFixed(2)}deg) rotateY(${(nx * maxDeg).toFixed(2)}deg)`;
+      });
+      el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+    };
+    bindTilt(document.querySelector('.s1-card'), 4.5);
+    bindTilt(document.querySelector('.s2-wrap'), 4.5);
+    bindTilt($('vframe'), 5);
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (wishModal.classList.contains('open')) closeModal(wishModal);
+      else if (giftModal.classList.contains('open')) closeModal(giftModal);
+      else if (curSlide !== 's1' && hist.length) goBack();
+    }
+  });
+
+  /* Boot */
+  initSnow(); sizeCanvas(fxCv, fCtx); snowLoop(); fxLoop();
+})();
+</script>
+</body>
+</html>
