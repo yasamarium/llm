@@ -1536,38 +1536,51 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
       playNote(f * 2, 0.3, 0.02, 'sine', i * 0.065 + 0.02);
     });
   };
+  const NO_SFX_URL = '/giftforjiwoo/assets/no-sound.mp3';
+  const noSfxEl = new Audio(NO_SFX_URL);
+  noSfxEl.preload = 'auto';
+  let noSfxBuf = null;
+  let noSfxLoading = false;
+  const loadNoSfx = () => {
+    if (noSfxBuf || noSfxLoading) return;
+    noSfxLoading = true;
+    fetch(NO_SFX_URL)
+      .then((r) => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then((ab) => {
+        const ctx = ensureAC();
+        return ctx ? ctx.decodeAudioData(ab) : null;
+      })
+      .then((buf) => { if (buf) noSfxBuf = buf; })
+      .catch(() => {})
+      .finally(() => { noSfxLoading = false; });
+  };
+  loadNoSfx();
   const boomSound = () => {
+    if (muted) return;
     const ctx = getAC();
-    if (!ctx) return;
+    if (ctx && noSfxBuf) {
+      try {
+        const src = ctx.createBufferSource();
+        const g = ctx.createGain();
+        g.gain.value = 1.0;
+        src.buffer = noSfxBuf;
+        src.connect(g).connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch (e) {}
+    }
     try {
-      const t = ctx.currentTime;
-      // Sub-bass comedic drop
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(160, t);
-      o.frequency.exponentialRampToValueAtTime(34, t + 0.55);
-      g.gain.setValueAtTime(0.24, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(800, t);
-      lp.frequency.exponentialRampToValueAtTime(90, t + 0.55);
-      o.connect(lp).connect(g).connect(ctx.destination);
-      o.start(t); o.stop(t + 0.68);
-      // Tinsel explosion noise burst
-      const len = Math.floor(ctx.sampleRate * 0.9);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.18, t);
-      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
-      src.connect(ng).connect(ctx.destination);
-      src.start(t);
+      const player = noSfxEl.cloneNode();
+      player.muted = muted;
+      player.volume = 1.0;
+      player.currentTime = 0;
+      player.play().catch(() => {
+        noSfxEl.muted = muted;
+        noSfxEl.currentTime = 0;
+        noSfxEl.play().catch(() => {});
+      });
     } catch (e) {}
+    loadNoSfx();
   };
   const drumRoll = (durSec = 2.6) => {
     const ctx = getAC();
@@ -1620,6 +1633,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   };
 
   const syncMute = () => {
+    noSfxEl.muted = muted;
     if (finalGain && ac) {
       try { finalGain.gain.setValueAtTime(muted ? 0 : finalBaseVol * userVolMul, ac.currentTime); } catch (e) {}
     }
@@ -1971,7 +1985,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   treeEl.addEventListener('pointerdown', toggleTree);
   treeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTree(e); } });
 
-  /* Boom cat interactive thump */
+  /* Boom cat interactive thump & replay uploaded sound every tap */
   const boomImg = $('boomImg');
   boomImg.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
