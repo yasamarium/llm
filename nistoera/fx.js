@@ -438,7 +438,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 1.00;
       this.sunFlare.material.color.setHex(0xfff4d2); this.sunFlare.material.opacity = 0.24; this.sunFlare.scale.set(145, 145, 1); this.sunFlare.visible = true;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.02);
-      lampMats.forEach((m) => m.color.setHex(0x9ca3af));
+      lampMats.forEach((m) => { m.color.setHex(0x9ca3af); if ('emissiveIntensity' in m) m.emissiveIntensity = 0.25; });
     } else if (mood === 'night') {
       u.uTop.value.setHex(0x020511); u.uMid.value.setHex(0x0b1634); u.uHorizon.value.setHex(0x1f2b4d); u.uGround.value.setHex(0x070b18);
       u.uCloudLit.value.setHex(0x3b4d7c); u.uCloudShade.value.setHex(0x0b1122); u.uCloudAmt.value = 0.36; u.uCirrusAmt.value = 0.22;
@@ -452,7 +452,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 1.24;
       this.sunFlare.visible = false; // Real cratered moon + corona rendered in sky shader!
       buildingMats.forEach((m) => m.emissiveIntensity = 0.95);
-      lampMats.forEach((m) => m.color.setHex(0xffe7aa));
+      lampMats.forEach((m) => { m.color.setHex(0xffe7aa); if ('emissiveIntensity' in m) m.emissiveIntensity = 3.6; });
     } else if (mood === 'storm') {
       u.uTop.value.setHex(0x111a26); u.uMid.value.setHex(0x233040); u.uHorizon.value.setHex(0x49586b); u.uGround.value.setHex(0x182028);
       u.uCloudLit.value.setHex(0x738499); u.uCloudShade.value.setHex(0x1a222c); u.uCloudAmt.value = 0.96; u.uCirrusAmt.value = 0.0;
@@ -466,7 +466,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 1.02;
       this.sunFlare.visible = false;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.65);
-      lampMats.forEach((m) => m.color.setHex(0xffe6a6));
+      lampMats.forEach((m) => { m.color.setHex(0xffe6a6); if ('emissiveIntensity' in m) m.emissiveIntensity = 2.8; });
     } else if (mood === 'fog') {
       u.uTop.value.setHex(0x5e7388); u.uMid.value.setHex(0x90a3b6); u.uHorizon.value.setHex(0xcad4e0); u.uGround.value.setHex(0x6e7b89);
       u.uCloudLit.value.setHex(0xe2e8f0); u.uCloudShade.value.setHex(0x7c8d9e); u.uCloudAmt.value = 0.88; u.uCirrusAmt.value = 0.15;
@@ -480,7 +480,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 0.96;
       this.sunFlare.visible = false;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.35);
-      lampMats.forEach((m) => m.color.setHex(0xffe7aa));
+      lampMats.forEach((m) => { m.color.setHex(0xffe7aa); if ('emissiveIntensity' in m) m.emissiveIntensity = 2.2; });
     } else if (mood === 'haze') {
       u.uTop.value.setHex(0x26569c); u.uMid.value.setHex(0x7aa0c8); u.uHorizon.value.setHex(0xf2c98e); u.uGround.value.setHex(0x806a52);
       u.uCloudLit.value.setHex(0xfff0d4); u.uCloudShade.value.setHex(0xb38a68); u.uCloudAmt.value = 0.42; u.uCirrusAmt.value = 0.52;
@@ -494,7 +494,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 1.04;
       this.sunFlare.material.color.setHex(0xffe4ae); this.sunFlare.material.opacity = 0.32; this.sunFlare.scale.set(170, 170, 1); this.sunFlare.visible = true;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.14);
-      lampMats.forEach((m) => m.color.setHex(0xffe4aa));
+      lampMats.forEach((m) => { m.color.setHex(0xffe4aa); if ('emissiveIntensity' in m) m.emissiveIntensity = 1.0; });
     } else {
       u.uTop.value.setHex(0x102452); u.uMid.value.setHex(0x4c4a7e); u.uHorizon.value.setHex(0xf58b4e); u.uGround.value.setHex(0x4b2f35);
       u.uCloudLit.value.setHex(0xffcfa0); u.uCloudShade.value.setHex(0x5c3c58); u.uCloudAmt.value = 0.58; u.uCirrusAmt.value = 0.62;
@@ -508,7 +508,7 @@ export class WorldFX {
       renderer.toneMappingExposure = 1.04;
       this.sunFlare.material.color.setHex(0xffcf94); this.sunFlare.material.opacity = 0.34; this.sunFlare.scale.set(175, 175, 1); this.sunFlare.visible = true;
       buildingMats.forEach((m) => m.emissiveIntensity = 0.32);
-      lampMats.forEach((m) => m.color.setHex(0xffdfa0));
+      lampMats.forEach((m) => { m.color.setHex(0xffdfa0); if ('emissiveIntensity' in m) m.emissiveIntensity = 2.0; });
     }
     this._syncOceanFromSky();
   }
@@ -581,7 +581,10 @@ export class WorldFX {
     }
 
     buildingMats.forEach((m) => m.emissiveIntensity = 0.04 + night * 0.92 + sunset * 0.28);
-    lampMats.forEach((m) => m.color.setHex(night > 0.25 || sunset > 0.35 ? 0xffe4a0 : 0x9ca3af));
+    lampMats.forEach((m) => {
+      m.color.setHex(night > 0.25 || sunset > 0.35 ? 0xffe4a0 : 0x9ca3af);
+      if ('emissiveIntensity' in m) m.emissiveIntensity = 0.25 + night * 3.4 + sunset * 1.8;
+    });
     this._syncOceanFromSky();
     return { isDark: night > 0.4 };
   }

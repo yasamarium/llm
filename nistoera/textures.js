@@ -55,9 +55,9 @@ export function applyWorldBoxUVs(geom, scale = 0.08) {
 }
 
 export class TextureBank {
-  constructor(texLoader, isLowPower = false) {
+  constructor(texLoader, isLowPower = false, maxAniso = 8) {
     this.texLoader = texLoader;
-    this.aniso = isLowPower ? 4 : 8;
+    this.aniso = isLowPower ? Math.min(8, maxAniso) : Math.min(16, maxAniso);
     this.pbr = {
       ready: false,
       asphaltDiff: null, asphaltNor: null, asphaltRough: null,
@@ -356,7 +356,7 @@ export class TextureBank {
       tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     }
     tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeat, repeat); tex.anisotropy = 4;
+    tex.repeat.set(repeat, repeat); tex.anisotropy = this.aniso;
     return tex;
   }
 

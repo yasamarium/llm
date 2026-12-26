@@ -48,7 +48,27 @@ export const MAP_CATALOG = [
   { id: 'alpine-glb', name: 'Canyon Bridge', meta: '606 KB • 3D .GLB Track', type: 'glb', url: PMNDRS_TRACK_URL, badge: '3D MESH' },
 ];
 
+export const LOCAL_MODELS = {
+  apexGt53: '/nistoera/models/apex_gt53.glb',
+  streetLamp: '/nistoera/models/street_lamp_hq.glb',
+  palm: '/nistoera/models/palm_hq.glb',
+  oak: '/nistoera/models/oak_hq.glb',
+  startGantry: '/nistoera/models/start_gantry_hq.glb',
+  jerseyBarrier: '/nistoera/models/jersey_barrier_hq.glb',
+};
+
 export const CAR_CATALOG = [
+  {
+    id: 'apex-gt53',
+    name: 'NistoEra GT-53 Apex',
+    meta: 'V10 Twin-Turbo • 532 KB • Blender 5.3 PBR',
+    tag: 'BLENDER 5.3',
+    url: LOCAL_MODELS.apexGt53,
+    fallbackUrl: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/ferrari.glb',
+    defaultPaint: '#b80f18',
+    topSpeed: 352, accel: 94, grip: 1.14, mass: 1360,
+    enginePitch: 1.24, cost: 0,
+  },
   {
     id: 'ferrari-458',
     name: 'Ferrari 458 Italia',
@@ -283,7 +303,7 @@ export const DEFAULT_SAVE = {
   cash: 1500,
   bestDrift: 0,
   topSpeedKmh: 0,
-  unlockedCars: ['ferrari-458', 'concept-gt', 'gt-coupe', 'coupe-classic', 'sedan-sports'],
+  unlockedCars: ['apex-gt53', 'ferrari-458', 'concept-gt', 'gt-coupe', 'coupe-classic', 'sedan-sports'],
   tuning: { engine: 0, turbo: 0, tires: 0, brakes: 0 },
   bestLaps: {},
 };

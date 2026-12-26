@@ -82,7 +82,7 @@ const prevCarQuat = new THREE.Quaternion(), currCarQuat = new THREE.Quaternion()
 // Camera, Pointer-Lock Mouse-Look, UI & Input State
 let gameStarted = false, photoMode = false, lookBack = false, pointerLocked = false;
 let lookYawOffset = 0, lookPitchOffset = 0.22, lastMouseLookMs = 0;
-let camModeIdx = 0, orbitAngle = 0.62, orbitPitch = 0.24, orbitDist = 7.4;
+let camModeIdx = 0, orbitAngle = 0.56, orbitPitch = 0.16, orbitDist = 6.2;
 let orbitPointerId = null, lastDragX = 0, lastDragY = 0;
 const camSmoothPos = new THREE.Vector3(0, 4, 18), camSmoothLook = new THREE.Vector3(0, 1, 10);
 let camRollVis = 0;
@@ -338,7 +338,10 @@ function setHeadlights(on) {
   if (headlightSpotR) headlightSpotR.intensity = headlightsOn ? 90 : 0;
   if (currentCarModel) {
     const fl = currentCarModel.getObjectByName('lights');
-    if (fl?.material && 'emissive' in fl.material) { fl.material.emissive.setHex(headlightsOn ? 0xddeeff : 0x000000); fl.material.emissiveIntensity = headlightsOn ? 3.2 : 0; }
+    if (fl?.material && 'emissive' in fl.material) {
+      fl.material.emissive.setHex(headlightsOn ? 0xddeeff : (currentCarDef.id === 'apex-gt53' ? 0xcce8ff : 0x000000));
+      fl.material.emissiveIntensity = headlightsOn ? 3.8 : (currentCarDef.id === 'apex-gt53' ? 1.15 : 0);
+    }
   }
   $('btnHudLights')?.classList.toggle('active', headlightsOn);
 }
@@ -371,7 +374,43 @@ async function loadCarModel(carDef, customLabel = null) {
   carPaintMaterials = []; carWheelNodes = []; brakeLightMats = [];
   const model = gltf.scene;
 
-  if (carDef.id === 'ferrari-458') {
+  if (carDef.id === 'apex-gt53') {
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(currentPaintHex), metalness: 0.90, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.015, envMapIntensity: 1.85 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b121c, metalness: 0.18, roughness: 0.03, clearcoat: 1.0, reflectivity: 0.95, transparent: true, opacity: 0.80, envMapIntensity: 1.8 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0xdff2ff, emissiveIntensity: 1.2, roughness: 0.06 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xb80b0b, emissive: 0xff1616, emissiveIntensity: 1.35, roughness: 0.10 });
+    brakeLightMats.push(tailMat);
+
+    // Upgrade embedded Blender 5.3 PBR textures (woven carbon, drilled rotors, forged alloy rims)
+    const maxA = renderer.capabilities.getMaxAnisotropy();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      const nm = String(o.name || '').toLowerCase();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        if (m.map) m.map.anisotropy = maxA;
+        if (/trim|rim|exhaust|rotor|caliper/.test(String(m.name || nm))) {
+          m.envMapIntensity = 1.65;
+          m.needsUpdate = true;
+        }
+      });
+    });
+
+    const bN = model.getObjectByName('body'); if (bN) bN.material = bodyMat; carPaintMaterials.push(bodyMat);
+    const gN = model.getObjectByName('glass'); if (gN) gN.material = glassMat;
+    const hlN = model.getObjectByName('lights'); if (hlN) hlN.material = headMat;
+    const lrN = model.getObjectByName('lights_red'); if (lrN) lrN.material = tailMat;
+
+    ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].forEach((n) => {
+      const w = model.getObjectByName(n);
+      if (!w) return;
+      // Keep red Brembo brake calipers stationary while tires, forged rims & drilled rotors spin!
+      const spinParts = w.children.filter((ch) => !/caliper/i.test(String(ch.name || '')));
+      carWheelNodes.push({ obj: w, isFront: n.endsWith('fl') || n.endsWith('fr'), isApex: true, spinParts });
+    });
+    model.position.y = -0.34;
+  } else if (carDef.id === 'ferrari-458') {
     const bodyMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(currentPaintHex), metalness: 0.92, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.02, transmission: 0.92, transparent: true, opacity: 0.9 });
     const detailMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, metalness: 0.86, roughness: 0.32 });
@@ -470,7 +509,7 @@ function applyAutoGraphics() {
   renderer.shadowMap.enabled = true;
   sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
   usePostFX = !isTouchDevice && Boolean(composer);
-  if (bloomPass) { bloomPass.strength = 0.17; bloomPass.radius = 0.44; bloomPass.threshold = 0.86; }
+  if (bloomPass) { bloomPass.strength = 0.20; bloomPass.radius = 0.42; bloomPass.threshold = 0.88; }
   if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) composer.setSize(window.innerWidth, window.innerHeight);
@@ -1176,7 +1215,11 @@ function animate(now) {
   // Wheel spin / steer & lights / nitro flames
   for (let i = 0; i < carWheelNodes.length; i++) {
     const w = carWheelNodes[i];
-    if (w.isFerrari) { w.obj.rotation.order = 'YXZ'; w.obj.rotation.x = wheelSpinAngle; w.obj.rotation.y = w.isFront ? currentSteerVis : 0; }
+    if (w.isApex) {
+      w.obj.rotation.order = 'YXZ';
+      w.obj.rotation.y = w.isFront ? currentSteerVis : 0;
+      for (let j = 0; j < w.spinParts.length; j++) w.spinParts[j].rotation.x = wheelSpinAngle;
+    } else if (w.isFerrari) { w.obj.rotation.order = 'YXZ'; w.obj.rotation.x = wheelSpinAngle; w.obj.rotation.y = w.isFront ? currentSteerVis : 0; }
     else w.obj.rotation.x = wheelSpinAngle;
   }
   const braking = brake || handbrake;
@@ -1227,10 +1270,10 @@ function animate(now) {
   // 5 Camera Modes + Pointer-Lock Free Look + Smooth Auto-Recenter + Look-Back [B]
   if (!gameStarted || camModeIdx === 4) {
     if (!pointerLocked && orbitPointerId === null && !gameStarted) orbitAngle += rawDt * 0.14;
-    const dist = gameStarted ? orbitDist : 6.4;
-    _v1.set(carPos.x + Math.sin(orbitAngle) * Math.cos(orbitPitch) * dist, carPos.y + Math.sin(orbitPitch) * dist + 0.65, carPos.z + Math.cos(orbitAngle) * Math.cos(orbitPitch) * dist);
+    const dist = gameStarted ? orbitDist : 5.95;
+    _v1.set(carPos.x + Math.sin(orbitAngle) * Math.cos(orbitPitch) * dist, carPos.y + Math.sin(orbitPitch) * dist + 0.58, carPos.z + Math.cos(orbitAngle) * Math.cos(orbitPitch) * dist);
     camera.position.lerp(_v1, 1 - Math.exp(-7 * rawDt));
-    camera.lookAt(carPos.x, carPos.y + 0.85, carPos.z);
+    camera.lookAt(carPos.x, carPos.y + 0.78, carPos.z - 0.65);
   } else if (lookBack) {
     _v1.set(0, 2.35, -7.2).applyMatrix4(carRoot.matrixWorld);
     _v2.set(0, 0.95, 18).applyMatrix4(carRoot.matrixWorld);
@@ -1325,7 +1368,7 @@ async function boot() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1347,19 +1390,19 @@ async function boot() {
     } catch { composer = null; }
   }
 
-  sunLight = new THREE.DirectionalLight(0xfff4dc, 2.75);
+  sunLight = new THREE.DirectionalLight(0xfff4dc, 2.85);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
   sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 220;
-  sunLight.shadow.camera.left = -42; sunLight.shadow.camera.right = 42;
-  sunLight.shadow.camera.top = 42; sunLight.shadow.camera.bottom = -42;
-  sunLight.shadow.bias = -0.0005; sunLight.shadow.normalBias = 0.035;
+  sunLight.shadow.camera.left = -38; sunLight.shadow.camera.right = 38;
+  sunLight.shadow.camera.top = 38; sunLight.shadow.camera.bottom = -38;
+  sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight, sunLight.target);
   // Cool sky fill / rim light for cinematic car & skyscraper silhouette separation!
-  rimLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
+  rimLight = new THREE.DirectionalLight(0x93c5fd, 0.88);
   rimLight.position.set(-70, 55, 85);
   scene.add(rimLight);
-  hemiLight = new THREE.HemisphereLight(0xc4e2ff, 0x524c3e, 0.92); scene.add(hemiLight);
+  hemiLight = new THREE.HemisphereLight(0xc4e2ff, 0x524c3e, 0.95); scene.add(hemiLight);
 
   texLoader = new THREE.TextureLoader(); texLoader.setCrossOrigin('anonymous');
   gltfLoader = new GLTFLoader();
@@ -1367,7 +1410,7 @@ async function boot() {
   gltfLoader.setDRACOLoader(dracoLoader);
   rgbeLoader = new RGBELoader();
 
-  texBank = new TextureBank(texLoader, isTouchDevice);
+  texBank = new TextureBank(texLoader, isTouchDevice, renderer.capabilities.getMaxAnisotropy());
   audioEngine = new AudioEngine();
   worldFX = new WorldFX(scene, texBank);
   worldFX.init();
@@ -1387,10 +1430,10 @@ async function boot() {
 
   scene.add(carRoot); attachCarEffects(); buildVehiclePhysics();
 
-  setLoadProgress(46, 'Constructing Los Bay City Open World...');
+  setLoadProgress(46, 'Building Los Bay City with Blender 5.3 Assets...');
   await switchMap('los-bay');
 
-  setLoadProgress(74, 'Streaming Volumetric HDRI & Ferrari 458 (.GLB)...');
+  setLoadProgress(74, 'Loading HDRI & NistoEra GT-53 Apex (.GLB)...');
   await Promise.allSettled([setWeather('day'), loadCarModel(CAR_CATALOG[0])]);
 
   applyAutoGraphics(); setupUI();

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   CITY_HALF, HIGHWAY_RING, AVE_POS, ROAD_W, HWY_W, SIDEWALK_W,
-  PROPS_CDN, KENNEY_CITY_CDN, SPEED_TRAPS,
+  PROPS_CDN, KENNEY_CITY_CDN, LOCAL_MODELS, SPEED_TRAPS,
 } from './data.js';
 import { applyWorldBoxUVs } from './textures.js';
 import { buildLosBayLandmarks } from './landmarks.js';
@@ -637,51 +637,157 @@ export async function buildLosBayCity(ctx) {
     addDynamicProp(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), crateMat), 104 + (i % 3) * 1.4, 0.65, 146 + Math.floor(i / 3) * 1.4, 1.1, 1.1, 1.1, 1.8);
   }
 
-  // 10. Streetlamps along Outer Expressway & Main Boulevards + Lush Urban Park Plazas!
+  // 10. Preload Local Blender 5.3.1 HQ Architectural & Foliage .GLB Pack (fast same-origin load!)
+  const loadLocalHQ = (url) => new Promise((res) => gltfLoader.load(url, (g) => {
+    const root = g.scene;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        const mn = String(m.name || '').toLowerCase();
+        if (m.map) m.map.anisotropy = texBank.aniso;
+        if (/frond|leaf/.test(mn)) {
+          m.alphaTest = 0.42;
+          m.transparent = false;
+          m.depthWrite = true;
+          m.side = THREE.DoubleSide;
+          m.roughness = 0.72;
+          m.needsUpdate = true;
+        } else if (/lamp_steel|lamp_trim|gantry_steel/.test(mn)) {
+          m.envMapIntensity = 1.45;
+        }
+      });
+    });
+    res(root);
+  }, undefined, () => res(null)));
+
+  const [hqLamp, hqPalm, hqOak, hqGantry, hqBarrier] = await Promise.all([
+    loadLocalHQ(LOCAL_MODELS.streetLamp),
+    loadLocalHQ(LOCAL_MODELS.palm),
+    loadLocalHQ(LOCAL_MODELS.oak),
+    loadLocalHQ(LOCAL_MODELS.startGantry),
+    loadLocalHQ(LOCAL_MODELS.jerseyBarrier),
+  ]);
+  if (isCancelled(token)) return null;
+
+  // Gooseneck Boulevard Streetlamps (oriented over road centerline!) + Lush Urban Park Plazas
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.5, metalness: 0.7 });
-  const placeLamp = (px, pz) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.2, 6), poleMat);
-    post.position.set(px, 3.6, pz); group.add(post);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 6, 6), lampBulbMat);
-    bulb.position.set(px, 7.3, pz); group.add(bulb);
-    addSolidPole(px, 0, pz, 0.22, 7.2);
+  const placeLamp = (px, pz, aimX = 0, aimZ = pz) => {
+    if (hqLamp) {
+      const lamp = hqLamp.clone(true);
+      lamp.position.set(px, 0, pz);
+      lamp.rotation.y = Math.atan2(-(aimX - px), -(aimZ - pz));
+      lamp.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (m && /lamp_lens/.test(String(m.name || ''))) {
+            const cm = m.clone();
+            cm.emissive = new THREE.Color(0xffd27a);
+            cm.emissiveIntensity = 0.35;
+            o.material = cm;
+            lampMats.push(cm);
+          }
+        });
+      });
+      group.add(lamp);
+    } else {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.2, 6), poleMat);
+      post.position.set(px, 3.6, pz); group.add(post);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 6, 6), lampBulbMat);
+      bulb.position.set(px, 7.3, pz); group.add(bulb);
+    }
+    addSolidPole(px, 0, pz, 0.24, 7.6);
   };
-  const lampCount = isTouchDevice ? 32 : 52;
+  const lampCount = isTouchDevice ? 28 : 48;
   for (let i = 0; i < lampCount; i++) {
     const a = (i / lampCount) * Math.PI * 2;
-    const lx = Math.cos(a) * (HIGHWAY_RING + 13), lz = Math.sin(a) * (HIGHWAY_RING + 13);
-    placeLamp(THREE.MathUtils.clamp(lx, -HIGHWAY_RING - 14, HIGHWAY_RING + 14), THREE.MathUtils.clamp(lz, -HIGHWAY_RING - 14, HIGHWAY_RING + 14));
+    const lx = THREE.MathUtils.clamp(Math.cos(a) * (HIGHWAY_RING + 13), -HIGHWAY_RING - 14, HIGHWAY_RING + 14);
+    const lz = THREE.MathUtils.clamp(Math.sin(a) * (HIGHWAY_RING + 13), -HIGHWAY_RING - 14, HIGHWAY_RING + 14);
+    placeLamp(lx, lz, lx * 0.85, lz * 0.85);
   }
-  // Warm boulevard streetlamps lining downtown avenues!
+  // Architectural gooseneck streetlamps lining downtown avenues pointing over the asphalt!
   for (let d = -HIGHWAY_RING + 36; d <= HIGHWAY_RING - 36; d += 44) {
     if (Math.abs(d) < 20 || Math.abs(Math.abs(d) - AVE_POS) < 20) continue;
-    placeLamp(ROAD_W / 2 + 1.8, d); placeLamp(-ROAD_W / 2 - 1.8, d);
-    placeLamp(d, ROAD_W / 2 + 1.8); placeLamp(d, -ROAD_W / 2 - 1.8);
+    placeLamp(ROAD_W / 2 + 1.8, d, 0, d);
+    placeLamp(-ROAD_W / 2 - 1.8, d, 0, d);
+    placeLamp(d, ROAD_W / 2 + 1.8, d, 0);
+    placeLamp(d, -ROAD_W / 2 - 1.8, d, 0);
   }
+
   // Lush green pocket park lawns & wooden benches framing downtown plaza blocks
   const parkGrassMat = new THREE.MeshStandardMaterial({ color: 0x4b7d3a, roughness: 0.94 });
   const benchMat = new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.85 });
   const parkTrees = [];
+  const placeOak = (tx, tz, sc) => {
+    if (hqOak) {
+      const oak = hqOak.clone(true);
+      oak.position.set(tx, 0, tz);
+      oak.scale.setScalar(sc);
+      oak.rotation.y = (tx * 0.37 + tz * 0.71) % (Math.PI * 2);
+      oak.traverse((o) => { if (o.isMesh) { o.castShadow = !isTouchDevice; o.receiveShadow = true; } });
+      group.add(oak);
+    } else {
+      parkTrees.push([tx, 0, tz, sc * 0.82]);
+    }
+    addSolidPole(tx, 0, tz, 0.42 * sc, 7.2);
+  };
   [[-26, -26], [26, -26], [-26, 26], [26, 26]].forEach(([px, pz]) => {
     const lawn = new THREE.Mesh(new THREE.BoxGeometry(22, 0.16, 22), parkGrassMat);
     lawn.position.set(px, 0.08, pz); lawn.receiveShadow = true; group.add(lawn);
     const bench = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 0.9), benchMat);
     bench.position.set(px, 0.42, pz + 7.5); group.add(bench);
-    parkTrees.push([px - 5.5, 0, pz - 5.5, 0.78], [px + 5.5, 0, pz - 5.5, 0.72]);
-    addSolidPole(px - 5.5, 0, pz - 5.5, 0.36, 6.5);
-    addSolidPole(px + 5.5, 0, pz - 5.5, 0.36, 6.5);
+    placeOak(px - 5.5, pz - 5.5, 0.96);
+    placeOak(px + 5.5, pz - 5.5, 0.88);
   });
-  texBank.buildForest(parkTrees, 0x3f8236, group, true);
 
-  // 11. Realistic Alpha-Cutout Forest on Surrounding Hills & Boulevard Trees (ALL SOLID!)
+  // 11. Blender 5.3 Boulevard Oaks & Coastal Palms + Fast Distant Alpha-Cutout Hillside Forest (ALL SOLID!)
   const streetTrees = [];
-  for (let z = -HIGHWAY_RING + 24; z <= HIGHWAY_RING - 24; z += 28) {
+  const placePalm = (tx, tz, sc = 1.0) => {
+    if (!hqPalm) return false;
+    const p = hqPalm.clone(true);
+    p.position.set(tx, 0, tz);
+    p.scale.setScalar(sc);
+    p.rotation.y = (tx * 0.19 + tz * 0.43) % (Math.PI * 2);
+    p.traverse((o) => { if (o.isMesh) { o.castShadow = !isTouchDevice; o.receiveShadow = true; } });
+    group.add(p);
+    addSolidPole(tx, 0, tz, 0.36, 7.5);
+    return true;
+  };
+  for (let z = -HIGHWAY_RING + 24; z <= HIGHWAY_RING - 24; z += 32) {
     if (Math.abs(z) < 22 || Math.abs(Math.abs(z) - AVE_POS) < 22) continue;
-    streetTrees.push([-ROAD_W / 2 - 2.6, 0, z, 0.92], [ROAD_W / 2 + 2.6, 0, z, 0.96]);
-    addSolidPole(-ROAD_W / 2 - 2.6, 0, z, 0.42, 7.5);
-    addSolidPole(ROAD_W / 2 + 2.6, 0, z, 0.42, 7.5);
+    if (hqOak) {
+      // Alternate lush Blender 5.3 oaks & California coastal palms along the hero boulevard!
+      if (Math.abs(z) % 64 < 32 && hqPalm) {
+        placePalm(-ROAD_W / 2 - 2.8, z, 0.92 + ((Math.abs(z) * 7) % 10) * 0.02);
+        placePalm(ROAD_W / 2 + 2.8, z, 0.96 + ((Math.abs(z) * 11) % 10) * 0.02);
+      } else {
+        placeOak(-ROAD_W / 2 - 2.8, z, 1.02);
+        placeOak(ROAD_W / 2 + 2.8, z, 1.08);
+      }
+    } else {
+      streetTrees.push([-ROAD_W / 2 - 2.6, 0, z, 0.92], [ROAD_W / 2 + 2.6, 0, z, 0.96]);
+      addSolidPole(-ROAD_W / 2 - 2.6, 0, z, 0.42, 7.5);
+      addSolidPole(ROAD_W / 2 + 2.6, 0, z, 0.42, 7.5);
+    }
   }
-  texBank.buildForest(streetTrees, 0x3c7638, group, true);
+  if (hqPalm) {
+    // Iconic Los Bay coastal beachfront palm promenade!
+    for (let z = -HIGHWAY_RING + 10; z <= HIGHWAY_RING - 10; z += 28) {
+      placePalm(CITY_HALF - 40, z, 1.0 + ((Math.abs(z) * 3) % 8) * 0.035);
+    }
+    for (let x = -HIGHWAY_RING + 36; x <= HIGHWAY_RING - 36; x += 52) {
+      if (Math.abs(x) < 24 || Math.abs(Math.abs(x) - AVE_POS) < 22) continue;
+      placePalm(x, HIGHWAY_RING + 16, 1.05);
+      placePalm(x, -HIGHWAY_RING - 16, 1.02);
+    }
+  }
+  if (parkTrees.length) texBank.buildForest(parkTrees, 0x3f8236, group, true);
+  if (streetTrees.length) texBank.buildForest(streetTrees, 0x3c7638, group, true);
 
   const hillTrees = [];
   const hCount = isTouchDevice ? 190 : 340;
@@ -782,44 +888,70 @@ export async function buildLosBayCity(ctx) {
     res(g.scene);
   }, undefined, () => res(null)));
 
-  // Crisp Steel Start/Finish Gantry at Downtown Plaza (replaces z-fighting inflatable arch!)
-  const sgStart = new THREE.Group();
-  sgStart.position.set(0, 0, -12);
-  for (const sx of [-9.4, 9.4]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 8.4, 0.65), steelMat);
-    p.position.set(sx, 4.2, 0); sgStart.add(p);
+  // Crisp Blender 5.3 Start/Finish Gantry Arch spanning Downtown Plaza (frames hero showroom camera!)
+  if (hqGantry) {
+    const gantry = hqGantry.clone(true);
+    gantry.position.set(0, 0, -12);
+    gantry.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = !isTouchDevice;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (m && /gantry_led/.test(String(m.name || ''))) {
+          const cm = m.clone();
+          cm.emissive = new THREE.Color(0x6ad8ff);
+          cm.emissiveIntensity = 1.65;
+          o.material = cm;
+          lampMats.push(cm);
+        }
+      });
+    });
+    group.add(gantry);
+    addStaticBox(-9.65, 4.8, -12, 1.8, 9.6, 2.4, 0, 0, 0.2);
+    addStaticBox(9.65, 4.8, -12, 1.8, 9.6, 2.4, 0, 0, 0.2);
+  } else {
+    const sgStart = new THREE.Group();
+    sgStart.position.set(0, 0, -12);
+    for (const sx of [-9.4, 9.4]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.65, 8.4, 0.65), steelMat);
+      p.position.set(sx, 4.2, 0); sgStart.add(p);
+    }
+    const sbBox = new THREE.Mesh(new THREE.BoxGeometry(19.6, 2.2, 0.5), steelMat);
+    sbBox.position.set(0, 7.6, 0); sgStart.add(sbBox);
+    const startMat = new THREE.MeshBasicMaterial({ map: texBank.billboards[0], side: THREE.FrontSide });
+    const sf1 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf1.position.set(0, 7.6, 0.28);
+    const sf2 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf2.position.set(0, 7.6, -0.28); sf2.rotation.y = Math.PI;
+    sgStart.add(sf1, sf2);
+    group.add(sgStart);
   }
-  const sbBox = new THREE.Mesh(new THREE.BoxGeometry(19.6, 2.2, 0.5), steelMat);
-  sbBox.position.set(0, 7.6, 0); sgStart.add(sbBox);
-  const startMat = new THREE.MeshBasicMaterial({ map: texBank.billboards[0], side: THREE.FrontSide });
-  const sf1 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf1.position.set(0, 7.6, 0.28);
-  const sf2 = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 1.9), startMat); sf2.position.set(0, 7.6, -0.28); sf2.rotation.y = Math.PI;
-  sgStart.add(sf1, sf2);
-  group.add(sgStart);
+
+  // Blender 5.3 Concrete Jersey Barriers along coastal bridge approaches & plaza chicane (SOLID!)
+  if (hqBarrier) {
+    const placeBarrier = (bx, bz, ry = 0) => {
+      const c = hqBarrier.clone(true);
+      c.position.set(bx, 0.04, bz);
+      c.rotation.y = ry;
+      group.add(c);
+      addStaticBox(bx, 0.5, bz, 4.2, 0.96, 0.72, ry, 0, 0.35);
+    };
+    for (const z of [-10.2, 10.2]) {
+      for (let x = HIGHWAY_RING + 20; x <= CITY_HALF - 52; x += 6.0) placeBarrier(x, z, 0);
+    }
+    [[-16, -34, Math.PI / 2], [16, -34, Math.PI / 2], [-16, 46, Math.PI / 2], [16, 46, Math.PI / 2]].forEach(([bx, bz, ry]) => placeBarrier(bx, bz, ry));
+  }
 
   Promise.all([
-    loadGlb(`${PROPS_CDN}/palm_tree_small.glb`),
     loadGlb(`${PROPS_CDN}/bus_shelter.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/pavement-fountain.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/building-garage.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/building-small-a.glb`),
     loadGlb(`${KENNEY_CITY_CDN}/building-small-b.glb`),
     loadGlb(`${PROPS_CDN}/light_tower.glb`),
-    loadGlb(`${PROPS_CDN}/concrete_barrier.glb`),
     loadGlb(`${PROPS_CDN}/flowering_bush.glb`),
     loadGlb(`${PROPS_CDN}/street_trash_bin.glb`),
-  ]).then(([palm, bus, fountain, garage, bSmallA, bSmallB, lTower, barrier, bush, bin]) => {
+  ]).then(([bus, fountain, garage, bSmallA, bSmallB, lTower, bush, bin]) => {
     if (isCancelled(token)) return;
-    if (palm) {
-      for (let z = -HIGHWAY_RING + 10; z <= HIGHWAY_RING - 10; z += 36) {
-        const c = palm.clone(true);
-        c.position.set(CITY_HALF - 40, 0, z);
-        c.scale.setScalar(2.4);
-        c.rotation.y = z * 0.13;
-        group.add(c);
-        addSolidPole(CITY_HALF - 40, 0, z, 0.36, 6.2);
-      }
-    }
     if (bus) {
       [[-ROAD_W / 2 - 2.6, -42, Math.PI / 2], [ROAD_W / 2 + 2.6, 48, -Math.PI / 2], [-64, AVE_POS + 10, 0]].forEach(([bx, bz, ry]) => {
         const c = bus.clone(true);
@@ -857,14 +989,6 @@ export async function buildLosBayCity(ctx) {
         const t = lTower.clone(true); t.position.set(lx, 0, lz); t.rotation.y = ry; t.scale.setScalar(2.6); group.add(t);
         addSolidPole(lx, 0, lz, 1.3, 9.0);
       });
-    }
-    // Concrete Crash Barriers along bridge approaches
-    if (barrier) {
-      for (const z of [-10, 10]) {
-        for (let x = HIGHWAY_RING + 18; x <= CITY_HALF - 50; x += 9) {
-          const c = barrier.clone(true); c.position.set(x, 0.06, z); c.rotation.y = Math.PI / 2; c.scale.setScalar(1.3); group.add(c);
-        }
-      }
     }
     // Lush flowering bushes & trash bins framing downtown pocket parks
     if (bush) {

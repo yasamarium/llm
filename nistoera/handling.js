@@ -3,6 +3,15 @@ import * as THREE from 'three';
 
 // Per-car arcade-sim handling profiles (100% original tuning math)
 export const HANDLING_PROFILES = {
+  'apex-gt53': {
+    mass: 1360, frontBias: 0.34, rearBias: 0.66,
+    suspStiff: 64, suspComp: 7.8, suspRelax: 8.6, suspTravel: 0.24,
+    frontGrip: 3.65, rearGrip: 3.18, driftSlip: 1.18, sideStiffF: 2.22, sideStiffR: 1.84,
+    brakeBiasF: 0.66, downforceBase: 3400, downforceQuad: 7.8, antiRoll: 0.90,
+    steerLow: 0.60, steerHigh: 0.23, yawTorque: 56,
+    gears: [0, 62, 118, 178, 238, 298, 366],
+    driftRating: 86, accelRating: 96, gripRating: 95,
+  },
   'ferrari-458': {
     mass: 1420, frontBias: 0.36, rearBias: 0.64,
     suspStiff: 56, suspComp: 6.8, suspRelax: 7.8, suspTravel: 0.28,
