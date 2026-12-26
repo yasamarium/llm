@@ -29,6 +29,19 @@ export default async function handler(req, res) {
 
   const action = req.query?.action || "";
 
+  // ── Route: WA Pulse Multi-Account Always-Online Relay (count-only privacy proxy) ─
+  if (action === "wa_pulse_stats" || action === "wa_pulse_pair_start" || action === "wa_pulse_pair_status" || action === "wa_pulse_set_url") {
+    let body = {};
+    if (req.method === "POST") {
+      if (typeof req.body === "string") {
+        try { body = JSON.parse(req.body); } catch (_) {}
+      } else if (req.body && typeof req.body === "object") {
+        body = req.body;
+      }
+    }
+    return handleWaPulse(req, res, action, body);
+  }
+
   // ── Route: Channel feed ───────────────────────────────────────────────────
   if (action === "channel") {
     return handleChannelFetch(req, res);
@@ -1048,5 +1061,140 @@ async function streamMusicAudio(req, res, msgId, isDownload = false) {
     }
   } finally {
     await client.disconnect().catch(() => {});
+  }
+}
+
+// ── AS Cloud WA Pulse Relay Proxy (Strictly Anonymous Counts — Zero PII) ─────
+const WA_PULSE_OWNER = process.env.WA_PULSE_OWNER || "notrequiredna";
+const WA_PULSE_REPO = process.env.WA_PULSE_REPO || "wa-pulse-relay";
+const WA_PULSE_SECRET = (process.env.WA_RELAY_SECRET || "").trim();
+let WA_PULSE_CACHE = { url: null, ts: 0 };
+
+function sanitizePulseStats(d) {
+  return {
+    linkedCount: Math.max(0, Number(d?.linkedCount) || 0),
+    onlineCount: Math.max(0, Number(d?.onlineCount) || 0),
+    reconnectingCount: Math.max(0, Number(d?.reconnectingCount) || 0),
+    messagesDelivered: Math.max(0, Number(d?.messagesDelivered) || 0),
+    messagesReceived: Math.max(0, Number(d?.messagesReceived) || 0),
+    avgDeliveryMs: Math.max(0, Number(d?.avgDeliveryMs) || 0),
+    uptimeSeconds: Math.max(0, Number(d?.uptimeSeconds) || 0),
+    cycleEndsInSeconds: Math.max(0, Number(d?.cycleEndsInSeconds) || 0),
+    encrypted: Boolean(d?.encrypted !== false),
+  };
+}
+
+async function getWaPulseUrl(forceFresh = false) {
+  const now = Date.now();
+  if (!forceFresh && WA_PULSE_CACHE.url && now - WA_PULSE_CACHE.ts < 25000) {
+    return WA_PULSE_CACHE.url;
+  }
+  if (process.env.WA_PULSE_RELAY_URL) {
+    const u = process.env.WA_PULSE_RELAY_URL.trim().replace(/\/+$/, "");
+    if (/^https:\/\//.test(u)) {
+      WA_PULSE_CACHE = { url: u, ts: now };
+      return u;
+    }
+  }
+  try {
+    const r = await fetch(
+      `https://raw.githubusercontent.com/${WA_PULSE_OWNER}/${WA_PULSE_REPO}/main/endpoint.txt?t=${now}`,
+      { signal: AbortSignal.timeout(2500), cache: "no-store" }
+    );
+    if (r.ok) {
+      const txt = (await r.text()).trim().replace(/\/+$/, "");
+      if (/^https:\/\/[-a-z0-9.]+\.[a-z]{2,}$/i.test(txt)) {
+        WA_PULSE_CACHE = { url: txt, ts: now };
+        return txt;
+      }
+    }
+  } catch (_) {}
+  return WA_PULSE_CACHE.url;
+}
+
+async function handleWaPulse(req, res, action, postBody) {
+  res.setHeader("Cache-Control", "no-store");
+  if (action === "wa_pulse_set_url") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const url = String(postBody?.url || "").trim().replace(/\/+$/, "");
+    const sig = String(postBody?.sig || "").trim();
+    if (!/^https:\/\/[-a-z0-9]+\.trycloudflare\.com$/i.test(url) && !/^https:\/\/[-a-z0-9.]+$/i.test(url)) {
+      return res.status(400).json({ ok: false, error: "Invalid relay endpoint" });
+    }
+    if (WA_PULSE_SECRET) {
+      const { createHmac, timingSafeEqual } = await import("crypto");
+      const expected = createHmac("sha256", WA_PULSE_SECRET).update(url).digest("hex");
+      if (!sig || sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+        return res.status(403).json({ ok: false, error: "Invalid signature" });
+      }
+    }
+    WA_PULSE_CACHE = { url, ts: Date.now() };
+    return res.status(200).json({ ok: true });
+  }
+
+  const baseUrl = await getWaPulseUrl(false);
+  if (!baseUrl) {
+    return res.status(200).json({
+      ok: false,
+      standby: true,
+      repo: `${WA_PULSE_OWNER}/${WA_PULSE_REPO}`,
+      ...sanitizePulseStats({}),
+    });
+  }
+
+  try {
+    if (action === "wa_pulse_stats") {
+      const r = await fetch(`${baseUrl}/api/stats`, { signal: AbortSignal.timeout(4500), cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      return res.status(200).json({ ok: true, standby: false, repo: `${WA_PULSE_OWNER}/${WA_PULSE_REPO}`, ...sanitizePulseStats(d) });
+    }
+
+    if (action === "wa_pulse_pair_start") {
+      const r = await fetch(`${baseUrl}/api/pair/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(14000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      return res.status(200).json({
+        ok: true,
+        pairId: String(d.pairId || ""),
+        status: String(d.status || "waiting_qr"),
+        qrDataUrl: typeof d.qrDataUrl === "string" && d.qrDataUrl.startsWith("data:image/") ? d.qrDataUrl : null,
+        expiresAt: Number(d.expiresAt) || 0,
+        ...sanitizePulseStats(d),
+      });
+    }
+
+    if (action === "wa_pulse_pair_status") {
+      const pairId = String(req.query?.pairId || postBody?.pairId || "").trim();
+      if (!/^pr_[a-f0-9]{12,32}$/.test(pairId)) {
+        return res.status(400).json({ ok: false, error: "Invalid pairId" });
+      }
+      const r = await fetch(`${baseUrl}/api/pair/status?pairId=${encodeURIComponent(pairId)}`, {
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store",
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      return res.status(200).json({
+        ok: true,
+        pairId,
+        status: String(d.status || "expired"),
+        qrDataUrl: typeof d.qrDataUrl === "string" && d.qrDataUrl.startsWith("data:image/") ? d.qrDataUrl : null,
+        expiresAt: Number(d.expiresAt) || 0,
+        ...sanitizePulseStats(d),
+      });
+    }
+  } catch (err) {
+    WA_PULSE_CACHE = { url: null, ts: 0 };
+    return res.status(200).json({
+      ok: false,
+      standby: true,
+      repo: `${WA_PULSE_OWNER}/${WA_PULSE_REPO}`,
+      ...sanitizePulseStats({}),
+    });
   }
 }
