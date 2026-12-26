@@ -289,8 +289,8 @@
     .t-btn.brake { height: 76px; background: rgba(255,59,48,0.26); border-color: rgba(255,59,48,0.62); }
     .t-btn.nitro { background: rgba(10,132,255,0.28); border-color: rgba(10,132,255,0.62); }
 
-    .hud.touch-on .speedo { bottom: auto; top: 210px; right: 14px; min-width: 156px; padding: 10px 13px; }
-    .hud.touch-on .speedo-num { font-size: 32px; }
+    .hud.touch-on .speedo { bottom: auto; top: 72px; left: 10px; right: auto; min-width: 118px; padding: 8px 11px; border-radius: 14px; }
+    .hud.touch-on .speedo-num { font-size: 28px; }
     .hud.touch-on .hud-bottom-left { display: none; }
 
     .toast {
@@ -306,14 +306,15 @@
       .start-brand h1 { font-size: 22px; }
       .start-hints { display: none; }
       .minimap-box canvas { width: 88px; height: 88px; }
-      .speedo { bottom: auto; top: 150px; right: 10px; min-width: 122px; padding: 8px 11px; border-radius: 15px; }
-      .speedo-num { font-size: 26px; }
+      .speedo, .hud.touch-on .speedo { bottom: auto; top: 78px; left: 10px; right: auto; min-width: 108px; padding: 7px 10px; border-radius: 14px; }
+      .speedo-num, .hud.touch-on .speedo-num { font-size: 24px; }
+      .speedo-gear { width: 26px; height: 26px; font-size: 13px; border-radius: 8px; }
       .hud-bottom-left { display: none; }
-      .hud-top-left { top: 10px; left: 10px; max-width: 55vw; }
+      .hud-top-left { top: 10px; left: 10px; max-width: 50vw; }
       .hud-top-right { top: 10px; right: 10px; }
-      .hud-actions-row { max-width: 46vw; }
-      .btn-sm { padding: 5px 8px; font-size: 10px; }
-      .pill { padding: 4px 8px; font-size: 9.5px; }
+      .hud-actions-row { max-width: 48vw; }
+      .btn-sm { padding: 5px 7px; font-size: 9.5px; }
+      .pill { padding: 4px 7px; font-size: 9.5px; }
     }
   </style>
   <script src="/gate.js"></script>
@@ -327,8 +328,8 @@
   <div id="loadingScreen" class="loading-screen">
     <img src="/icons/as-nistoera.svg" alt="NistoEra" class="load-logo">
     <div>
-      <div class="load-title">NISTOERA 3.0</div>
-      <div class="load-sub">Los Bay City &bull; AI Traffic &bull; F1 Circuits &bull; WASM</div>
+      <div class="load-title">NISTOERA 4.0</div>
+      <div class="load-sub">Blender 5.3 PBR &bull; Los Bay City &bull; F1 Circuits &bull; WASM</div>
     </div>
     <div class="load-bar"><div id="loadFill" class="load-fill"></div></div>
     <div id="loadStatus" class="load-status">Initializing WebAssembly Engine...</div>
@@ -340,8 +341,8 @@
       <div class="start-brand">
         <img src="/icons/as-nistoera.svg" alt="NistoEra">
         <div>
-          <h1>NISTOERA 3.0</h1>
-          <span id="startMapLabel">Los Bay City &bull; Open World</span>
+          <h1>NISTOERA 4.0</h1>
+          <span id="startMapLabel">Blender 5.3 PBR &bull; Los Bay City</span>
         </div>
       </div>
       <a href="/" class="btn-glass">Back to Portal</a>
@@ -409,7 +410,7 @@
 
     <div class="hud-bottom-left">
       <div class="car-badge">
-        <strong id="hudCarName">Ferrari 458 Italia</strong>
+        <strong id="hudCarName">NistoEra GT-53 Apex</strong>
         <span id="hudCamName">Chase Cam</span>
       </div>
     </div>

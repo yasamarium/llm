@@ -440,19 +440,19 @@ export class WorldFX {
       buildingMats.forEach((m) => m.emissiveIntensity = 0.02);
       lampMats.forEach((m) => { m.color.setHex(0x9ca3af); if ('emissiveIntensity' in m) m.emissiveIntensity = 0.25; });
     } else if (mood === 'night') {
-      u.uTop.value.setHex(0x020511); u.uMid.value.setHex(0x0b1634); u.uHorizon.value.setHex(0x1f2b4d); u.uGround.value.setHex(0x070b18);
-      u.uCloudLit.value.setHex(0x3b4d7c); u.uCloudShade.value.setHex(0x0b1122); u.uCloudAmt.value = 0.36; u.uCirrusAmt.value = 0.22;
-      u.uSunDir.value.set(-0.42, 0.36, -0.83).normalize(); u.uMoonDir.value.copy(u.uSunDir.value); u.uSunCol.value.setHex(0x8db2ff);
+      u.uTop.value.setHex(0x01030b); u.uMid.value.setHex(0x070f26); u.uHorizon.value.setHex(0x131d38); u.uGround.value.setHex(0x050812);
+      u.uCloudLit.value.setHex(0x2e3f6e); u.uCloudShade.value.setHex(0x080d1a); u.uCloudAmt.value = 0.36; u.uCirrusAmt.value = 0.22;
+      u.uSunDir.value.set(-0.42, 0.36, -0.83).normalize(); u.uMoonDir.value.copy(u.uSunDir.value); u.uSunCol.value.setHex(0x82a8ff);
       u.uStars.value = 1.0; u.uNight.value = 1.0; u.uSunset.value = 0; u.uStorm.value = 0; u.uFogAmt.value = 0;
-      sunLight.color.setHex(0x88b0ff); sunLight.intensity = 0.72;
-      hemiLight.color.setHex(0x30457d); hemiLight.groundColor.setHex(0x141620); hemiLight.intensity = 0.72;
-      if (rimLight) { rimLight.color.setHex(0x5274bd); rimLight.intensity = 0.45; }
-      this.scene.fog.color.setHex(0x18223d); this.scene.fog.density = 0.00098;
-      this.scene.background = new THREE.Color(0x070d20);
-      renderer.toneMappingExposure = 1.24;
+      sunLight.color.setHex(0x7aa4f8); sunLight.intensity = 0.42;
+      hemiLight.color.setHex(0x243666); hemiLight.groundColor.setHex(0x0c0e16); hemiLight.intensity = 0.36;
+      if (rimLight) { rimLight.color.setHex(0x4a6bb5); rimLight.intensity = 0.42; }
+      this.scene.fog.color.setHex(0x10182e); this.scene.fog.density = 0.00105;
+      this.scene.background = new THREE.Color(0x050918);
+      renderer.toneMappingExposure = 1.12;
       this.sunFlare.visible = false; // Real cratered moon + corona rendered in sky shader!
-      buildingMats.forEach((m) => m.emissiveIntensity = 0.95);
-      lampMats.forEach((m) => { m.color.setHex(0xffe7aa); if ('emissiveIntensity' in m) m.emissiveIntensity = 3.6; });
+      buildingMats.forEach((m) => m.emissiveIntensity = 1.18);
+      lampMats.forEach((m) => { m.color.setHex(0xffe7aa); if ('emissiveIntensity' in m) m.emissiveIntensity = 4.2; });
     } else if (mood === 'storm') {
       u.uTop.value.setHex(0x111a26); u.uMid.value.setHex(0x233040); u.uHorizon.value.setHex(0x49586b); u.uGround.value.setHex(0x182028);
       u.uCloudLit.value.setHex(0x738499); u.uCloudShade.value.setHex(0x1a222c); u.uCloudAmt.value = 0.96; u.uCirrusAmt.value = 0.0;

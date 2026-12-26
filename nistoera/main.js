@@ -339,8 +339,8 @@ function setHeadlights(on) {
   if (currentCarModel) {
     const fl = currentCarModel.getObjectByName('lights');
     if (fl?.material && 'emissive' in fl.material) {
-      fl.material.emissive.setHex(headlightsOn ? 0xddeeff : (currentCarDef.id === 'apex-gt53' ? 0xcce8ff : 0x000000));
-      fl.material.emissiveIntensity = headlightsOn ? 3.8 : (currentCarDef.id === 'apex-gt53' ? 1.15 : 0);
+      fl.material.emissive.setHex(headlightsOn ? 0xddeeff : (currentCarDef.id === 'apex-gt53' ? 0xd4eeff : 0x000000));
+      fl.material.emissiveIntensity = headlightsOn ? 4.2 : (currentCarDef.id === 'apex-gt53' ? 1.85 : 0);
     }
   }
   $('btnHudLights')?.classList.toggle('active', headlightsOn);
@@ -377,8 +377,8 @@ async function loadCarModel(carDef, customLabel = null) {
   if (carDef.id === 'apex-gt53') {
     const bodyMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(currentPaintHex), metalness: 0.90, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.015, envMapIntensity: 1.85 });
     const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b121c, metalness: 0.18, roughness: 0.03, clearcoat: 1.0, reflectivity: 0.95, transparent: true, opacity: 0.80, envMapIntensity: 1.8 });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0xdff2ff, emissiveIntensity: 1.2, roughness: 0.06 });
-    const tailMat = new THREE.MeshStandardMaterial({ color: 0xb80b0b, emissive: 0xff1616, emissiveIntensity: 1.35, roughness: 0.10 });
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0xdff2ff, emissiveIntensity: 1.85, roughness: 0.05 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xc20c0c, emissive: 0xff1616, emissiveIntensity: 2.0, roughness: 0.08 });
     brakeLightMats.push(tailMat);
 
     // Upgrade embedded Blender 5.3 PBR textures (woven carbon, drilled rotors, forged alloy rims)
@@ -1223,7 +1223,7 @@ function animate(now) {
     else w.obj.rotation.x = wheelSpinAngle;
   }
   const braking = brake || handbrake;
-  for (let i = 0; i < brakeLightMats.length; i++) if ('emissiveIntensity' in brakeLightMats[i]) brakeLightMats[i].emissiveIntensity = braking ? 3.2 : (headlightsOn ? 1.1 : 0.45);
+  for (let i = 0; i < brakeLightMats.length; i++) if ('emissiveIntensity' in brakeLightMats[i]) brakeLightMats[i].emissiveIntensity = braking ? 4.0 : (headlightsOn ? 2.4 : 1.75);
   if (nitroFlameL && nitroFlameR) {
     const fOp = wantsNitro ? (0.78 + Math.random() * 0.22) : 0;
     nitroFlameL.material.opacity = fOp; nitroFlameR.material.opacity = fOp;
