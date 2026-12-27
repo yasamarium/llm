@@ -50,8 +50,6 @@
     { "source": "/d/:id*", "destination": "/api/upload?action=drive_view&id=:id*" },
     { "source": "/f/:id*", "destination": "/api/upload?action=drive_view&folder=:id*" },
     { "source": "/sparkle", "destination": "/sparkle.html" },
-    { "source": "/pulse", "destination": "/pulse.html" },
-    { "source": "/wa-online", "destination": "/pulse.html" },
     { "source": "/c/:file*", "destination": "/api/upload?action=cdn_serve&file=:file*" },
     { "source": "/site/:site", "destination": "/api/deploy?site=:site" },
     { "source": "/site/:site/", "destination": "/api/deploy?site=:site" },
