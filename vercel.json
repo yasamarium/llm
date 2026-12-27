@@ -47,6 +47,8 @@
     { "source": "/nistoera", "destination": "/nistoera.html" },
     { "source": "/giftforjiwoo", "destination": "/giftforjiwoo/index.html" },
     { "source": "/giftforjiwoo/", "destination": "/giftforjiwoo/index.html" },
+    { "source": "/emi", "destination": "/emi/index.html" },
+    { "source": "/emi/", "destination": "/emi/index.html" },
     { "source": "/d/:id*", "destination": "/api/upload?action=drive_view&id=:id*" },
     { "source": "/f/:id*", "destination": "/api/upload?action=drive_view&folder=:id*" },
     { "source": "/sparkle", "destination": "/sparkle.html" },
