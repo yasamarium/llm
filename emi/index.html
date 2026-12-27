@@ -620,9 +620,9 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
 }
 @keyframes miniFall{0%{transform:translate3d(0,0,0);opacity:.15}15%{opacity:.85}100%{transform:translate3d(var(--sx,14px),360px,0);opacity:.15}}
 .win-tip{
-  position:absolute;left:8px;top:8px;z-index:4;
+  position:absolute;right:8px;top:8px;z-index:4;
   padding:4px 9px;border-radius:999px;font:700 9.5px/1 "Fredoka","Nunito",sans-serif;
-  background:rgba(12,18,36,.68);color:#ffebb0;border:1px solid rgba(255,217,112,.5);
+  background:rgba(12,18,36,.72);color:#ffebb0;border:1px solid rgba(255,217,112,.52);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;
 }
 .photo-cap{
@@ -664,7 +664,7 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
 }
 
 .orn4{
-  --base-r:-6deg;position:absolute;left:-20%;top:-4%;width:44%;height:auto;z-index:5;
+  --base-r:-6deg;position:absolute;left:-25%;top:-8%;width:42%;height:auto;z-index:5;
   transform-origin:50% 10%;filter:drop-shadow(0 8px 12px rgba(0,0,0,.22));
   animation:ornSwing 3.4s ease-in-out infinite alternate;
 }
@@ -722,7 +722,7 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
 .xc.p2{--base-r:3deg;animation:stkFloat 3.3s ease-in-out -.9s infinite}
 .xc.p3{--base-r:6deg;animation:stkFloat 2.6s ease-in-out -1.5s infinite}
 
-.ny-note-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;justify-content:center;max-width:94vw;margin-top:12px;transform:rotate(-.5deg);transition:transform .35s var(--ease-spring);z-index:4}
+.ny-note-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;justify-content:center;max-width:94vw;margin-top:26px;transform:rotate(-.5deg);transition:transform .35s var(--ease-spring);z-index:4}
 .ny-note-wrap:hover{transform:rotate(0) scale(1.01)}
 .ny-note{
   position:relative;width:min(94vw,540px);max-height:clamp(142px,26vh,235px);overflow-y:auto;
@@ -736,7 +736,7 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
   -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 5%,#000 94%,transparent 100%);
 }
 .ny-note p{margin:0}.ny-note p+p{margin-top:.7em}
-.xn-bow{position:absolute;width:clamp(54px,12vw,76px);left:50%;top:-34px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:5}
+.xn-bow{position:absolute;width:clamp(46px,9.5vw,64px);left:50%;top:-29px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:5}
 .read-bar{position:absolute;left:18px;right:18px;top:9px;height:3px;border-radius:999px;background:rgba(168,118,52,.18);overflow:hidden;z-index:6;pointer-events:none}
 .read-bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#16264f,#e09a32);transition:width .12s linear}
 
@@ -784,6 +784,7 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
   gap:8px;
 }
 #skyView .slide-bg{
+  inset:-8%;
   background-image:url(/emi/assets/bg-moon-clouds.webp);
   background-position:center 38%;
   filter:brightness(.82) saturate(1.12);
@@ -791,11 +792,11 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
 #skyView::after{
   background:radial-gradient(ellipse at 50% 34%,rgba(40,62,118,.18) 0%,rgba(8,12,26,.28) 54%,rgba(3,5,12,.72) 100%);
 }
-#skyCanvas{
+#skyView > #skyCanvas{
   position:absolute;inset:0;width:100%;height:100%;z-index:2;cursor:crosshair;touch-action:manipulation;
 }
-.sky-head{
-  position:relative;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;
+#skyView > .sky-head{
+  position:relative;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;
 }
 .sky-year{
   font:700 clamp(38px,11vw,68px)/1 "Cormorant Garamond",Georgia,serif;
@@ -814,15 +815,15 @@ body.final-theme .dock-btn.active{background:rgba(255,217,112,.92);color:#20160c
   color:rgba(255,244,214,.84);text-shadow:0 2px 8px rgba(0,0,0,.75);
   padding:4px 12px;border-radius:999px;background:rgba(6,10,22,.46);border:1px solid rgba(255,217,112,.3);
 }
-.sky-bottom{
-  position:relative;z-index:5;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:10px;
+#skyView > .sky-bottom{
+  position:relative;z-index:7;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:10px;
 }
-.sky-stk{
-  position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:4;
+#skyView > .sky-stk{
+  position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:6;
   pointer-events:auto;cursor:pointer;filter:drop-shadow(0 8px 14px rgba(0,0,0,.65));
 }
-.sky-stk.left{left:clamp(6px,3vw,28px);width:clamp(64px,16vw,96px);--base-r:-5deg;animation:stkFloat 3.8s ease-in-out infinite}
-.sky-stk.right{right:clamp(6px,3vw,28px);width:clamp(62px,15.5vw,92px);--base-r:5deg;animation:stkFloat 4.2s ease-in-out -.9s infinite}
+#skyView > .sky-stk.left{left:clamp(22px,4vw,48px);width:clamp(68px,15vw,98px);--base-r:-5deg;animation:stkFloat 3.8s ease-in-out infinite}
+#skyView > .sky-stk.right{right:clamp(22px,4vw,48px);width:clamp(66px,14.5vw,94px);--base-r:5deg;animation:stkFloat 4.2s ease-in-out -.9s infinite}
 .sky-controls-row{
   display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;z-index:5;
 }
@@ -1022,7 +1023,7 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   .stk-left{width:clamp(66px,18vw,96px);left:6px}
   .stk-right{width:clamp(72px,19vw,104px);right:6px}
   .vframe{--v:clamp(158px,54vw,222px);padding:6px 6px 14px}
-  .orn4{left:-15%;width:42%}
+  .orn4{left:-22%;top:-7%;width:40%}
   .sparkler-wrap{right:-11%;width:38%}
   .teddy4{left:2px;width:clamp(50px,13.5vw,72px)}
   .gift4{right:2px;width:clamp(52px,14vw,74px)}
@@ -1038,8 +1039,8 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
   .m-polaroid{width:62px}
   .pal-btn{padding:6px 8px;font-size:10px}
   .wave-btn{padding:8px 11px;font-size:10.5px}
-  .sky-stk.left{width:clamp(50px,14vw,68px);bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
-  .sky-stk.right{width:clamp(48px,13.5vw,66px);bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
+  #skyView > .sky-stk.left{left:14px;width:clamp(54px,14.5vw,70px);bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+  #skyView > .sky-stk.right{right:14px;width:clamp(52px,14vw,68px);bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
   .rx-btn{width:31px;height:31px;font-size:15.5px}
   #finalVol{width:54px}
   .fc-prog{width:40px}
@@ -1913,16 +1914,17 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
     }));
   };
   const launchRocket = (targetX, targetY, silent = false) => {
-    const startX = clamp(targetX + (Math.random() - 0.5) * 80, 24, Math.max(24, skyW - 24));
-    const tx = clamp(targetX, 32, Math.max(32, skyW - 32));
-    const ty = clamp(targetY, 64, Math.max(90, skyH * 0.62));
+    const startX = clamp(targetX + (Math.random() - 0.5) * 64, 32, Math.max(32, skyW - 32));
+    const startY = Math.round(skyH * 0.72);
+    const tx = clamp(targetX, 36, Math.max(36, skyW - 36));
+    const ty = clamp(targetY, 72, Math.max(100, skyH * 0.52));
     const pal = SKY_PALS[curSkyPal];
     rockets.push({
-      x: startX, y: skyH + 10,
+      x: startX, y: startY,
       tx, ty,
-      vx: (tx - startX) / 34,
-      vy: (ty - (skyH + 10)) / 34,
-      life: 0, maxLife: 34,
+      vx: (tx - startX) / 28,
+      vy: (ty - startY) / 28,
+      life: 0, maxLife: 28,
       color: pal[Math.floor(Math.random() * pal.length)],
       trail: [], silent
     });
@@ -1973,18 +1975,31 @@ body.final-theme #toast{background:rgba(22,16,14,.88);color:#f6ead2;border-color
         skyCtx.restore();
       }
 
-      // Launching rockets
+      // Launching rockets (soft tapering spark tails from horizon)
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.trail.push({ x: r.x, y: r.y });
-        if (r.trail.length > 10) r.trail.shift();
+        if (r.trail.length > 9) r.trail.shift();
         r.x += r.vx; r.y += r.vy; r.life++;
-        skyCtx.strokeStyle = r.color;
-        skyCtx.lineWidth = 2;
-        skyCtx.beginPath();
-        r.trail.forEach((pt, idx) => { if (idx === 0) skyCtx.moveTo(pt.x, pt.y); else skyCtx.lineTo(pt.x, pt.y); });
-        skyCtx.lineTo(r.x, r.y);
-        skyCtx.stroke();
+        for (let t = 1; t < r.trail.length; t++) {
+          const frac = t / r.trail.length;
+          skyCtx.save();
+          skyCtx.globalAlpha = frac * 0.72 * Math.min(1, r.life / 5);
+          skyCtx.strokeStyle = r.color;
+          skyCtx.lineWidth = 1.2 + frac * 1.6;
+          skyCtx.lineCap = 'round';
+          skyCtx.beginPath();
+          skyCtx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
+          skyCtx.lineTo(r.trail[t].x, r.trail[t].y);
+          skyCtx.stroke();
+          skyCtx.restore();
+        }
+        skyCtx.save();
+        skyCtx.fillStyle = '#fffbe8';
+        skyCtx.shadowColor = r.color;
+        skyCtx.shadowBlur = 10;
+        skyCtx.beginPath(); skyCtx.arc(r.x, r.y, 2.2, 0, Math.PI * 2); skyCtx.fill();
+        skyCtx.restore();
         if (r.life >= r.maxLife) {
           explodeRocket(r.x, r.y, r.color, r.silent);
           rockets.splice(i, 1);
