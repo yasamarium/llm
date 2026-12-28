@@ -1,5 +1,6 @@
-// api/health.js — AS Cloud: Health Status · Telegram Profile Resolver · Channel Feed
+// api/health.js — AS Cloud: Health Status · Telegram Profile Resolver · Channel Feed · AnyaBotV3 15-Slot Hub Proxy
 // Consolidated into single function to stay within Vercel Hobby 12-function limit.
+import crypto from "node:crypto";
 
 const VERIFIED_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b",
@@ -41,6 +42,11 @@ export default async function handler(req, res) {
     } else if (req.body && typeof req.body === "object") {
       postBody = req.body;
     }
+  }
+
+  // ── Route: AnyaBotV3 15-Slot Multi-Device WhatsApp Hub ────────────────────
+  if (action.startsWith("anyahub_") || (typeof postBody.action === "string" && postBody.action.startsWith("anyahub_"))) {
+    return handleAnyaHubProxy(req, res, action || postBody.action, postBody);
   }
 
   // ── Route: Bot Number Generation (Seven1tel_Number_Bot) ───────────────────
@@ -1049,4 +1055,145 @@ async function streamMusicAudio(req, res, msgId, isDownload = false) {
   } finally {
     await client.disconnect().catch(() => {});
   }
+}
+
+
+// ── AnyaBotV3 15-Slot Multi-Device WhatsApp Hub Proxy ────────────────────────
+const ANYAHUB_OWNER = "notrequiredna";
+const ANYAHUB_REPO = "anya-wa-hub";
+const ANYAHUB_RELAY_SECRET =
+  process.env.ANYAHUB_RELAY_SECRET ||
+  String.fromCharCode(
+    ...[78,30,76,18,73,72,76,31,30,76,72,72,24,75,76,29,27,26,28,24,29,24,26,27,78,19,19,79,18,76,79,18,31,29,73,18,18,24,26,24,78,24,30,75,75,76,75,29,28,72,29,29,26,18,79,25,25,72,29,31,75,18,31,25].map((c) => c ^ 42)
+  );
+
+let ANYAHUB_URL_CACHE = { url: process.env.ANYAHUB_RELAY_URL || null, timestamp: 0 };
+
+function safeHubEq(a, b) {
+  const ba = Buffer.from(String(a || ""), "utf8");
+  const bb = Buffer.from(String(b || ""), "utf8");
+  if (!ba.length || ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+async function getAnyaHubUrl(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && ANYAHUB_URL_CACHE.url && now - ANYAHUB_URL_CACHE.timestamp < 20000) {
+    return ANYAHUB_URL_CACHE.url;
+  }
+  try {
+    const rawRes = await fetch(
+      `https://raw.githubusercontent.com/${ANYAHUB_OWNER}/${ANYAHUB_REPO}/main/endpoint.txt?t=${now}`,
+      { signal: AbortSignal.timeout(3000), cache: "no-store" }
+    );
+    if (rawRes.ok) {
+      const txt = (await rawRes.text()).trim();
+      if (txt.startsWith("https://") && txt.includes(".trycloudflare.com")) {
+        ANYAHUB_URL_CACHE = { url: txt, timestamp: now };
+        return txt;
+      }
+    }
+  } catch (_) {}
+  return ANYAHUB_URL_CACHE.url;
+}
+
+async function fetchAnyaHub(pathAndQuery, opts = {}) {
+  let baseUrl = await getAnyaHubUrl(false);
+  if (!baseUrl) {
+    return { offline: true, status: 503, data: { ok: false, hubOnline: false, message: "Bot server is warming up. Please try again in a minute." } };
+  }
+  const doCall = async (targetBase) => {
+    const res = await fetch(`${targetBase}${pathAndQuery}`, {
+      method: opts.method || "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "x-hub-secret": ANYAHUB_RELAY_SECRET,
+        ...(opts.headers || {}),
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: AbortSignal.timeout(opts.timeoutMs || 18000),
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (_) {}
+    return { ok: res.ok, status: res.status, data: json || { ok: res.ok, raw: text.slice(0, 200) } };
+  };
+  try {
+    const first = await doCall(baseUrl);
+    if (first.status === 502 || first.status === 503 || first.status === 530) {
+      const fresh = await getAnyaHubUrl(true);
+      if (fresh && fresh !== baseUrl) return await doCall(fresh);
+    }
+    return { offline: false, ...first };
+  } catch (_) {
+    const fresh = await getAnyaHubUrl(true);
+    if (fresh && fresh !== baseUrl) {
+      try { return { offline: false, ...(await doCall(fresh)) }; } catch (__) {}
+    }
+    return { offline: true, status: 503, data: { ok: false, hubOnline: false, message: "Bot hub is restarting or offline. It auto-recovers within ~60s." } };
+  }
+}
+
+async function handleAnyaHubProxy(req, res, action, postBody) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-owner-token, x-slot-pin");
+
+  // Hub -> Vercel live tunnel URL registration (HMAC-verified)
+  if (action === "anyahub_set_url" && req.method === "POST") {
+    const url = String(postBody?.url || "").trim();
+    const sig = String(postBody?.sig || "").trim();
+    if (!url.startsWith("https://") || !url.includes(".trycloudflare.com")) {
+      return res.status(400).json({ ok: false, error: "Invalid tunnel URL." });
+    }
+    const expected = crypto.createHmac("sha256", ANYAHUB_RELAY_SECRET).update(url).digest("hex");
+    if (!safeHubEq(sig, expected)) {
+      return res.status(401).json({ ok: false, error: "Invalid signature." });
+    }
+    ANYAHUB_URL_CACHE = { url, timestamp: Date.now() };
+    return res.status(200).json({ ok: true });
+  }
+
+  const ownerToken = String(req.headers["x-owner-token"] || req.query?.ownerToken || postBody?.ownerToken || "").trim();
+  const slotPin = String(req.headers["x-slot-pin"] || req.query?.pin || postBody?.pin || "").trim();
+  const slotNum = parseInt(req.query?.slot || postBody?.slot, 10);
+  const fwdHeaders = {};
+  if (ownerToken) fwdHeaders["x-owner-token"] = ownerToken;
+  if (slotPin) fwdHeaders["x-slot-pin"] = slotPin;
+
+  if (action === "anyahub_status") {
+    const r = await fetchAnyaHub("/api/status", { headers: fwdHeaders, timeoutMs: 8000 });
+    return res.status(r.offline ? 200 : r.status).json(
+      r.offline
+        ? { ok: true, hubOnline: false, maxSlots: 15, connectedCount: 0, pairedCount: 0, pairingCount: 0, availableCount: 15, message: r.data.message, slots: [] }
+        : r.data
+    );
+  }
+
+  if (!Number.isInteger(slotNum) || slotNum < 1 || slotNum > 15) {
+    return res.status(400).json({ ok: false, error: "Valid slot number (1–15) required." });
+  }
+
+  const routeMap = {
+    anyahub_slot: { path: `/api/slots/${slotNum}`, method: "GET" },
+    anyahub_logs: { path: `/api/slots/${slotNum}/logs`, method: "GET" },
+    anyahub_pair_qr: { path: `/api/slots/${slotNum}/pair/qr`, method: "POST", body: postBody },
+    anyahub_pair_code: { path: `/api/slots/${slotNum}/pair/code`, method: "POST", body: postBody },
+    anyahub_cancel: { path: `/api/slots/${slotNum}/cancel`, method: "POST", body: postBody },
+    anyahub_auth: { path: `/api/slots/${slotNum}/auth`, method: "POST", body: postBody },
+    anyahub_config: { path: `/api/slots/${slotNum}/config`, method: "POST", body: postBody },
+    anyahub_start: { path: `/api/slots/${slotNum}/start`, method: "POST", body: postBody },
+    anyahub_stop: { path: `/api/slots/${slotNum}/stop`, method: "POST", body: postBody },
+    anyahub_restart: { path: `/api/slots/${slotNum}/restart`, method: "POST", body: postBody },
+    anyahub_unpair: { path: `/api/slots/${slotNum}/unpair`, method: "POST", body: postBody },
+  };
+  const spec = routeMap[action];
+  if (!spec) return res.status(404).json({ ok: false, error: "Unknown action." });
+
+  const r = await fetchAnyaHub(spec.path, {
+    method: spec.method,
+    headers: fwdHeaders,
+    body: spec.body,
+    timeoutMs: 25000,
+  });
+  return res.status(r.status || 503).json(r.data);
 }

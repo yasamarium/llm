@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Anya WA Bot • 15-Slot Multi-Device Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/icons/as-services.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="description" content="Connect up to 15 isolated WhatsApp Bot instances on one high-speed AS Cloud hub using Pairing Code or QR Code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="/gate.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #050507;
+      --surface: #0b0b0e;
+      --card: #101014;
+      --elevated: #17171d;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --muted: #8e8e98;
+      --wa: #25d366;
+      --wa-dim: rgba(37, 211, 102, 0.14);
+      --wa-border: rgba(37, 211, 102, 0.34);
+      --amber: #f5b942;
+      --amber-dim: rgba(245, 185, 66, 0.14);
+      --danger: #ff4f45;
+      --danger-dim: rgba(255, 79, 69, 0.14);
+      --blue: #4ea1ff;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient subtle top glow */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -160px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(980px, 120vw);
+      height: 360px;
+      background: radial-gradient(ellipse at center, rgba(37, 211, 102, 0.09) 0%, transparent 68%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .navbar {
+      height: 58px;
+      padding: 0 20px;
+      background: rgba(5, 5, 7, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      gap: 10px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 14.5px; letter-spacing: -0.2px;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: var(--wa-dim); border: 1px solid var(--wa-border);
+      color: var(--wa);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); border-color: var(--border-strong); }
+    .nav-btn:active { transform: scale(0.97); }
+    .nav-btn.primary {
+      background: var(--wa); color: #05160c; border-color: var(--wa); font-weight: 700;
+    }
+    .nav-btn.primary:hover { filter: brightness(1.06); background: var(--wa); }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Hero header */
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+      flex-shrink: 0;
+    }
+    .dot.online { background: var(--wa); box-shadow: 0 0 10px var(--wa); animation: pulse 2s ease-in-out infinite; }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.off { background: var(--danger); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+    .hero h1 {
+      font-size: clamp(24px, 4.4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 560px;
+    }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Stats strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .stat-value { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; font-family: var(--mono); }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+    .bar-track {
+      height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08);
+      overflow: hidden; margin-top: 2px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--wa); transition: width 0.4s var(--ease); }
+
+    /* Offline Banner */
+    .hub-banner {
+      display: none;
+      align-items: center; justify-content: space-between; gap: 14px;
+      padding: 13px 16px; border-radius: 12px; margin-bottom: 20px;
+      background: var(--amber-dim); border: 1px solid rgba(245, 185, 66, 0.3);
+      color: #ffe2a3; font-size: 13px; line-height: 1.45;
+      flex-wrap: wrap;
+    }
+    .hub-banner.show { display: flex; }
+
+    /* Section Header */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .section-head h2 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .legend { display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* 15-Slot Grid */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .slot-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease), border-color 0.18s ease, background 0.18s ease;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      min-height: 124px;
+    }
+    .slot-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      background: var(--elevated);
+    }
+    .slot-card.available { border-style: dashed; border-color: rgba(255,255,255,0.13); }
+    .slot-card.available:hover { border-color: var(--wa-border); background: rgba(37, 211, 102, 0.04); }
+    .slot-card.connected { border-color: var(--wa-border); }
+    .slot-card.mine { box-shadow: inset 0 0 0 1px rgba(78, 161, 255, 0.35); }
+    .slot-card.pairing { border-color: rgba(245, 185, 66, 0.42); }
+    .slot-card.error { border-color: rgba(255, 79, 69, 0.4); }
+
+    .slot-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .slot-num { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+    .slot-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10.5px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+    }
+    .slot-pill.connected { background: var(--wa-dim); color: #69f09c; }
+    .slot-pill.pairing, .slot-pill.starting, .slot-pill.restarting { background: var(--amber-dim); color: #ffd475; }
+    .slot-pill.error { background: var(--danger-dim); color: #ff8c85; }
+    .slot-pill.mine { background: rgba(78,161,255,0.16); color: #8bc2ff; }
+
+    .slot-name {
+      font-size: 13.5px; font-weight: 650; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .slot-meta {
+      margin-top: auto;
+      font-size: 11.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-family: var(--mono);
+    }
+    .slot-cta {
+      color: var(--wa); font-family: var(--font); font-weight: 600; font-size: 11.5px;
+    }
+
+    /* Info row */
+    .features-strip {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .feat-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 5px; }
+    .feat-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    /* Modal / Drawer */
+    .modal-back {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    }
+    .modal-back.open {
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transition: opacity 0.22s ease, visibility 0s linear 0s;
+    }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.7);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.26s var(--ease);
+    }
+    .modal-back.open .modal { transform: translateY(0) scale(1); }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .modal-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .close-btn {
+      width: 32px; height: 32px; border-radius: 9px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--text); font-size: 18px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .close-btn:hover { background: rgba(255,255,255,0.12); }
+
+    /* Mode Tabs (Pairing Code / QR Code) */
+    .seg-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .seg-tab {
+      border: 0; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 9px 12px; border-radius: 9px; cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .seg-tab.active { background: var(--elevated); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 600; color: #c7c7d1; margin-bottom: 6px;
+    }
+    .input {
+      width: 100%; height: 42px; padding: 0 12px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: 13.5px; outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus { border-color: var(--wa-border); }
+    .input.mono { font-family: var(--mono); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    details.opts {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 14px;
+    }
+    details.opts summary {
+      cursor: pointer; font-size: 12.5px; font-weight: 600; color: #d5d5de;
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    details.opts summary::-webkit-details-marker { display: none; }
+    details.opts[open] summary { margin-bottom: 12px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; font-size: 12.5px;
+    }
+    .toggle {
+      position: relative; width: 38px; height: 22px; display: inline-block; flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle span {
+      position: absolute; inset: 0; border-radius: 999px; background: rgba(255,255,255,0.14);
+      cursor: pointer; transition: background 0.18s ease;
+    }
+    .toggle span::after {
+      content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+      border-radius: 50%; background: #fff; transition: transform 0.18s var(--ease);
+    }
+    .toggle input:checked + span { background: var(--wa); }
+    .toggle input:checked + span::after { transform: translateX(16px); }
+
+    .btn {
+      width: 100%; height: 42px; border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--text);
+      font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.11); }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.wa { background: var(--wa); color: #05160c; border-color: var(--wa); }
+    .btn.wa:hover { filter: brightness(1.06); background: var(--wa); }
+    .btn.danger { background: var(--danger-dim); color: #ff8c85; border-color: rgba(255,79,69,0.34); }
+    .btn.danger:hover { background: rgba(255,79,69,0.22); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* Live pairing stage */
+    .pair-stage {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 14px; text-align: center;
+      margin-bottom: 14px;
+    }
+    .pair-code-box {
+      font-family: var(--mono);
+      font-size: clamp(26px, 7vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--wa);
+      background: rgba(37, 211, 102, 0.08);
+      border: 1px solid var(--wa-border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      margin: 12px 0 10px;
+      user-select: all;
+      cursor: pointer;
+    }
+    .qr-frame {
+      width: 248px; height: 248px; margin: 12px auto;
+      background: #ffffff; border-radius: 14px; padding: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .qr-frame img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 6px; }
+    .spinner {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.12);
+      border-top-color: var(--wa);
+      animation: spin 0.75s linear infinite;
+      margin: 14px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps-list {
+      text-align: left; font-size: 12px; color: var(--muted);
+      line-height: 1.65; margin-top: 10px; padding-left: 18px;
+    }
+    .err-msg {
+      background: var(--danger-dim); border: 1px solid rgba(255,79,69,0.34);
+      color: #ff9c96; font-size: 12.5px; padding: 10px 12px; border-radius: 10px;
+      margin-bottom: 12px; line-height: 1.45; display: none;
+    }
+    .err-msg.show { display: block; }
+
+    /* Logs box */
+    .logs-box {
+      background: #060608; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.6;
+      color: #b8c0cc; max-height: 220px; overflow-y: auto;
+      white-space: pre-wrap; word-break: break-word; margin-top: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
+      z-index: 200; padding: 10px 16px; border-radius: 11px;
+      background: #18181f; border: 1px solid var(--border-strong);
+      color: var(--text); font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s var(--ease);
+      max-width: calc(100vw - 32px); text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .features-strip { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .navbar { padding: 0 12px; }
+      .nav-hide-sm { display: none; }
+      .container { padding: 20px 12px 54px; }
+      .slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .slot-card { padding: 12px; min-height: 112px; }
+      .field-row { grid-template-columns: 1fr; }
+      .qr-frame { width: 216px; height: 216px; }
+      .btn-row-3 { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="/anyabot" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </div>
+        <span>Anya WA Bot</span>
+      </a>
+    </div>
+    <nav class="nav-right">
+      <a href="/" class="nav-btn nav-hide-sm">AI Chat</a>
+      <a href="/services" class="nav-btn nav-hide-sm">Services</a>
+      <button type="button" class="nav-btn" id="refreshBtn" title="Refresh Hub">↻ Refresh</button>
+      <button type="button" class="nav-btn primary" id="navConnectBtn">+ Connect</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow" id="hubStatusPill">
+          <span class="dot" id="hubDot"></span>
+          <span id="hubStatusText">Checking hub status…</span>
+        </div>
+        <h1>Multi-Device WhatsApp Bot Hub</h1>
+        <p>Run up to <strong>15 isolated AnyaBotV3 devices</strong> on one dedicated AS Cloud server. Link instantly via <strong>8-digit pairing code</strong> or <strong>QR code</strong> with encrypted auto-resume across 5-hour cycles.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="nav-btn primary" id="heroConnectBtn" style="padding:10px 16px;font-size:13.5px;">+ Connect Device</button>
+      </div>
+    </section>
+
+    <div class="hub-banner" id="hubBanner">
+      <span id="hubBannerText">The bot hub is starting up or temporarily unreachable. It automatically reconnects within a minute.</span>
+      <button type="button" class="nav-btn" id="retryBtn">Retry now</button>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Connected Devices</span>
+        <span class="stat-value" id="statConnected">0 / 15</span>
+        <div class="bar-track"><div class="bar-fill" id="slotBar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Available Slots</span>
+        <span class="stat-value" id="statFree">15</span>
+        <span class="stat-sub" id="statPairing">0 pairing right now</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Server Memory</span>
+        <span class="stat-value" id="statMem">—</span>
+        <div class="bar-track"><div class="bar-fill" id="memBar" style="width:0%;background:var(--blue)"></div></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Auto-Restart Cycle</span>
+        <span class="stat-value" id="statCycle">—</span>
+        <span class="stat-sub" id="statUptime">Uptime: —</span>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>Device Slots (01 – 15)</h2>
+      <div class="legend">
+        <span><i class="dot online"></i> Connected</span>
+        <span><i class="dot warn"></i> Pairing / Starting</span>
+        <span><i class="dot"></i> Available</span>
+      </div>
+    </div>
+
+    <section class="slots-grid" id="slotsGrid" aria-label="15 WhatsApp bot slots"></section>
+
+    <section class="features-strip">
+      <div class="feat-card">
+        <h3>Fully Isolated Instances</h3>
+        <p>Every slot runs its own AnyaBotV3 session, prefix, sticker pack, owner number, and local database so 15 people stay completely independent.</p>
+      </div>
+      <div class="feat-card">
+        <h3>Code &amp; QR Pairing</h3>
+        <p>Link straight from your phone with an 8-digit pairing code (no second screen needed) or scan a live-refreshing QR code in seconds.</p>
+      </div>
+      <div class="feat-card">
+        <h3>Private Slot PINs</h3>
+        <p>Other visitors never see your phone number or bot details. Protect your slot with a management PIN to edit settings, view logs, or unlink anytime.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Connect / Pair Modal -->
+  <div class="modal-back" id="pairModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="pairTitle">Connect WhatsApp Bot</div>
+          <div class="modal-sub" id="pairSub">Slot 01 • Isolated AnyaBotV3 instance</div>
+        </div>
+        <button type="button" class="close-btn" id="closePairBtn" aria-label="Close">×</button>
+      </div>
+
+      <div class="err-msg" id="pairErr"></div>
+
+      <div id="pairFormView">
+        <div class="seg-tabs" role="tablist">
+          <button type="button" class="seg-tab active" data-mode="code" id="tabCode">Pairing Code</button>
+          <button type="button" class="seg-tab" data-mode="qr" id="tabQr">QR Code</button>
+        </div>
+
+        <div id="codePane">
+          <div class="field">
+            <label for="pairPhone">WhatsApp Number (with country code)</label>
+            <input type="tel" id="pairPhone" class="input mono" placeholder="919876543210" autocomplete="off" inputmode="numeric">
+            <div class="hint">Digits only with country code — e.g. 91 for India, 1 for US. No spaces or +.</div>
+          </div>
+        </div>
+
+        <div id="qrPane" style="display:none;">
+          <div class="hint" style="margin-bottom:12px;font-size:12.5px;color:#c7c7d1;">
+            A fresh scannable QR code will appear right here. Scan it using <strong>WhatsApp → Linked Devices → Link a device</strong>.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pairPin">Slot Management PIN (4–12 chars)</label>
+          <input type="password" id="pairPin" class="input mono" placeholder="e.g. 4829" maxlength="12" autocomplete="new-password">
+          <div class="hint">Used if you switch browsers/devices and want to manage or unlink your bot.</div>
+        </div>
+
+        <details class="opts">
+          <summary><span>Bot Customization (Optional)</span><span>▾</span></summary>
+          <div class="field-row">
+            <div class="field">
+              <label for="pairBotName">Bot Name</label>
+              <input type="text" id="pairBotName" class="input" placeholder="ANYEN" maxlength="32">
+            </div>
+            <div class="field">
+              <label for="pairPrefix">Command Prefix</label>
+              <input type="text" id="pairPrefix" class="input mono" value="/" maxlength="3">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pairOwnerName">Owner Name</label>
+              <input type="text" id="pairOwnerName" class="input" placeholder="Your name" maxlength="32">
+            </div>
+            <div class="field">
+              <label for="pairPack">Sticker Pack</label>
+              <input type="text" id="pairPack" class="input" placeholder="ANYEN" maxlength="32">
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span>Enable Pro Mode commands</span>
+            <label class="toggle"><input type="checkbox" id="pairProMode"><span></span></label>
+          </div>
+        </details>
+
+        <button type="button" class="btn wa" id="startPairBtn">Get 8-Digit Pairing Code</button>
+      </div>
+
+      <div id="pairLiveView" style="display:none;">
+        <div class="pair-stage" id="pairStageContent">
+          <div class="spinner"></div>
+          <div style="font-size:13.5px;font-weight:600;">Initializing WhatsApp socket…</div>
+        </div>
+        <button type="button" class="btn danger" id="cancelPairBtn">Cancel Pairing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock PIN Modal -->
+  <div class="modal-back" id="pinModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="pinTitle">Unlock Slot</div>
+          <div class="modal-sub">Enter the slot PIN to manage this device.</div>
+        </div>
+        <button type="button" class="close-btn" id="closePinBtn" aria-label="Close">×</button>
+      </div>
+      <div class="err-msg" id="pinErr"></div>
+      <div class="field">
+        <label for="unlockPinInput">Management PIN</label>
+        <input type="password" id="unlockPinInput" class="input mono" placeholder="Enter PIN" maxlength="12">
+      </div>
+      <button type="button" class="btn wa" id="unlockPinBtn">Unlock Slot</button>
+    </div>
+  </div>
+
+  <!-- Manage Slot Modal -->
+  <div class="modal-back" id="manageModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="mTitle">Manage Slot 01</div>
+          <div class="modal-sub" id="mSub">Connected • •••• 0000</div>
+        </div>
+        <button type="button" class="close-btn" id="closeManageBtn" aria-label="Close">×</button>
+      </div>
+
+      <div class="err-msg" id="mErr"></div>
+
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">
+        <div class="stat-card" style="padding:10px 12px;">
+          <span class="stat-label">Status</span>
+          <span class="stat-value" id="mStatus" style="font-size:13px;">—</span>
+        </div>
+        <div class="stat-card" style="padding:10px 12px;">
+          <span class="stat-label">Uptime</span>
+          <span class="stat-value" id="mUptime" style="font-size:13px;">—</span>
+        </div>
+        <div class="stat-card" style="padding:10px 12px;">
+          <span class="stat-label">RAM</span>
+          <span class="stat-value" id="mMem" style="font-size:13px;">—</span>
+        </div>
+      </div>
+
+      <div class="btn-row-3" style="margin-bottom:14px;">
+        <button type="button" class="btn" id="mRestartBtn">↻ Restart</button>
+        <button type="button" class="btn" id="mToggleRunBtn">Stop</button>
+        <button type="button" class="btn" id="mLogsBtn">Logs</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="mBotName">Bot Name</label>
+          <input type="text" id="mBotName" class="input" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="mPrefix">Prefix</label>
+          <input type="text" id="mPrefix" class="input mono" maxlength="3">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="mOwnerName">Owner Name</label>
+          <input type="text" id="mOwnerName" class="input" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="mPack">Sticker Pack</label>
+          <input type="text" id="mPack" class="input" maxlength="32">
+        </div>
+      </div>
+      <div class="toggle-row" style="margin-bottom:10px;">
+        <span>Pro Mode commands</span>
+        <label class="toggle"><input type="checkbox" id="mProMode"><span></span></label>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" class="btn wa" id="mSaveBtn">Save &amp; Restart</button>
+        <button type="button" class="btn danger" id="mUnpairBtn">Unlink Slot</button>
+      </div>
+
+      <div class="logs-box" id="mLogsBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const TOKEN_KEY = 'as_anyabot_owner_token_v1';
+      const PINS_KEY = 'as_anyabot_slot_pins_v1';
+
+      function getOwnerToken() {
+        let tok = localStorage.getItem(TOKEN_KEY);
+        if (!tok || tok.length < 16) {
+          const arr = new Uint8Array(24);
+          crypto.getRandomValues(arr);
+          tok = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+          localStorage.setItem(TOKEN_KEY, tok);
+        }
+        return tok;
+      }
+
+      function getSavedPins() {
+        try { return JSON.parse(localStorage.getItem(PINS_KEY) || '{}'); } catch { return {}; }
+      }
+      function saveSlotPin(slot, pin) {
+        if (!pin) return;
+        const map = getSavedPins();
+        map[String(slot)] = String(pin);
+        try { localStorage.setItem(PINS_KEY, JSON.stringify(map)); } catch {}
+      }
+      function clearSlotPin(slot) {
+        const map = getSavedPins();
+        delete map[String(slot)];
+        try { localStorage.setItem(PINS_KEY, JSON.stringify(map)); } catch {}
+      }
+
+      const OWNER_TOKEN = getOwnerToken();
+      let hubState = { hubOnline: false, maxSlots: 15, slots: [] };
+      let activeSlot = 1;
+      let pairMode = 'code';
+      let pairPollTimer = null;
+      let statusTimer = null;
+      let managedSlotData = null;
+
+      let toastTimer = null;
+      function toast(msg, ms = 2400) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+      }
+
+      function fmtDur(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (h > 0) return `${h}h ${m}m`;
+        if (m > 0) return `${m}m ${s % 60}s`;
+        return `${s}s`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      async function api(action, { slot = null, method = 'GET', body = null, pin = '' } = {}) {
+        const headers = { 'Content-Type': 'application/json', 'x-owner-token': OWNER_TOKEN };
+        const effectivePin = pin || (slot ? getSavedPins()[String(slot)] || '' : '');
+        if (effectivePin) headers['x-slot-pin'] = effectivePin;
+
+        const qs = new URLSearchParams({ action });
+        if (slot) qs.set('slot', String(slot));
+        const res = await fetch(`/api/health?${qs.toString()}`, {
+          method,
+          headers,
+          body: method === 'POST' ? JSON.stringify({ ...(body || {}), ...(slot ? { slot } : {}), ...(effectivePin ? { pin: effectivePin } : {}), ownerToken: OWNER_TOKEN }) : undefined,
+          cache: 'no-store',
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        return { ok: res.ok && data.ok !== false, status: res.status, data };
+      }
+
+      function openModal(id) {
+        const m = $(id);
+        m.classList.add('open');
+        m.setAttribute('aria-hidden', 'false');
+      }
+      function closeModal(id) {
+        const m = $(id);
+        m.classList.remove('open');
+        m.setAttribute('aria-hidden', 'true');
+        if (id === 'pairModal') {
+          clearInterval(pairPollTimer);
+          pairPollTimer = null;
+        }
+      }
+
+      function renderSlots() {
+        const grid = $('slotsGrid');
+        const list = Array.isArray(hubState.slots) && hubState.slots.length === 15
+          ? hubState.slots
+          : Array.from({ length: 15 }, (_, i) => ({
+              slot: i + 1,
+              status: 'available',
+              paired: false,
+              ownedByCaller: false,
+              botName: 'Available',
+              prefix: '/',
+              uptimeSec: 0,
+              memoryMb: 0,
+            }));
+
+        grid.innerHTML = list.map((s) => {
+          const pad = String(s.slot).padStart(2, '0');
+          const st = s.status || 'available';
+          const isMine = Boolean(s.ownedByCaller);
+          const isAvail = st === 'available' && !s.paired;
+          const isPairing = ['initializing', 'waiting_qr', 'waiting_code', 'restarting'].includes(st) && !s.paired;
+
+          let pillCls = 'slot-pill';
+          let pillText = 'Free';
+          let cardCls = 'slot-card';
+          if (isAvail) {
+            cardCls += ' available';
+          } else if (st === 'connected') {
+            cardCls += ' connected' + (isMine ? ' mine' : '');
+            pillCls += isMine ? ' mine' : ' connected';
+            pillText = isMine ? 'Your Bot' : 'Live';
+          } else if (isPairing || st === 'starting' || st === 'restarting') {
+            cardCls += ' pairing' + (isMine ? ' mine' : '');
+            pillCls += ' pairing';
+            pillText = isPairing ? 'Pairing' : 'Starting';
+          } else if (st === 'error') {
+            cardCls += ' error';
+            pillCls += ' error';
+            pillText = 'Error';
+          } else {
+            cardCls += isMine ? ' mine' : '';
+            pillText = isMine ? 'Paused' : 'Occupied';
+          }
+
+          const title = isAvail ? 'Open Slot' : (isMine ? (s.botName || 'My Anya Bot') : (isPairing ? 'Pairing in progress' : 'Private Instance'));
+          const bottom = isAvail
+            ? '<span class="slot-cta">+ Connect →</span><span>Ready</span>'
+            : (isMine
+                ? `<span>${escapeHtml(s.prefix || '/')} • ${s.memoryMb ? s.memoryMb + ' MB' : fmtDur(s.uptimeSec)}</span><span class="slot-cta" style="color:var(--blue)">Manage</span>`
+                : `<span>${st === 'connected' ? fmtDur(s.uptimeSec) : 'Locked'}</span><span>PIN</span>`);
+
+          return `
+            <button type="button" class="${cardCls}" data-slot="${s.slot}" aria-label="Slot ${pad}: ${escapeHtml(title)}">
+              <div class="slot-top">
+                <span class="slot-num">#${pad}</span>
+                <span class="${pillCls}">${escapeHtml(pillText)}</span>
+              </div>
+              <div class="slot-name">${escapeHtml(title)}</div>
+              <div class="slot-meta">${bottom}</div>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.slot-card').forEach((card) => {
+          card.addEventListener('click', () => handleSlotClick(Number(card.dataset.slot)));
+        });
+      }
+
+      async function refreshStatus(silent = false) {
+        if (!silent) $('refreshBtn').textContent = '…';
+        try {
+          const r = await api('anyahub_status');
+          if (r.ok && r.data) {
+            hubState = r.data;
+          }
+        } catch {
+          hubState = { ...hubState, hubOnline: false };
+        } finally {
+          $('refreshBtn').textContent = '↻ Refresh';
+        }
+
+        const online = Boolean(hubState.hubOnline);
+        $('hubDot').className = 'dot ' + (online ? 'online' : 'warn');
+        $('hubStatusText').textContent = online
+          ? `Hub Online • ${hubState.connectedCount || 0}/15 Live`
+          : 'Hub Starting / Reconnecting…';
+        $('hubBanner').classList.toggle('show', !online);
+        if (!online && hubState.message) $('hubBannerText').textContent = hubState.message;
+
+        const max = hubState.maxSlots || 15;
+        const conn = hubState.connectedCount || 0;
+        const pairing = hubState.pairingCount || 0;
+        const free = Math.max(0, max - (hubState.pairedCount || 0) - pairing);
+
+        $('statConnected').textContent = `${conn} / ${max}`;
+        $('slotBar').style.width = `${Math.min(100, Math.round((conn / max) * 100))}%`;
+        $('statFree').textContent = String(free);
+        $('statPairing').textContent = `${pairing} pairing right now`;
+
+        if (hubState.memoryTotalMb) {
+          const pct = Math.min(100, Math.round(((hubState.memoryUsedMb || 0) / hubState.memoryTotalMb) * 100));
+          $('statMem').textContent = `${(hubState.memoryUsedMb / 1024).toFixed(1)} GB`;
+          $('memBar').style.width = `${pct}%`;
+        } else {
+          $('statMem').textContent = '—';
+        }
+        $('statCycle').textContent = online ? fmtDur(hubState.cycleRemainingSec) : '—';
+        $('statUptime').textContent = online ? `Uptime: ${fmtDur(hubState.uptimeSec)}` : 'Waiting for runner';
+        renderSlots();
+      }
+
+      function pickFirstFreeSlot() {
+        const list = hubState.slots || [];
+        const free = list.find((s) => s.status === 'available' && !s.paired);
+        return free ? free.slot : 1;
+      }
+
+      async function handleSlotClick(slotNum) {
+        activeSlot = slotNum;
+        const s = (hubState.slots || []).find((x) => x.slot === slotNum) || { slot: slotNum, status: 'available', paired: false };
+
+        if (!hubState.hubOnline) {
+          toast('Hub is still warming up — try again shortly.');
+          return;
+        }
+        if (s.status === 'available' && !s.paired) {
+          openPairModal(slotNum);
+          return;
+        }
+        // Check if caller owns or has saved PIN
+        const check = await api('anyahub_slot', { slot: slotNum });
+        if (check.ok && check.data?.authorized) {
+          const sd = check.data.slot;
+          if (!sd.paired && ['initializing', 'waiting_qr', 'waiting_code', 'restarting'].includes(sd.status)) {
+            openPairModal(slotNum, sd);
+          } else {
+            openManageModal(sd);
+          }
+          return;
+        }
+        // Otherwise prompt for PIN
+        $('pinTitle').textContent = `Unlock Slot ${String(slotNum).padStart(2, '0')}`;
+        $('pinErr').classList.remove('show');
+        $('unlockPinInput').value = '';
+        openModal('pinModal');
+        setTimeout(() => $('unlockPinInput').focus(), 120);
+      }
+
+      function setPairMode(mode) {
+        pairMode = mode;
+        $('tabCode').classList.toggle('active', mode === 'code');
+        $('tabQr').classList.toggle('active', mode === 'qr');
+        $('codePane').style.display = mode === 'code' ? 'block' : 'none';
+        $('qrPane').style.display = mode === 'qr' ? 'block' : 'none';
+        $('startPairBtn').textContent = mode === 'code' ? 'Get 8-Digit Pairing Code' : 'Generate QR Code';
+      }
+
+      function openPairModal(slotNum, resumeSlot = null) {
+        activeSlot = slotNum;
+        $('pairTitle').textContent = `Connect WhatsApp • Slot ${String(slotNum).padStart(2, '0')}`;
+        $('pairSub').textContent = 'Isolated AnyaBotV3 instance • Encrypted persistence';
+        $('pairErr').classList.remove('show');
+        $('pairFormView').style.display = resumeSlot ? 'none' : 'block';
+        $('pairLiveView').style.display = resumeSlot ? 'block' : 'none';
+        setPairMode(resumeSlot?.pairingMode === 'qr' ? 'qr' : 'code');
+        openModal('pairModal');
+        if (resumeSlot) {
+          renderPairStage(resumeSlot);
+          startPairPolling(slotNum);
+        }
+      }
+
+      function renderPairStage(slot) {
+        const el = $('pairStageContent');
+        if (slot.paired) {
+          clearInterval(pairPollTimer);
+          pairPollTimer = null;
+          el.innerHTML = `
+            <div style="font-size:38px;margin-bottom:8px;">✅</div>
+            <div style="font-size:17px;font-weight:700;color:var(--wa);">WhatsApp Connected!</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:6px;">Launching ${escapeHtml(slot.botName || 'AnyaBotV3')} on Slot ${String(slot.slot).padStart(2, '0')} (${escapeHtml(slot.maskedPhone || '')})…</div>
+          `;
+          toast('Device paired successfully!');
+          setTimeout(() => {
+            closeModal('pairModal');
+            refreshStatus(true);
+          }, 1600);
+          return;
+        }
+        if (slot.error) {
+          el.innerHTML = `<div style="color:#ff8c85;font-size:13.5px;font-weight:600;">${escapeHtml(slot.error)}</div>`;
+          return;
+        }
+        if (slot.status === 'waiting_code' && slot.pairingCode) {
+          el.innerHTML = `
+            <div style="font-size:12.5px;color:#c7c7d1;font-weight:600;">Enter this 8-digit code on WhatsApp</div>
+            <div class="pair-code-box" id="copyCodeBox" title="Tap to copy">${escapeHtml(slot.pairingCode)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">Tap code to copy • Expires automatically after 3 min</div>
+            <ol class="steps-list">
+              <li>Open <strong>WhatsApp</strong> on your phone</li>
+              <li>Go to <strong>Linked Devices → Link a device</strong></li>
+              <li>Tap <strong>Link with phone number instead</strong></li>
+              <li>Type the code above to link immediately</li>
+            </ol>
+          `;
+          $('copyCodeBox')?.addEventListener('click', () => {
+            navigator.clipboard?.writeText(slot.pairingCode.replace(/-/g, '')).catch(() => {});
+            toast('Pairing code copied!');
+          });
+          return;
+        }
+        if (slot.status === 'waiting_qr' && slot.qrDataUrl) {
+          el.innerHTML = `
+            <div style="font-size:12.5px;color:#c7c7d1;font-weight:600;">Scan this QR Code in WhatsApp</div>
+            <div class="qr-frame"><img src="${slot.qrDataUrl}" alt="WhatsApp Pairing QR Code"></div>
+            <div style="font-size:11.5px;color:var(--muted);">Auto-refreshes if WhatsApp rotates the QR</div>
+            <ol class="steps-list">
+              <li>Open <strong>WhatsApp → Linked Devices</strong></li>
+              <li>Tap <strong>Link a device</strong> and scan the QR above</li>
+            </ol>
+          `;
+          return;
+        }
+        if (slot.status === 'restarting') {
+          el.innerHTML = `<div class="spinner"></div><div style="font-size:13.5px;font-weight:600;">Finishing handshake with WhatsApp…</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Almost there — keep WhatsApp open for a moment.</div>`;
+          return;
+        }
+        el.innerHTML = `<div class="spinner"></div><div style="font-size:13.5px;font-weight:600;">${pairMode === 'code' ? 'Requesting 8-digit pairing code…' : 'Generating live QR code…'}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Opening secure WhatsApp session…</div>`;
+      }
+
+      function startPairPolling(slotNum) {
+        clearInterval(pairPollTimer);
+        pairPollTimer = setInterval(async () => {
+          const r = await api('anyahub_slot', { slot: slotNum });
+          if (!r.ok) return;
+          if (r.data?.slot) renderPairStage(r.data.slot);
+        }, 1500);
+      }
+
+      async function beginPair() {
+        const errEl = $('pairErr');
+        errEl.classList.remove('show');
+        const pin = $('pairPin').value.trim();
+        if (pin && pin.length < 4) {
+          errEl.textContent = 'PIN must be at least 4 characters (or leave empty for browser-only access).';
+          errEl.classList.add('show');
+          return;
+        }
+        const phone = $('pairPhone').value.replace(/\D/g, '');
+        if (pairMode === 'code' && (phone.length < 7 || phone.length > 16)) {
+          errEl.textContent = 'Enter a valid WhatsApp phone number with country code (7–16 digits, e.g. 919876543210).';
+          errEl.classList.add('show');
+          return;
+        }
+
+        $('startPairBtn').disabled = true;
+        const payload = {
+          phone,
+          pin,
+          botName: $('pairBotName').value.trim() || undefined,
+          prefix: $('pairPrefix').value.trim() || '/',
+          ownerName: $('pairOwnerName').value.trim() || undefined,
+          stickerPack: $('pairPack').value.trim() || undefined,
+          proMode: $('pairProMode').checked,
+        };
+        const r = await api(pairMode === 'code' ? 'anyahub_pair_code' : 'anyahub_pair_qr', {
+          slot: activeSlot,
+          method: 'POST',
+          body: payload,
+          pin,
+        });
+        $('startPairBtn').disabled = false;
+
+        if (!r.ok) {
+          errEl.textContent = r.data?.error || r.data?.message || 'Failed to start pairing.';
+          errEl.classList.add('show');
+          return;
+        }
+        if (pin) saveSlotPin(activeSlot, pin);
+        $('pairFormView').style.display = 'none';
+        $('pairLiveView').style.display = 'block';
+        renderPairStage(r.data.slot || { slot: activeSlot, status: 'initializing' });
+        startPairPolling(activeSlot);
+        refreshStatus(true);
+      }
+
+      function openManageModal(slot) {
+        managedSlotData = slot;
+        activeSlot = slot.slot;
+        $('mTitle').textContent = `Manage Slot ${String(slot.slot).padStart(2, '0')} • ${slot.botName || 'Anya Bot'}`;
+        $('mSub').textContent = `${slot.waName || 'WhatsApp'} ${slot.maskedPhone ? '• ' + slot.maskedPhone : ''}`;
+        $('mStatus').textContent = slot.status || '—';
+        $('mUptime').textContent = slot.uptimeSec ? fmtDur(slot.uptimeSec) : '—';
+        $('mMem').textContent = slot.memoryMb ? `${slot.memoryMb} MB` : '—';
+        $('mToggleRunBtn').textContent = slot.enabled ? 'Stop' : 'Start';
+        $('mBotName').value = slot.botName || '';
+        $('mPrefix').value = slot.prefix || '/';
+        $('mOwnerName').value = slot.ownerName || '';
+        $('mPack').value = slot.stickerPack || '';
+        $('mProMode').checked = Boolean(slot.proMode);
+        $('mErr').classList.remove('show');
+        $('mLogsBox').style.display = 'none';
+        openModal('manageModal');
+      }
+
+      // ── Wire Events ────────────────────────────────────────────────────────
+      $('refreshBtn').addEventListener('click', () => refreshStatus(false));
+      $('retryBtn').addEventListener('click', () => refreshStatus(false));
+      $('navConnectBtn').addEventListener('click', () => openPairModal(pickFirstFreeSlot()));
+      $('heroConnectBtn').addEventListener('click', () => openPairModal(pickFirstFreeSlot()));
+      $('tabCode').addEventListener('click', () => setPairMode('code'));
+      $('tabQr').addEventListener('click', () => setPairMode('qr'));
+      $('startPairBtn').addEventListener('click', beginPair);
+      $('cancelPairBtn').addEventListener('click', async () => {
+        clearInterval(pairPollTimer);
+        await api('anyahub_cancel', { slot: activeSlot, method: 'POST', body: {} });
+        closeModal('pairModal');
+        refreshStatus(true);
+      });
+      $('closePairBtn').addEventListener('click', () => closeModal('pairModal'));
+      $('closePinBtn').addEventListener('click', () => closeModal('pinModal'));
+      $('closeManageBtn').addEventListener('click', () => closeModal('manageModal'));
+      ['pairModal', 'pinModal', 'manageModal'].forEach((id) => {
+        $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
+      });
+
+      $('unlockPinBtn').addEventListener('click', async () => {
+        const pin = $('unlockPinInput').value.trim();
+        if (!pin) return;
+        const r = await api('anyahub_auth', { slot: activeSlot, method: 'POST', body: { pin }, pin });
+        if (!r.ok) {
+          $('pinErr').textContent = r.data?.error || 'Incorrect PIN.';
+          $('pinErr').classList.add('show');
+          return;
+        }
+        saveSlotPin(activeSlot, pin);
+        closeModal('pinModal');
+        openManageModal(r.data.slot);
+      });
+
+      $('mSaveBtn').addEventListener('click', async () => {
+        $('mSaveBtn').disabled = true;
+        const r = await api('anyahub_config', {
+          slot: activeSlot,
+          method: 'POST',
+          body: {
+            botName: $('mBotName').value.trim(),
+            prefix: $('mPrefix').value.trim() || '/',
+            ownerName: $('mOwnerName').value.trim(),
+            stickerPack: $('mPack').value.trim(),
+            proMode: $('mProMode').checked,
+          },
+        });
+        $('mSaveBtn').disabled = false;
+        if (!r.ok) {
+          $('mErr').textContent = r.data?.error || 'Failed to save config.';
+          $('mErr').classList.add('show');
+          return;
+        }
+        toast('Settings saved — restarting slot…');
+        openManageModal(r.data.slot);
+        refreshStatus(true);
+      });
+
+      $('mRestartBtn').addEventListener('click', async () => {
+        const r = await api('anyahub_restart', { slot: activeSlot, method: 'POST', body: {} });
+        if (r.ok) { toast('Bot slot restarting…'); openManageModal(r.data.slot); refreshStatus(true); }
+        else toast(r.data?.error || 'Restart failed.');
+      });
+
+      $('mToggleRunBtn').addEventListener('click', async () => {
+        const action = managedSlotData?.enabled ? 'anyahub_stop' : 'anyahub_start';
+        const r = await api(action, { slot: activeSlot, method: 'POST', body: {} });
+        if (r.ok) {
+          toast(action === 'anyahub_stop' ? 'Bot paused.' : 'Bot starting…');
+          openManageModal(r.data.slot);
+          refreshStatus(true);
+        } else toast(r.data?.error || 'Action failed.');
+      });
+
+      $('mLogsBtn').addEventListener('click', async () => {
+        const box = $('mLogsBox');
+        box.style.display = 'block';
+        box.textContent = 'Loading logs…';
+        const r = await api('anyahub_logs', { slot: activeSlot });
+        if (r.ok && Array.isArray(r.data?.logs)) {
+          box.textContent = r.data.logs.length ? r.data.logs.join('\n') : 'No logs recorded yet.';
+          box.scrollTop = box.scrollHeight;
+        } else {
+          box.textContent = r.data?.error || 'Could not load logs.';
+        }
+      });
+
+      $('mUnpairBtn').addEventListener('click', async () => {
+        if (!confirm(`Unlink WhatsApp and free Slot ${String(activeSlot).padStart(2, '0')}?`)) return;
+        const r = await api('anyahub_unpair', { slot: activeSlot, method: 'POST', body: {} });
+        if (r.ok) {
+          clearSlotPin(activeSlot);
+          closeModal('manageModal');
+          toast('Slot unlinked and freed.');
+          refreshStatus(true);
+        } else {
+          $('mErr').textContent = r.data?.error || 'Unlink failed.';
+          $('mErr').classList.add('show');
+        }
+      });
+
+      // Init & auto-poll every 12s
+      renderSlots();
+      refreshStatus(true);
+      statusTimer = setInterval(() => {
+        if (!document.hidden) refreshStatus(true);
+      }, 12000);
+    })();
+  </script>
+</body>
+</html>
