@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For Priyanka — Happy New Year 2027 ✨</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A quiet, cinematic Happy New Year 2027 wish for Priyanka.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305060b'/%3E%3Cpath d='M32 10 L36 28 L54 32 L36 36 L32 54 L28 36 L10 32 L28 28 Z' fill='%23ffd970'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Fredoka:wght@600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/emi/assets/bg-moon-pure.webp">
+<link rel="preload" as="image" href="/emi/assets/p1.webp">
+<link rel="preload" as="image" href="/emi/assets/stk-moon-cat.webp">
+<style>
+:root{
+  --gold:#ffd970;
+  --gold-soft:#ffe9ad;
+  --cream:#f6ead2;
+  --rose:#f2a6b3;
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-smooth:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;
+  height:100dvh;
+  margin:0;
+  overflow:hidden;
+  overscroll-behavior:none;
+  background:#000;
+  color:var(--cream);
+  font-family:"Cormorant Garamond",Georgia,serif;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+/* ============ MULTI-CHAPTER CROSSFADING BACKGROUNDS ============ */
+.bg-layer{
+  position:fixed;
+  inset:-8%;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  opacity:0;
+  filter:brightness(.72) saturate(1.06);
+  transition:opacity 2.8s var(--ease-smooth);
+  animation:kbDrift 26s ease-in-out infinite alternate;
+  will-change:transform,opacity;
+  pointer-events:none;
+  z-index:0;
+}
+.bg-layer.on{opacity:1}
+#bgPure{background-image:url(/emi/assets/bg-moon-pure.webp)}
+#bgClouds{background-image:url(/emi/assets/bg-moon-clouds.webp);filter:brightness(.68) saturate(1.1);animation-duration:30s;animation-direction:alternate-reverse}
+#bgBamboo{background-image:url(/emi/assets/bg-bamboo.webp);filter:brightness(.58) saturate(1.08);animation-duration:28s}
+@keyframes kbDrift{
+  0%{transform:scale(1) translate3d(0,0,0)}
+  100%{transform:scale(1.065) translate3d(-1.3%,1%,0)}
+}
+
+/* Warm subtle ambient glow during intro */
+#finalGlow{
+  position:fixed;
+  left:50%;
+  top:50%;
+  width:68vmin;
+  height:68vmin;
+  margin:-34vmin;
+  border-radius:50%;
+  background:radial-gradient(rgba(255,214,126,.62),rgba(242,166,179,.16) 44%,transparent 68%);
+  opacity:0;
+  pointer-events:none;
+  z-index:1;
+}
+
+#skyLayer,#fx{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+#skyLayer{z-index:1;opacity:.88}
+#fx{z-index:9}
+
+/* ============ TOP HUD ============ */
+.hud-right{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 12px);
+  right:12px;
+  z-index:24;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.hud-btn{
+  width:38px;
+  height:38px;
+  border-radius:999px;
+  border:1.5px solid rgba(246,234,210,.32);
+  background:rgba(16,13,11,.6);
+  color:var(--cream);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 6px 18px rgba(0,0,0,.38);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  cursor:pointer;
+  transition:transform .24s var(--ease-spring),background .25s ease,border-color .25s ease,opacity .25s ease;
+}
+.hud-btn:hover{transform:translateY(-2px) scale(1.06);background:rgba(32,24,18,.84);border-color:rgba(255,217,112,.68)}
+.hud-btn:active{transform:scale(.94)}
+.hud-btn svg{width:17px;height:17px;display:block}
+.hud-btn.off{opacity:.48}
+
+/* ============ SCROLLING CINEMATIC FINALE ============ */
+#finalRoll{
+  position:fixed;
+  inset:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity 2.2s var(--ease-smooth),visibility 0s linear 2.2s;
+  background:linear-gradient(90deg,rgba(0,0,0,.08),rgba(0,0,0,.52) 16%,rgba(0,0,0,.52) 84%,rgba(0,0,0,.08));
+  scrollbar-width:none;
+  z-index:2;
+}
+#finalRoll.on{
+  opacity:1;
+  visibility:visible;
+  transition:opacity 2.2s var(--ease-smooth),visibility 0s linear 0s;
+}
+#finalRoll::-webkit-scrollbar{display:none}
+#finalPanel{
+  margin:17vh auto 46vh;
+  width:min(90%,600px);
+  padding:22px 18px;
+  font-size:clamp(1.26rem,4.3vw,1.72rem);
+  line-height:1.6;
+  text-align:center;
+  color:#fff;
+  user-select:text;
+  -webkit-user-select:text;
+}
+
+.ft-name{
+  margin:.05em auto .14em;
+  font:700 clamp(2.8rem,11.5vw,5.2rem)/1.02 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.14em;
+  padding-left:.14em;
+  background:linear-gradient(180deg,#fff9e6 0%,#ffd970 52%,#d68b2e 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  opacity:0;
+  filter:blur(10px);
+  transform:translateY(14px) scale(.94);
+  transition:opacity 1.8s ease,filter 1.8s ease,transform 1.8s var(--ease-smooth);
+}
+.ft-name.on{
+  opacity:1;
+  filter:drop-shadow(0 0 28px rgba(255,217,112,.52));
+  transform:translateY(0) scale(1);
+}
+.ft-sub{
+  margin:0 0 .5em;
+  font:700 11px/1 "Fredoka",sans-serif;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  color:rgba(255,228,166,.8);
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity 1.4s ease .25s,transform 1.4s ease .25s;
+}
+.ft-sub.on{opacity:1;transform:none}
+
+.ft{
+  margin:.34em 0;
+  font-weight:600;
+  opacity:0;
+  filter:blur(6px);
+  transform:translateY(9px);
+  transition:opacity 1.15s ease,filter 1.15s ease,transform 1.15s var(--ease-smooth);
+  position:relative;
+  text-wrap:balance;
+}
+.ft.on{
+  opacity:.72;
+  filter:none;
+  transform:none;
+  animation:finalTw 3.2s var(--d,0s) ease-in-out infinite;
+}
+.ft.on.now{
+  opacity:1;
+  transform:scale(1.055);
+}
+.ft.on::after{
+  content:"✦";
+  position:absolute;
+  top:-.26em;
+  right:calc(var(--d,0s) * -3.5%);
+  font-size:.5em;
+  color:var(--gold);
+  animation:finalSp 3.1s var(--d,0s) infinite;
+}
+@keyframes finalTw{
+  0%,100%{text-shadow:0 1px 4px #000,0 0 6px rgba(255,217,138,.36)}
+  50%{text-shadow:0 1px 4px #000,0 0 11px rgba(255,255,255,.68),0 0 22px rgba(255,217,138,.86)}
+}
+@keyframes finalSp{
+  0%,60%,100%{opacity:0;transform:scale(.3)}
+  78%{opacity:1;transform:scale(1.3)}
+}
+.fgap{height:1.2em}
+
+.fmark{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  margin:26px auto;
+  opacity:0;
+  filter:blur(6px);
+  transform:translateY(12px);
+  transition:opacity 1.5s ease,filter 1.5s ease,transform 1.5s ease;
+  color:rgba(255,220,136,.84);
+  font:600 clamp(.85rem,2.6vw,1.02rem)/1 "Fredoka",sans-serif;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+}
+.fmark.on{opacity:.92;filter:none;transform:none}
+.fmark::before,.fmark::after{
+  content:"";
+  width:clamp(26px,9vw,54px);
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,217,112,.68),transparent);
+}
+
+/* ============ INTERACTIVE POLAROIDS & STICKERS FROM /emi ============ */
+.fc{
+  display:block;
+  margin:26px 0;
+  opacity:0;
+  filter:blur(8px);
+  transform:translateY(22px);
+  transition:opacity 1.65s var(--ease-smooth),filter 1.65s var(--ease-smooth),transform 1.65s var(--ease-smooth);
+}
+.fc.r{margin-left:auto;margin-right:2px}
+.fc.l{margin-left:2px}
+.fc.c{margin-left:auto;margin-right:auto}
+.fc.on{opacity:.96;filter:none;transform:none}
+
+.fc.stk-box{width:min(42%,168px)}
+.fc img.stk-mem{
+  width:100%;
+  height:auto;
+  display:block;
+  cursor:pointer;
+  -webkit-user-drag:none;
+  filter:drop-shadow(0 12px 20px rgba(0,0,0,.64));
+  animation:fcSw 3.4s ease-in-out infinite alternate;
+  transition:filter .25s ease;
+}
+.fc img.stk-mem:hover{filter:drop-shadow(0 14px 26px rgba(255,217,112,.38)) brightness(1.06)}
+.fc img.stk-mem.booping{animation:boopJelly .52s var(--ease-spring) 1 !important}
+@keyframes fcSw{
+  from{transform:rotate(-4.5deg) translateY(3px)}
+  to{transform:rotate(4.5deg) translateY(-8px) scale(1.03)}
+}
+@keyframes boopJelly{
+  0%{transform:scale(1)}
+  25%{transform:scale(1.18,.84) rotate(-8deg)}
+  52%{transform:scale(.92,1.14) rotate(7deg)}
+  76%{transform:scale(1.06,.96) rotate(-3deg)}
+  100%{transform:scale(1)}
+}
+
+.fc.mem-pol{
+  position:relative;
+  width:min(58%,222px);
+  padding:8px 8px 20px;
+  border-radius:12px;
+  background:linear-gradient(155deg,#fffaf0 0%,#f0e2c6 100%);
+  border:1px solid rgba(212,165,78,.42);
+  box-shadow:0 18px 42px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.94);
+  transform:rotate(var(--pr,-3deg)) translateY(22px);
+  cursor:pointer;
+}
+.fc.mem-pol::before{
+  content:"";
+  position:absolute;
+  top:-9px;
+  left:50%;
+  width:52px;
+  height:16px;
+  transform:translateX(-50%) rotate(var(--tr,-2deg));
+  border-radius:2px;
+  background:rgba(255,224,148,.46);
+  border:1px dashed rgba(255,255,255,.5);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);
+  pointer-events:none;
+}
+.fc.mem-pol.on{transform:rotate(var(--pr,-3deg)) translateY(0)}
+.fc.mem-pol.on:hover{transform:rotate(0deg) translateY(-4px) scale(1.03);box-shadow:0 24px 52px rgba(0,0,0,.76),0 0 24px rgba(255,217,112,.22)}
+.fc.mem-pol img{
+  width:100%;
+  aspect-ratio:4/4.3;
+  object-fit:cover;
+  object-position:center 20%;
+  border-radius:6px;
+  display:block;
+}
+.fc.mem-pol .mem-cap{
+  margin-top:8px;
+  font:700 13px/1 "Kalam",cursive;
+  color:#3c2516;
+  text-align:center;
+}
+.fc.mem-pol .tap-hint{
+  position:absolute;
+  right:14px;
+  top:14px;
+  width:22px;
+  height:22px;
+  border-radius:999px;
+  background:rgba(12,16,28,.64);
+  color:#ffe9ad;
+  font:700 11px/1 sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:.85;
+  backdrop-filter:blur(4px);
+}
+
+/* ============ END ACTIONS ============ */
+.final-end-actions{
+  margin-top:44px;
+  padding-bottom:92px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 1.5s ease;
+}
+.final-end-actions.on{opacity:1;pointer-events:auto}
+.cta-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  font:italic 600 clamp(1.04rem,3.3vw,1.24rem)/1 "Cormorant Garamond",Georgia,serif;
+  padding:12px 26px;
+  min-height:44px;
+  border-radius:999px;
+  border:1.5px solid rgba(255,217,112,.68);
+  background:rgba(255,217,112,.12);
+  color:var(--cream);
+  box-shadow:0 0 28px rgba(255,204,116,.16);
+  cursor:pointer;
+  transition:transform .24s var(--ease-spring),background .24s ease,border-color .24s ease;
+}
+.cta-pill:hover{transform:translateY(-2px) scale(1.05);background:rgba(255,217,112,.22);border-color:var(--gold)}
+.cta-pill:active{transform:scale(.96)}
+
+/* ============ INTRO, VIGNETTE, GRAIN & CURTAIN ============ */
+#finalLine{
+  position:fixed;
+  inset:0;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px;
+  text-align:center;
+  font:italic clamp(1.48rem,5.2vw,2.24rem)/1.45 "Cormorant Garamond",Georgia,serif;
+  color:var(--cream);
+  text-shadow:0 0 22px #000;
+  pointer-events:none;
+}
+#finalVig{
+  position:fixed;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  background:radial-gradient(transparent 50%,rgba(0,0,0,.78));
+}
+#finalGrain{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:5;
+  pointer-events:none;
+  opacity:.075;
+  image-rendering:pixelated;
+}
+#finalStart{
+  position:fixed;
+  inset:0;
+  z-index:14;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  padding:24px;
+  text-align:center;
+  transition:opacity 1.15s var(--ease-smooth),visibility 0s linear 1.15s;
+}
+#finalStart.off{opacity:0;visibility:hidden;pointer-events:none}
+#finalStart .curtain-cat{
+  width:min(34vw,122px);
+  height:auto;
+  filter:drop-shadow(0 12px 26px rgba(255,217,112,.22));
+  animation:catFloat 3.6s ease-in-out infinite alternate;
+}
+@keyframes catFloat{
+  from{transform:translateY(4px) rotate(-3deg)}
+  to{transform:translateY(-8px) rotate(3deg)}
+}
+#finalStart .eyebrow{
+  font:700 11px/1 "Fredoka",sans-serif;
+  letter-spacing:.24em;
+  text-transform:uppercase;
+  color:rgba(255,222,140,.84);
+  border:1px solid rgba(255,217,112,.34);
+  background:rgba(255,217,112,.07);
+  padding:6px 14px;
+  border-radius:999px;
+}
+#finalStart p{
+  margin:0;
+  font:italic clamp(1.22rem,4vw,1.56rem) "Cormorant Garamond",Georgia,serif;
+  color:var(--cream);
+  opacity:.9;
+}
+#finalGo{
+  font:italic clamp(1.38rem,4.6vw,1.84rem) "Cormorant Garamond",Georgia,serif;
+  color:var(--cream);
+  background:rgba(255,217,112,.1);
+  border:1.5px solid rgba(246,234,210,.58);
+  border-radius:999px;
+  padding:12px 34px;
+  cursor:pointer;
+  box-shadow:0 0 34px rgba(255,204,116,.18);
+  transition:transform .26s var(--ease-spring),background .25s ease,border-color .25s ease;
+}
+#finalGo:hover{transform:scale(1.06);background:rgba(255,217,112,.22);border-color:var(--gold)}
+#finalGo:active{transform:scale(.96)}
+
+/* ============ FLOATING PLAYBACK BAR ============ */
+#finalPauseTag{
+  position:fixed;
+  top:calc(env(safe-area-inset-top,0px) + 18px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:24;
+  padding:5px 14px;
+  border-radius:999px;
+  background:rgba(18,14,12,.76);
+  border:1px solid rgba(246,234,210,.3);
+  color:var(--cream);
+  font:italic 13px/1.2 "Cormorant Garamond",Georgia,serif;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .3s ease;
+  white-space:nowrap;
+}
+#finalPauseTag.on{opacity:1}
+#finalControls{
+  position:fixed;
+  left:50%;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 20px);
+  transform:translateX(-50%) translateY(18px);
+  z-index:24;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(18,14,12,.76);
+  border:1.5px solid rgba(246,234,210,.3);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 10px 28px rgba(0,0,0,.46);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .45s ease,transform .45s var(--ease-spring);
+  max-width:calc(100vw - 24px);
+}
+#finalControls.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.fc-btn{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:1px solid rgba(255,217,112,.42);
+  background:rgba(255,217,112,.12);
+  color:var(--cream);
+  font:700 13px/1 sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  transition:transform .2s var(--ease-spring);
+}
+.fc-btn:hover{transform:scale(1.1)}
+#finalVol{width:64px;accent-color:#ffd970;cursor:pointer}
+.fc-prog{width:64px;height:4px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.fc-prog > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffd970,#f2a6b3)}
+
+/* ============ FLOATERS & LIGHTBOX ============ */
+#floatLayer{position:fixed;inset:0;z-index:22;pointer-events:none;overflow:hidden}
+.floater{
+  position:absolute;
+  bottom:14%;
+  font-size:24px;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.35));
+  will-change:transform,opacity;
+  animation:floaterRise var(--dur,2.1s) cubic-bezier(.18,.78,.32,1) forwards;
+}
+@keyframes floaterRise{
+  0%{opacity:0;transform:translate(-50%,16px) scale(.55)}
+  15%{opacity:1;transform:translate(calc(-50% + var(--dx,0px) * .2),-28px) scale(1.18) rotate(var(--r1,-8deg))}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),var(--rise,-340px)) scale(.9) rotate(var(--r2,12deg))}
+}
+
+.lb-back{
+  position:fixed;
+  inset:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  background:rgba(5,6,10,.82);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .28s ease,visibility 0s linear .28s;
+}
+.lb-back.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s ease,visibility 0s linear 0s}
+.lb-sheet{
+  position:relative;
+  width:min(94vw,440px);
+  padding:12px 12px 18px;
+  border-radius:18px;
+  background:linear-gradient(160deg,#fffdf8 0%,#f2e5cb 100%);
+  border:2px solid rgba(212,165,78,.65);
+  box-shadow:0 28px 76px rgba(0,0,0,.72);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  transform:scale(.93);
+  transition:transform .34s var(--ease-spring);
+}
+.lb-back.open .lb-sheet{transform:scale(1)}
+.lb-img-wrap{
+  width:100%;
+  max-height:64dvh;
+  border-radius:10px;
+  overflow:hidden;
+  background:#0d1018;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.lb-img-wrap img{max-width:100%;max-height:64dvh;width:auto;height:auto;object-fit:contain;display:block}
+.lb-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lb-cap{font:700 16px/1.2 "Kalam",cursive;color:#3c2314;text-align:center;flex:1}
+.lb-nav{
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:1.5px solid rgba(22,38,79,.22);
+  background:rgba(255,255,255,.92);
+  color:#16264f;
+  font:700 18px/1 "Fredoka",sans-serif;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:transform .2s var(--ease-spring);
+}
+.lb-nav:hover{transform:scale(1.08)}
+.lb-close{
+  position:absolute;
+  top:-13px;
+  right:-13px;
+  z-index:2;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  border:2px solid var(--gold);
+  background:#121728;
+  color:#fff8e6;
+  font:700 20px/1 sans-serif;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 6px 16px rgba(0,0,0,.48);
+}
+
+@media (max-width:440px){
+  #finalVol{width:52px}
+  .fc-prog{width:42px}
+  .fc.mem-pol{width:min(66%,210px)}
+  .fc.stk-box{width:min(44%,144px)}
+  #finalPanel{padding:18px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.2s !important}
+  #skyLayer{opacity:.2 !important}
+}
+</style>
+</head>
+<body>
+
+<!-- Multi-scene atmospheric moonlit backgrounds -->
+<div class="bg-layer" id="bgPure" aria-hidden="true"></div>
+<div class="bg-layer" id="bgClouds" aria-hidden="true"></div>
+<div class="bg-layer" id="bgBamboo" aria-hidden="true"></div>
+<div id="finalGlow" aria-hidden="true"></div>
+<canvas id="skyLayer" aria-hidden="true"></canvas>
+
+<!-- Auto-scrolling Finale Letter -->
+<div id="finalRoll">
+  <div id="finalPanel"></div>
+</div>
+
+<div id="finalLine" aria-live="polite"></div>
+<div id="finalVig" aria-hidden="true"></div>
+<canvas id="finalGrain" width="180" height="320" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="floatLayer" aria-hidden="true"></div>
+
+<!-- Top Controls -->
+<div class="hud-right">
+  <button class="hud-btn" id="lanternBtn" type="button" aria-label="Release a sky lantern" title="Release lantern">🏮</button>
+  <button class="hud-btn" id="snd" type="button" aria-label="Toggle sound" title="Toggle sound">
+    <svg id="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <svg id="snd-off" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+  </button>
+</div>
+
+<!-- Start Curtain -->
+<div id="finalStart">
+  <img class="curtain-cat" src="/emi/assets/stk-moon-cat.webp" alt="Sleepy white kitten on crescent moon">
+  <span class="eyebrow">For Priyanka · 2027</span>
+  <p>turn your volume up 🎧</p>
+  <button id="finalGo" type="button">tap when you’re ready</button>
+</div>
+
+<!-- Playback Controls -->
+<div id="finalPauseTag">paused — tap play to continue</div>
+<div id="finalControls" aria-label="Playback controls">
+  <button class="fc-btn" id="finalPlayBtn" type="button" aria-label="Pause or resume">❚❚</button>
+  <input id="finalVol" type="range" min="0" max="1" step="0.02" value="0.85" aria-label="Volume">
+  <div class="fc-prog" aria-hidden="true"><i id="finalProgFill"></i></div>
+  <button class="fc-btn" id="finalHeartBtn" type="button" aria-label="Send warm sparkle">✦</button>
+</div>
+
+<!-- Polaroid Lightbox -->
+<div class="lb-back" id="lbModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lbCap">
+  <div class="lb-sheet">
+    <button class="lb-close" id="lbClose" type="button" aria-label="Close photo">×</button>
+    <div class="lb-img-wrap">
+      <img id="lbImg" src="" alt="Memory photo">
+    </div>
+    <div class="lb-bar">
+      <button class="lb-nav" id="lbPrev" type="button" aria-label="Previous photo">‹</button>
+      <div class="lb-cap" id="lbCap"></div>
+      <button class="lb-nav" id="lbNext" type="button" aria-label="Next photo">›</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const $ = (id) => document.getElementById(id);
+
+  /* ============ AUDIO ENGINE (Ambient Chord Pad + Celesta Shimmer) ============ */
+  let ac = null;
+  let muted = false;
+  let userVolMul = 0.85;
+  let finalGain = null;
+  let finalBaseVol = 0.28;
+  let finalLP = null;
+  let finalOscs = [];
+  let musicIv = null;
+
+  const ensureAC = () => {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      return ac;
+    } catch (e) { return null; }
+  };
+  const playNote = (freq, dur = 0.34, vol = 0.06, type = 'sine', delay = 0) => {
+    if (muted) return;
+    const ctx = ensureAC();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.04);
+    } catch (e) {}
+  };
+  const PENT = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  let pIdx = 0;
+  const chime = () => {
+    const f = PENT[pIdx++ % PENT.length];
+    playNote(f, 0.42, 0.055, 'triangle', 0);
+    playNote(f * 2, 0.26, 0.02, 'sine', 0.012);
+  };
+  const sparkBell = () => {
+    [1318.5, 1568, 2093, 2637].forEach((f, i) => playNote(f, 0.34, 0.024, 'sine', i * 0.03));
+  };
+  const syncMute = () => {
+    if (finalGain && ac) {
+      try { finalGain.gain.setValueAtTime(muted ? 0 : finalBaseVol * userVolMul, ac.currentTime); } catch (e) {}
+    }
+    $('snd-on').style.display = muted ? 'none' : 'block';
+    $('snd-off').style.display = muted ? 'block' : 'none';
+    $('snd').classList.toggle('off', muted);
+  };
+  $('snd').addEventListener('click', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    syncMute();
+    if (!muted) chime();
+  });
+
+  /* ============ SKY CANVAS: STARDUST + LANTERNS + SHOOTING STARS ============ */
+  const skyCv = $('skyLayer'), sCtx = skyCv.getContext('2d');
+  const fxCv = $('fx'), fCtx = fxCv.getContext('2d');
+  let sw = 0, sh = 0, pointerX = 0.5;
+  let dust = [], lanterns = [], meteors = [], fxParts = [];
+
+  const sizeCanvas = (cv, ctx) => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr;
+    cv.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  const drawStar4 = (ctx, r) => {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const rad = i % 2 === 0 ? r : r * 0.34;
+      const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+  const makeDust = (randY = false) => {
+    const d = Math.random();
+    return {
+      x: Math.random() * innerWidth,
+      y: randY ? Math.random() * innerHeight : -16 - Math.random() * 60,
+      r: 1.1 + d * 2.7,
+      vy: 0.14 + d * 0.42,
+      sway: 0.22 + d * 0.62,
+      phase: Math.random() * Math.PI * 2,
+      phaseV: 0.007 + Math.random() * 0.015,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.02,
+      star: d > 0.56,
+      alpha: 0.34 + d * 0.5,
+      tone: Math.random(),
+    };
+  };
+  const makeLantern = (randY = true, xOverride = null) => ({
+    x: xOverride !== null ? xOverride : Math.random() * innerWidth,
+    y: randY ? Math.random() * innerHeight : innerHeight + 24 + Math.random() * 40,
+    w: 9 + Math.random() * 10,
+    vy: -(0.18 + Math.random() * 0.28),
+    ph: Math.random() * Math.PI * 2,
+    sw: 0.22 + Math.random() * 0.36,
+    a: 0.26 + Math.random() * 0.34,
+  });
+  const spawnMeteor = () => {
+    if (reducedMotion) return;
+    const x = Math.random() * innerWidth * 0.72;
+    const y = Math.random() * innerHeight * 0.32;
+    meteors.push({ x, y, vx: 6.5 + Math.random() * 4, vy: 2.2 + Math.random() * 1.8, life: 1, decay: 0.022 });
+  };
+  const initSky = () => {
+    sizeCanvas(skyCv, sCtx);
+    sizeCanvas(fxCv, fCtx);
+    sw = innerWidth; sh = innerHeight;
+    dust = Array.from({ length: reducedMotion ? 16 : clamp(Math.floor((sw * sh) / 19500), 30, 74) }, () => makeDust(true));
+    lanterns = Array.from({ length: reducedMotion ? 3 : 8 }, () => makeLantern(true));
+  };
+  const burst = (x, y, count = 14, colors = ['#ffd970', '#fff8eb', '#f2a6b3'], spread = 1) => {
+    if (reducedMotion) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (1.3 + Math.random() * 3.8) * spread;
+      fxParts.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.1,
+        g: 0.075, drag: 0.968, r: 3.4 + Math.random() * 4.4,
+        rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.22,
+        c: colors[i % colors.length], life: 1, decay: 0.013 + Math.random() * 0.014,
+      });
+    }
+  };
+  const animLoop = () => {
+    if (!document.hidden) {
+      sCtx.clearRect(0, 0, sw, sh);
+      const wind = (pointerX - 0.5) * 0.35;
+
+      // Soft warm sky lanterns drifting upward
+      for (let i = 0; i < lanterns.length; i++) {
+        const l = lanterns[i];
+        if (!reducedMotion) {
+          l.y += l.vy; l.ph += 0.014; l.x += Math.sin(l.ph) * l.sw + wind * 0.35;
+        }
+        if (l.y < -48) Object.assign(l, makeLantern(false));
+        const h = l.w * 1.24;
+        const glow = sCtx.createRadialGradient(l.x, l.y, 1, l.x, l.y, l.w * 2.2);
+        glow.addColorStop(0, `rgba(255,212,118,${(l.a * 0.58).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(255,160,56,0)');
+        sCtx.fillStyle = glow;
+        sCtx.beginPath(); sCtx.arc(l.x, l.y, l.w * 2.2, 0, Math.PI * 2); sCtx.fill();
+        sCtx.save();
+        sCtx.globalAlpha = l.a;
+        sCtx.fillStyle = '#ffcb6b';
+        sCtx.beginPath();
+        sCtx.roundRect(l.x - l.w / 2, l.y - h / 2, l.w, h, 3.5);
+        sCtx.fill();
+        sCtx.fillStyle = '#fff6d6';
+        sCtx.beginPath();
+        sCtx.arc(l.x, l.y + h * 0.16, l.w * 0.24, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.restore();
+      }
+
+      // Golden stardust
+      for (let i = 0; i < dust.length; i++) {
+        const f = dust[i];
+        if (!reducedMotion) {
+          f.y += f.vy; f.phase += f.phaseV; f.x += Math.sin(f.phase) * f.sway + wind; f.rot += f.vrot;
+        }
+        if (f.y > sh + 20) Object.assign(f, makeDust(false));
+        if (f.x < -20) f.x = sw + 18; if (f.x > sw + 20) f.x = -18;
+        sCtx.save();
+        sCtx.globalAlpha = f.alpha * (0.58 + 0.42 * Math.sin(f.phase * 1.8));
+        sCtx.translate(f.x, f.y); sCtx.rotate(f.rot);
+        sCtx.fillStyle = f.tone < 0.56 ? '#ffd970' : f.tone < 0.84 ? '#fff4d2' : '#f2a6b3';
+        if (f.star) drawStar4(sCtx, f.r * 1.38);
+        else { sCtx.beginPath(); sCtx.arc(0, 0, f.r * 0.78, 0, Math.PI * 2); sCtx.fill(); }
+        sCtx.restore();
+      }
+
+      // Rare quiet shooting stars
+      if (!reducedMotion && meteors.length < 2 && Math.random() < 0.0022) spawnMeteor();
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.life -= m.decay;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        const grad = sCtx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
+        grad.addColorStop(0, `rgba(255,244,204,${(m.life * 0.85).toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(255,217,112,0)');
+        sCtx.save();
+        sCtx.strokeStyle = grad;
+        sCtx.lineWidth = 1.6;
+        sCtx.lineCap = 'round';
+        sCtx.beginPath();
+        sCtx.moveTo(m.x, m.y);
+        sCtx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11);
+        sCtx.stroke();
+        sCtx.restore();
+      }
+
+      // Tap sparkle bursts
+      fCtx.clearRect(0, 0, sw, sh);
+      for (let i = fxParts.length - 1; i >= 0; i--) {
+        const p = fxParts[i];
+        p.vx *= p.drag; p.vy *= p.drag; p.vy += p.g;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life -= p.decay;
+        if (p.life <= 0) { fxParts.splice(i, 1); continue; }
+        fCtx.save();
+        fCtx.globalAlpha = clamp(p.life, 0, 1);
+        fCtx.translate(p.x, p.y); fCtx.rotate(p.rot); fCtx.fillStyle = p.c;
+        drawStar4(fCtx, p.r);
+        fCtx.restore();
+      }
+    }
+    requestAnimationFrame(animLoop);
+  };
+  addEventListener('resize', initSky, { passive: true });
+  addEventListener('pointermove', (e) => { pointerX = clamp(e.clientX / Math.max(innerWidth, 1), 0, 1); }, { passive: true });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, input, .mem-pol, .stk-mem, .lb-sheet')) return;
+    burst(e.clientX, e.clientY, 10, ['#ffd970', '#fff8eb', '#f2a6b3'], 0.9);
+  });
+
+  const floatLayer = $('floatLayer');
+  const spawnFloater = (sym, xPct) => {
+    const el = document.createElement('span');
+    el.className = 'floater'; el.textContent = sym;
+    el.style.left = xPct + '%';
+    el.style.setProperty('--dx', ((Math.random() - 0.5) * 90).toFixed(0) + 'px');
+    el.style.setProperty('--rise', (-220 - Math.random() * 200).toFixed(0) + 'px');
+    el.style.setProperty('--r1', ((Math.random() - 0.5) * 28).toFixed(0) + 'deg');
+    el.style.setProperty('--r2', ((Math.random() - 0.5) * 44).toFixed(0) + 'deg');
+    el.style.setProperty('--dur', (1.8 + Math.random() * 0.9).toFixed(2) + 's');
+    floatLayer.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  };
+
+  $('lanternBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    chime();
+    lanterns.push(makeLantern(false, innerWidth * (0.2 + Math.random() * 0.6)));
+    if (lanterns.length > 18) lanterns.shift();
+    spawnFloater('🏮', 22 + Math.random() * 56);
+    burst(e.clientX, e.clientY, 12, ['#ffd970', '#ffcb6b', '#fff6d6'], 1);
+  });
+
+  /* ============ /emi ELEMENTS + PRIYANKA'S FINALE SCRIPT ============ */
+  const POLAROIDS = [
+    { id: 'm1', src: '/emi/assets/p1.webp', cap: 'golden shadow' },
+    { id: 'm2', src: '/emi/assets/p2.webp', cap: 'sparkle smile' },
+    { id: 'm6', src: '/emi/assets/bg-sunset.webp', cap: 'amber sky' },
+    { id: 'm3', src: '/emi/assets/p3.webp', cap: 'warm sunlight' },
+    { id: 'm4', src: '/emi/assets/p4.webp', cap: 'quiet afternoon' },
+    { id: 'm7', src: '/emi/assets/photo-ladybug.webp', cap: 'tiny miracle' },
+    { id: 'm8', src: '/emi/assets/photo-rain-window.webp', cap: 'rainy window' },
+    { id: 'm5', src: '/emi/assets/p5.webp', cap: 'soft hour' },
+    { id: 'm9', src: '/emi/assets/bg-bamboo.webp', cap: 'lantern grove' },
+  ];
+  const STICKERS = {
+    sCat: { src: '/emi/assets/stk-moon-cat.webp', alt: 'Sleepy white kitten on crescent moon' },
+    sTeddy: { src: '/emi/assets/stk-teddy-emi.webp', alt: 'Teddy bear with a gift' },
+    sBow: { src: '/emi/assets/stk-bow.webp', alt: 'Velvet bow star' },
+    sGift: { src: '/emi/assets/stk-gift.webp', alt: 'New Year gift box' },
+  };
+  const polById = Object.fromEntries(POLAROIDS.map((p, i) => [p.id, { ...p, idx: i }]));
+
+  const ITEMS = [
+    { kind: 'name', text: 'PRIYANKA' },
+    { kind: 'sub', text: 'happy new year · 2027' },
+    { kind: 'gap' },
+    { kind: 'stk', key: 'sCat', align: 'c' },
+    { kind: 'text', text: 'Stay a second.' },
+    { kind: 'text', text: 'And read this.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm1', align: 'l', rot: -3.4, tape: 4 },
+    { kind: 'text', text: 'Someday this New Year will feel like a long time ago.' },
+    { kind: 'text', text: 'You won’t remember every firework,' },
+    { kind: 'text', text: 'or what song played right at midnight.' },
+    { kind: 'text', text: 'But I hope you remember how it felt' },
+    { kind: 'text', text: 'to step softly into something new.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm2', align: 'r', rot: 3.6, tape: -3, bg: 'clouds' },
+    { kind: 'text', text: 'So take it all in, Priyanka.' },
+    { kind: 'text', text: 'The quiet moon, the laughter, the glow, the peace.' },
+    { kind: 'text', text: 'Some beginnings only pass by once,' },
+    { kind: 'text', text: 'and they leave softly when morning arrives.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm6', align: 'l', rot: -2.8, tape: 2 },
+    { kind: 'mark', text: '✦' },
+    { kind: 'text', text: 'And when everything slows down tonight,' },
+    { kind: 'text', text: 'when the midnight sky grows calm' },
+    { kind: 'text', text: 'and the world goes wonderfully quiet,' },
+    { kind: 'text', text: 'I hope you’re still smiling' },
+    { kind: 'text', text: 'at nothing in particular.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm3', align: 'r', rot: 3.2, tape: -4 },
+    { kind: 'text', text: 'I think about the year waiting ahead of you.' },
+    { kind: 'text', text: 'New places. New memories. Brighter mornings.' },
+    { kind: 'text', text: 'And I already know' },
+    { kind: 'text', text: 'you’re going to shine in every single one of them.' },
+    { kind: 'gap' },
+    { kind: 'stk', key: 'sTeddy', align: 'l', bg: 'bamboo' },
+    { kind: 'text', text: 'You don’t have to carry everything perfectly.' },
+    { kind: 'text', text: 'Some days can be slow.' },
+    { kind: 'text', text: 'Some days can be messy.' },
+    { kind: 'text', text: 'It won’t change how exceptional you are.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm4', align: 'r', rot: 2.9, tape: 3 },
+    { kind: 'text', text: 'I hope you’re as gentle with yourself' },
+    { kind: 'text', text: 'as you are with everyone around you.' },
+    { kind: 'text', text: 'I hope you celebrate the tiny wins out loud,' },
+    { kind: 'text', text: 'without shrugging and calling them nothing.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm7', align: 'l', rot: -3.6, tape: -2 },
+    { kind: 'stk', key: 'sBow', align: 'r' },
+    { kind: 'text', text: 'I hope 2027 brings you easy mornings,' },
+    { kind: 'text', text: 'good news that makes you grin,' },
+    { kind: 'text', text: 'warm drinks that stay hot,' },
+    { kind: 'text', text: 'and people who always save you the best seat.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm8', align: 'r', rot: 3.1, tape: 4, bg: 'pure' },
+    { kind: 'text', text: 'Things change. People get busy.' },
+    { kind: 'text', text: 'Even the brightest nights turn into photographs.' },
+    { kind: 'text', text: 'But some people stay with you quietly,' },
+    { kind: 'text', text: 'like a favorite song you always remember.' },
+    { kind: 'text', text: 'You’re definitely one of them.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm5', align: 'l', rot: -2.6, tape: -3 },
+    { kind: 'text', text: 'So if you ever wonder' },
+    { kind: 'text', text: 'whether someone out there' },
+    { kind: 'text', text: 'is genuinely wishing good things for you' },
+    { kind: 'text', text: 'on an ordinary day —' },
+    { kind: 'text', text: 'the answer is yes.' },
+    { kind: 'gap' },
+    { kind: 'pol', id: 'm9', align: 'c', rot: -1.4, tape: 2 },
+    { kind: 'mark', text: '2027' },
+    { kind: 'text', text: 'Happy New Year, Priyanka.' },
+    { kind: 'text', text: 'Have the happiest new beginning' },
+    { kind: 'text', text: 'and a truly brilliant 2027 ahead.' },
+    { kind: 'text', text: 'Good night. ✨' },
+    { kind: 'gap' },
+    { kind: 'stk', key: 'sGift', align: 'c' },
+  ];
+
+  const bgEls = { pure: $('bgPure'), clouds: $('bgClouds'), bamboo: $('bgBamboo') };
+  const setBgScene = (key) => {
+    if (!key || !bgEls[key]) return;
+    Object.entries(bgEls).forEach(([k, el]) => el.classList.toggle('on', k === key));
+  };
+
+  /* ============ LIGHTBOX (Auto-pauses scroll cleanly) ============ */
+  const lbModal = $('lbModal'), lbImg = $('lbImg'), lbCap = $('lbCap');
+  let lbIdx = 0, wasPausedBeforeLb = false;
+  const openLightbox = (idx) => {
+    lbIdx = (idx + POLAROIDS.length) % POLAROIDS.length;
+    const p = POLAROIDS[lbIdx];
+    lbImg.src = p.src;
+    lbImg.alt = p.cap;
+    lbCap.textContent = `${p.cap} · ${lbIdx + 1}/${POLAROIDS.length}`;
+    if (!lbModal.classList.contains('open')) {
+      wasPausedBeforeLb = finalPaused;
+      if (finalActive && !finalPaused) setPaused(true);
+    }
+    lbModal.classList.add('open');
+    lbModal.setAttribute('aria-hidden', 'false');
+    chime();
+  };
+  const closeLightbox = () => {
+    if (!lbModal.classList.contains('open')) return;
+    lbModal.classList.remove('open');
+    lbModal.setAttribute('aria-hidden', 'true');
+    if (finalActive && !wasPausedBeforeLb) setPaused(false);
+  };
+  $('lbClose').addEventListener('click', closeLightbox);
+  lbModal.addEventListener('click', (e) => { if (e.target === lbModal) closeLightbox(); });
+  $('lbPrev').addEventListener('click', () => openLightbox(lbIdx - 1));
+  $('lbNext').addEventListener('click', () => openLightbox(lbIdx + 1));
+
+  /* ============ BUILD DOM ITEMS ============ */
+  const finalPanel = $('finalPanel'), finalRoll = $('finalRoll');
+  const finalGlow = $('finalGlow'), finalLine = $('finalLine'), finalStart = $('finalStart');
+  const grainCtx = $('finalGrain').getContext('2d');
+
+  const Q = ITEMS.map((item, i) => {
+    let e;
+    if (item.kind === 'gap') {
+      e = document.createElement('div');
+      e.className = 'fgap';
+    } else if (item.kind === 'name') {
+      e = document.createElement('div');
+      e.className = 'ft-name';
+      e.textContent = item.text;
+    } else if (item.kind === 'sub') {
+      e = document.createElement('div');
+      e.className = 'ft-sub';
+      e.textContent = item.text;
+    } else if (item.kind === 'mark') {
+      e = document.createElement('div');
+      e.className = 'fmark';
+      e.textContent = item.text;
+    } else if (item.kind === 'stk') {
+      const spec = STICKERS[item.key];
+      e = document.createElement('div');
+      e.className = `fc stk-box ${item.align || 'c'}`;
+      const im = document.createElement('img');
+      im.src = spec.src; im.alt = spec.alt; im.className = 'stk-mem'; im.loading = 'lazy';
+      im.style.animationDelay = (-(i % 5) * 0.55) + 's';
+      im.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+        im.classList.remove('booping'); void im.offsetWidth; im.classList.add('booping');
+        im.addEventListener('animationend', () => im.classList.remove('booping'), { once: true });
+        sparkBell();
+        burst(ev.clientX, ev.clientY, 16, ['#ffd970', '#fff8eb', '#f2a6b3'], 1.15);
+      });
+      e.appendChild(im);
+    } else if (item.kind === 'pol') {
+      const p = polById[item.id];
+      e = document.createElement('div');
+      e.className = `fc mem-pol ${item.align || 'l'}`;
+      e.style.setProperty('--pr', `${item.rot ?? -2.8}deg`);
+      e.style.setProperty('--tr', `${item.tape ?? 2}deg`);
+      const im = document.createElement('img');
+      im.src = p.src; im.alt = p.cap; im.loading = 'lazy';
+      const cap = document.createElement('div');
+      cap.className = 'mem-cap'; cap.textContent = p.cap;
+      const hint = document.createElement('span');
+      hint.className = 'tap-hint'; hint.textContent = '↗';
+      e.appendChild(im); e.appendChild(hint); e.appendChild(cap);
+      e.addEventListener('click', (ev) => { ev.stopPropagation(); openLightbox(p.idx); });
+    } else {
+      e = document.createElement('p');
+      e.className = 'ft';
+      e.textContent = item.text;
+      e.style.setProperty('--d', (-(i % 7) * 0.45) + 's');
+    }
+    if (item.bg) e.dataset.bg = item.bg;
+    finalPanel.appendChild(e);
+    return e;
+  });
+
+  const endRow = document.createElement('div');
+  endRow.className = 'final-end-actions';
+  endRow.innerHTML =
+    '<button class="cta-pill" id="finalReplay" type="button">Replay</button>' +
+    '<button class="cta-pill" id="openGallery" type="button">Memories (9)</button>' +
+    '<button class="cta-pill" id="finalCheer" type="button">Sparkles ✨</button>';
+  finalPanel.appendChild(endRow);
+
+  /* ============ PLAYBACK & SYMPHONY LOOP ============ */
+  const FINAL_CHORDS = [
+    [261.63, 329.63, 392.00, 493.88],
+    [220.00, 261.63, 329.63, 392.00],
+    [174.61, 220.00, 261.63, 329.63],
+    [196.00, 246.94, 293.66, 392.00],
+  ];
+  const FINAL_MEL = [
+    1046.5, 987.77, 783.99, 659.25, 783.99, 880.00, 659.25, 0,
+    587.33, 659.25, 783.99, 1046.5, 987.77, 783.99, 523.25, 0,
+  ];
+
+  let finalIv = null, finalGrainIv = null, finalRaf = 0;
+  let finalActive = false, finalPaused = false;
+  let finalGlowAnim = null, finalQueue = [];
+  let finalT0 = 0, finalGrainFrames = [], finalGrainIdx = 0;
+  let fIdx = 0, fNext = 0, fHold = 0, fY = 0, fLast = 0, fDown = false, sayTimer = 0;
+
+  const ensureGrainFrames = () => {
+    if (finalGrainFrames.length) return;
+    for (let k = 0; k < 4; k++) {
+      const d = grainCtx.createImageData(180, 320);
+      for (let i = 0; i < d.data.length; i += 4) {
+        const v = (Math.random() * 255) | 0;
+        d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+        d.data[i + 3] = 255;
+      }
+      finalGrainFrames.push(d);
+    }
+  };
+  const touchFinal = () => { fHold = performance.now() + 2400; };
+  ['wheel', 'touchmove', 'keydown'].forEach((ev) => addEventListener(ev, touchFinal, { passive: true }));
+  ['pointerdown', 'touchstart'].forEach((ev) => finalRoll.addEventListener(ev, () => { fDown = true; }, { passive: true }));
+  ['pointerup', 'touchend', 'touchcancel'].forEach((ev) => addEventListener(ev, () => { fDown = false; touchFinal(); }));
+
+  const sayFinal = (s) => {
+    finalLine.textContent = '';
+    let i = 0;
+    clearInterval(sayTimer);
+    if (!s) return;
+    sayTimer = setInterval(() => {
+      finalLine.textContent = s.slice(0, ++i);
+      if (i >= s.length) clearInterval(sayTimer);
+    }, 54);
+  };
+
+  const setPaused = (pause) => {
+    if (!finalActive) return;
+    finalPaused = pause;
+    $('finalPlayBtn').textContent = pause ? '▶' : '❚❚';
+    $('finalPauseTag').classList.toggle('on', pause);
+    if (pause) {
+      if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+      if (finalGlowAnim) try { finalGlowAnim.pause(); } catch (e) {}
+    } else {
+      if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      if (finalGlowAnim) try { finalGlowAnim.play(); } catch (e) {}
+    }
+  };
+
+  const finalTick = (t) => {
+    if (!finalActive) return;
+    if (finalPaused) { fLast = t; finalRaf = requestAnimationFrame(finalTick); return; }
+    const dt = Math.min(t - fLast, 50);
+    fLast = t;
+    if (fIdx < Q.length && t >= fNext) {
+      const e = Q[fIdx++];
+      e.classList.add('on');
+      if (e.dataset.bg) setBgScene(e.dataset.bg);
+      if (e.classList.contains('ft')) {
+        finalPanel.querySelector('.ft.now')?.classList.remove('now');
+        e.classList.add('now');
+      }
+      if (e.classList.contains('ft-name')) {
+        sparkBell();
+        spawnMeteor();
+        burst(innerWidth * 0.5, innerHeight * 0.34, 24, ['#ffd970', '#fff8eb', '#f2a6b3'], 1.3);
+      }
+      fNext = t + (
+        e.classList.contains('ft') ? 1160 :
+        e.classList.contains('fgap') ? 480 :
+        e.classList.contains('ft-name') ? 1500 :
+        e.classList.contains('mem-pol') ? 1050 :
+        e.classList.contains('stk-box') ? 960 : 880
+      );
+      if (fIdx === Q.length) {
+        endRow.classList.add('on');
+        burst(innerWidth * 0.24, innerHeight * 0.42, 18, ['#ffd970', '#fff8eb', '#f2a6b3'], 1.2);
+        burst(innerWidth * 0.76, innerHeight * 0.42, 18, ['#ffd970', '#fff8eb', '#8ed8ff'], 1.2);
+      }
+    }
+    const curE = Q[Math.max(fIdx - 1, 0)];
+    const goal = Math.max(0, finalRoll.scrollTop + curE.getBoundingClientRect().bottom - innerHeight * 0.78);
+    if (fDown || t < fHold) fY = finalRoll.scrollTop;
+    else {
+      fY += (goal - fY) * dt * 0.00175;
+      finalRoll.scrollTop = fY;
+    }
+    finalRaf = requestAnimationFrame(finalTick);
+  };
+
+  const stopFinal = () => {
+    finalActive = false; finalPaused = false;
+    clearInterval(finalIv); finalIv = null;
+    clearInterval(musicIv); musicIv = null;
+    clearInterval(finalGrainIv); finalGrainIv = null;
+    clearInterval(sayTimer); cancelAnimationFrame(finalRaf);
+    if (finalGlowAnim) { try { finalGlowAnim.cancel(); } catch (e) {} finalGlowAnim = null; }
+    finalOscs.forEach((o) => { try { o.stop(); } catch (e) {} });
+    finalOscs = []; finalGain = null; finalLP = null;
+    $('finalControls').classList.remove('on');
+    $('finalPauseTag').classList.remove('on');
+  };
+
+  const resetFinalUI = () => {
+    stopFinal();
+    finalStart.classList.remove('off');
+    Object.values(bgEls).forEach((el) => el.classList.remove('on'));
+    finalRoll.classList.remove('on');
+    finalRoll.scrollTop = 0;
+    finalGlow.style.opacity = '0'; finalGlow.style.visibility = 'visible';
+    finalLine.textContent = '';
+    $('finalPlayBtn').textContent = '❚❚';
+    $('finalProgFill').style.width = '0%';
+    Q.forEach((e) => e.classList.remove('on', 'now'));
+    endRow.classList.remove('on');
+    fIdx = 0; fNext = 0; fY = 0; fHold = 0;
+  };
+
+  const startFinal = () => {
+    const ctx = ensureAC();
+    finalActive = true; finalPaused = false;
+    finalStart.classList.add('off');
+    $('finalControls').classList.add('on');
+    $('finalPlayBtn').textContent = '❚❚';
+
+    if (ctx) {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      const mg = ctx.createGain(); finalBaseVol = 0.28;
+      mg.gain.setValueAtTime(0.001, ctx.currentTime);
+      if (!muted) {
+        mg.gain.linearRampToValueAtTime(0.28 * userVolMul, ctx.currentTime + 3.4);
+        mg.gain.setValueAtTime(0.28 * userVolMul, ctx.currentTime + 15.2);
+        mg.gain.linearRampToValueAtTime(0.65 * userVolMul, ctx.currentTime + 17.0);
+      }
+      lp.frequency.setValueAtTime(420, ctx.currentTime + 15.2);
+      lp.frequency.exponentialRampToValueAtTime(16000, ctx.currentTime + 17.2);
+      lp.connect(mg).connect(ctx.destination);
+      finalLP = lp; finalGain = mg; finalT0 = ctx.currentTime;
+
+      let step = 0;
+      const playChord = (notes) => {
+        if (!finalActive || finalPaused || !finalLP) return;
+        const now = ctx.currentTime;
+        notes.forEach((f) => {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.088, now + 0.85);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+          o.connect(g).connect(finalLP); o.start(now); o.stop(now + 3.7);
+          finalOscs.push(o);
+        });
+        if (finalOscs.length > 32) finalOscs.splice(0, finalOscs.length - 32);
+      };
+      const playBell = (f) => {
+        if (!finalActive || finalPaused || !finalLP || !f) return;
+        const now = ctx.currentTime;
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.13, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.38);
+        o.connect(g).connect(finalLP); o.start(now); o.stop(now + 1.42);
+      };
+      playChord(FINAL_CHORDS[0]);
+      musicIv = setInterval(() => {
+        if (!finalActive || finalPaused || document.hidden) return;
+        if (step % 4 === 0) playChord(FINAL_CHORDS[(step / 4) % FINAL_CHORDS.length]);
+        playBell(FINAL_MEL[step % FINAL_MEL.length]);
+        step++;
+      }, 900);
+    } else {
+      finalT0 = performance.now() / 1000;
+    }
+
+    if (!reducedMotion) {
+      ensureGrainFrames();
+      finalGrainIv = setInterval(() => {
+        if (document.hidden || finalPaused) return;
+        grainCtx.putImageData(finalGrainFrames[finalGrainIdx++ % finalGrainFrames.length], 0, 0);
+      }, 110);
+    }
+
+    finalGlow.style.visibility = 'visible';
+    finalGlowAnim = finalGlow.animate(
+      [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 0.78, transform: 'scale(1)', offset: 0.85 }, { opacity: 1, transform: 'scale(3)' }],
+      { duration: 16800, fill: 'forwards' }
+    );
+
+    finalQueue = [
+      [2.1, () => sayFinal('Okay…')],
+      [5.2, () => sayFinal('Priyanka, stay a second…')],
+      [9.6, () => sayFinal('here’s a quiet little note for 2027.')],
+      [15.4, () => { sayFinal(''); finalGlow.style.visibility = 'hidden'; }],
+      [16.3, () => {
+        setBgScene('pure');
+        finalRoll.classList.add('on');
+        fLast = performance.now(); fNext = fLast;
+        finalRaf = requestAnimationFrame(finalTick);
+      }],
+    ];
+
+    finalIv = setInterval(() => {
+      if (!finalActive || finalPaused) return;
+      const elapsed = ac ? Math.max(0, ac.currentTime - finalT0) : Math.max(0, performance.now() / 1000 - finalT0);
+      if (elapsed >= 17.0) finalBaseVol = 0.65;
+      $('finalProgFill').style.width = clamp((elapsed / 108) * 100, 0, 100) + '%';
+      while (finalQueue.length && elapsed >= finalQueue[0][0]) finalQueue.shift()[1]();
+    }, 120);
+  };
+
+  $('finalGo').addEventListener('click', startFinal);
+  $('finalReplay').addEventListener('click', () => { resetFinalUI(); startFinal(); });
+  $('openGallery').addEventListener('click', () => openLightbox(0));
+  $('finalCheer').addEventListener('click', () => {
+    sparkBell();
+    burst(innerWidth * 0.25, innerHeight * 0.5, 20, ['#ffd970', '#fff8eb', '#f2a6b3'], 1.25);
+    burst(innerWidth * 0.75, innerHeight * 0.5, 20, ['#ffd970', '#fff8eb', '#8ed8ff'], 1.25);
+    for (let i = 0; i < 6; i++) setTimeout(() => spawnFloater(i % 2 ? '✨' : '🏮', 18 + Math.random() * 64), i * 100);
+  });
+  $('finalPlayBtn').addEventListener('click', () => setPaused(!finalPaused));
+  $('finalVol').addEventListener('input', (e) => {
+    userVolMul = clamp(parseFloat(e.target.value) || 0, 0, 1);
+    if (muted && userVolMul > 0) muted = false;
+    syncMute();
+  });
+  $('finalHeartBtn').addEventListener('click', () => {
+    chime();
+    for (let i = 0; i < 4; i++) setTimeout(() => spawnFloater(i % 2 ? '✨' : '💛', 28 + Math.random() * 44), i * 110);
+  });
+
+  addEventListener('keydown', (e) => {
+    if (lbModal.classList.contains('open')) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') openLightbox(lbIdx - 1);
+      else if (e.key === 'ArrowRight') openLightbox(lbIdx + 1);
+      return;
+    }
+    if (e.key === ' ' && finalActive && !e.target.closest('button, input')) {
+      e.preventDefault();
+      setPaused(!finalPaused);
+    }
+  });
+
+  initSky();
+  animLoop();
+})();
+</script>
+</body>
+</html>
