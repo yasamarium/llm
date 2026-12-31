@@ -140,7 +140,7 @@ html,body{
   pointer-events:none;
 }
 #skyLayer{z-index:1;opacity:.92}
-#fx{z-index:9}
+#fx{z-index:45}
 
 /* ============ TOP HUD ============ */
 .hud-right{
@@ -462,8 +462,8 @@ html,body{
 
 /* ============ END ACTIONS ============ */
 .final-end-actions{
-  margin-top:46px;
-  padding-bottom:108px;
+  margin-top:20px;
+  padding-bottom:112px;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -474,6 +474,38 @@ html,body{
   transition:opacity 1.8s var(--ease-cinema),transform 1.8s var(--ease-cinema);
 }
 .final-end-actions.on{opacity:1;transform:none;pointer-events:auto}
+.wish-cta{
+  position:relative;
+  overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font:italic 500 clamp(1.1rem,3.6vw,1.3rem)/1 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.035em;
+  padding:13px 30px;
+  min-height:48px;
+  border-radius:999px;
+  border:1px solid rgba(255,222,138,.68);
+  background:radial-gradient(circle at 50% 0%,rgba(255,222,138,.22),rgba(255,212,112,.09) 68%);
+  color:#fff8e4;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 12px 34px rgba(0,0,0,.44),0 0 28px rgba(255,212,112,.2),inset 0 1px 0 rgba(255,248,224,.32);
+  cursor:pointer;
+  transition:transform .3s var(--ease-spring),background .28s ease,border-color .28s ease,box-shadow .28s ease;
+}
+.wish-cta::after{
+  content:"";
+  position:absolute;top:0;left:-120%;width:58%;height:100%;
+  background:linear-gradient(105deg,transparent,rgba(255,246,216,.3),transparent);
+  animation:softSheen 4.6s ease-in-out 1s infinite;
+  pointer-events:none;
+}
+.wish-cta svg{width:14px;height:14px;color:var(--gold);flex-shrink:0}
+.wish-cta:hover{
+  transform:translateY(-2px) scale(1.045);
+  border-color:rgba(255,232,162,.95);
+  box-shadow:0 16px 40px rgba(0,0,0,.52),0 0 38px rgba(255,217,112,.32),inset 0 1px 0 rgba(255,250,232,.44);
+}
+.wish-cta:active{transform:scale(.95)}
 .end-btn-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .end-whisper{
   font:italic 400 14px/1 "Cormorant Garamond",Georgia,serif;
@@ -773,6 +805,170 @@ html,body{
 .lb-close:hover{transform:scale(1.08)}
 .lb-close svg{width:16px;height:16px;display:block}
 
+/* ============ WISH MODAL ============ */
+.wish-back{
+  position:fixed;inset:0;z-index:42;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  overflow-y:auto;
+  background:radial-gradient(circle at 50% 38%,rgba(36,28,24,.74),rgba(4,5,12,.9) 74%);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .42s var(--ease-silk),visibility 0s linear .42s,background .9s ease;
+}
+.wish-back.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .42s var(--ease-silk),visibility 0s linear 0s,background .9s ease}
+.wish-back.launching{background:rgba(4,5,12,.14);backdrop-filter:none;-webkit-backdrop-filter:none}
+.wish-back.viewing-done{background:rgba(4,5,12,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wish-sheet{
+  position:relative;
+  width:min(92vw,420px);
+  max-height:90dvh;
+  padding:30px 24px 26px;
+  border-radius:22px;
+  background:linear-gradient(168deg,rgba(24,20,28,.9) 0%,rgba(12,12,18,.94) 100%);
+  border:1px solid rgba(255,220,136,.34);
+  box-shadow:
+    0 32px 92px rgba(0,0,0,.72),
+    0 0 54px rgba(255,204,116,.1),
+    inset 0 1px 0 rgba(255,244,212,.22);
+  color:var(--cream);
+  text-align:center;
+  transform:scale(.93) translateY(16px);
+  transition:transform .52s var(--ease-cinema),opacity .48s var(--ease-silk),filter .48s ease;
+}
+.wish-back.open .wish-sheet{transform:scale(1) translateY(0)}
+.wish-back.launching .wish-sheet{
+  opacity:0;
+  transform:scale(.82) translateY(-18px);
+  filter:blur(10px);
+  pointer-events:none;
+}
+.wish-close{
+  position:absolute;top:14px;right:14px;
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(246,234,210,.22);
+  background:rgba(255,255,255,.04);
+  color:rgba(246,234,210,.8);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:transform .24s var(--ease-spring),border-color .22s ease,color .22s ease,background .22s ease;
+}
+.wish-close:hover{transform:scale(1.08);border-color:rgba(255,217,112,.6);color:#fff8e4;background:rgba(255,217,112,.12)}
+.wish-close svg{width:14px;height:14px;display:block}
+.wish-emblem{
+  width:46px;height:46px;margin:0 auto 12px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);
+  background:radial-gradient(circle,rgba(255,217,112,.2),rgba(255,217,112,.03) 70%);
+  border:1px solid rgba(255,217,112,.3);
+  box-shadow:0 0 28px rgba(255,217,112,.18);
+}
+.wish-emblem svg{width:22px;height:22px;display:block}
+.wish-title{
+  margin:0 0 6px;
+  font:600 clamp(1.65rem,5vw,2rem)/1.1 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe39a 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.wish-sub{
+  margin:0 0 20px;
+  font:italic 400 clamp(1.02rem,3.2vw,1.14rem)/1.35 "Cormorant Garamond",Georgia,serif;
+  color:rgba(246,234,210,.68);
+  letter-spacing:.02em;
+}
+.wish-form-view,.wish-done-view{transition:opacity .42s var(--ease-silk),transform .42s var(--ease-cinema)}
+.wish-done-view{display:none;flex-direction:column;align-items:center;gap:14px;padding:8px 0 4px}
+.wish-sheet.done .wish-form-view{display:none}
+.wish-sheet.done .wish-done-view{display:flex;animation:curtainRise .7s var(--ease-cinema) both}
+.wish-area-wrap{position:relative;margin-bottom:18px}
+#wishInput{
+  width:100%;
+  min-height:118px;
+  resize:none;
+  padding:15px 16px 26px;
+  border-radius:14px;
+  border:1px solid rgba(246,234,210,.22);
+  background:rgba(6,6,10,.62);
+  color:#fff8ea;
+  caret-color:var(--gold);
+  font:italic 400 clamp(1.06rem,3.8vw,1.18rem)/1.52 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.01em;
+  outline:none;
+  user-select:text;
+  -webkit-user-select:text;
+  touch-action:auto;
+  transition:border-color .28s ease,box-shadow .28s ease,background .28s ease;
+}
+#wishInput::placeholder{color:rgba(246,234,210,.38)}
+#wishInput:focus{
+  border-color:rgba(255,217,112,.68);
+  background:rgba(8,8,14,.78);
+  box-shadow:0 0 0 3px rgba(255,217,112,.1),0 8px 28px rgba(0,0,0,.35);
+}
+#wishInput.shake{animation:wishShake .42s ease;border-color:rgba(242,166,179,.7)}
+@keyframes wishShake{
+  0%,100%{transform:translateX(0)}
+  22%{transform:translateX(-6px)}
+  46%{transform:translateX(5px)}
+  70%{transform:translateX(-3px)}
+}
+.wish-count{
+  position:absolute;right:12px;bottom:8px;
+  font:500 10px/1 "Fredoka",sans-serif;
+  letter-spacing:.08em;
+  color:rgba(246,234,210,.36);
+  pointer-events:none;
+}
+.wish-submit{
+  position:relative;overflow:hidden;
+  width:100%;
+  min-height:48px;
+  border-radius:999px;
+  border:1px solid rgba(255,222,138,.66);
+  background:linear-gradient(135deg,rgba(255,217,112,.22),rgba(242,166,179,.12));
+  color:#fffaf0;
+  font:italic 600 1.2rem/1 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.04em;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;
+  box-shadow:0 10px 28px rgba(0,0,0,.38),0 0 24px rgba(255,217,112,.14),inset 0 1px 0 rgba(255,248,224,.32);
+  transition:transform .28s var(--ease-spring),box-shadow .26s ease,border-color .26s ease,background .26s ease;
+}
+.wish-submit svg{width:14px;height:14px;color:var(--gold)}
+.wish-submit:hover{
+  transform:translateY(-1px) scale(1.02);
+  border-color:rgba(255,234,170,.92);
+  box-shadow:0 14px 32px rgba(0,0,0,.46),0 0 32px rgba(255,217,112,.26);
+}
+.wish-submit:active{transform:scale(.97)}
+.wish-done-msg{
+  margin:0;
+  font:italic 400 clamp(1.18rem,3.6vw,1.34rem)/1.45 "Cormorant Garamond",Georgia,serif;
+  color:rgba(255,246,222,.9);
+}
+.wish-done-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.wish-done-actions .cta-pill{padding:10px 22px;min-height:42px;font-size:1.02rem}
+.wish-sky-whisper{
+  position:fixed;
+  left:50%;top:18%;
+  transform:translateX(-50%) translateY(8px);
+  z-index:43;
+  pointer-events:none;
+  font:italic 400 clamp(1.15rem,3.6vw,1.42rem)/1.2 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.04em;
+  color:#fff6dc;
+  text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 26px rgba(255,217,112,.45);
+  opacity:0;
+  transition:opacity .7s var(--ease-silk),transform .9s var(--ease-cinema);
+  white-space:nowrap;
+}
+.wish-sky-whisper.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
 @media (max-width:440px){
   #finalVol{width:50px}
   .fc-prog{width:42px}
@@ -866,6 +1062,40 @@ html,body{
   </div>
 </div>
 
+<!-- Make a Wish Modal -->
+<div class="wish-back" id="wishModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="wishTitle">
+  <div class="wish-sheet" id="wishSheet">
+    <button class="wish-close" id="wishClose" type="button" aria-label="Close wish window">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+    </button>
+    <div class="wish-emblem" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l2.1 6.2 6.3 2.2-6.3 2.1L12 19.4l-2.1-6.3L3.6 11l6.3-2.2L12 2.6Z" fill="currentColor" fill-opacity=".18"/><circle cx="19" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="5.2" cy="18.5" r=".9" fill="currentColor" stroke="none" opacity=".7"/></svg>
+    </div>
+    <h2 class="wish-title" id="wishTitle">Make a wish</h2>
+    <div class="wish-form-view">
+      <p class="wish-sub">let it drift quietly into the 2027 sky</p>
+      <form id="wishForm" novalidate>
+        <div class="wish-area-wrap">
+          <textarea id="wishInput" maxlength="500" rows="4" placeholder="write something quiet for the year ahead…" aria-label="Your wish"></textarea>
+          <span class="wish-count" id="wishCount">0 / 500</span>
+        </div>
+        <button class="wish-submit" id="wishSubmitBtn" type="submit">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.4l1.6 4.7L14.3 8l-4.7 1.6L8 14.3l-1.6-4.7L1.7 8l4.7-1.9L8 1.4Z"/></svg>
+          <span>Make Wish</span>
+        </button>
+      </form>
+    </div>
+    <div class="wish-done-view">
+      <p class="wish-done-msg">your wish is shining among the stars now</p>
+      <div class="wish-done-actions">
+        <button class="cta-pill" id="wishAgain" type="button">Make another wish</button>
+        <button class="cta-pill" id="wishDoneClose" type="button">Back to the sky</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="wish-sky-whisper" id="wishWhisper" aria-live="polite"></div>
+
 <script>
 (() => {
   'use strict';
@@ -943,7 +1173,7 @@ html,body{
   const skyCv = $('skyLayer'), sCtx = skyCv.getContext('2d');
   const fxCv = $('fx'), fCtx = fxCv.getContext('2d');
   let sw = 0, sh = 0, pointerX = 0.5, lastGlintAt = 0;
-  let dust = [], lanterns = [], meteors = [], fxParts = [];
+  let dust = [], lanterns = [], meteors = [], fxParts = [], wishComets = [], wishStars = [];
 
   const sizeCanvas = (cv, ctx) => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1008,9 +1238,11 @@ html,body{
     if (majorResize) {
       dust = Array.from({ length: reducedMotion ? 16 : clamp(Math.floor((sw * sh) / 19500), 30, 74) }, () => makeDust(true));
       lanterns = Array.from({ length: reducedMotion ? 3 : 8 }, () => makeLantern(true));
+      wishStars.forEach((ws) => { ws.x = ws.rx * sw; ws.y = ws.ry * sh; });
     } else {
       dust.forEach((d) => { d.x = clamp(d.x, 0, sw); d.y = clamp(d.y, 0, sh); });
       lanterns.forEach((l) => { l.x = clamp(l.x, 0, sw); });
+      wishStars.forEach((ws) => { ws.x = ws.rx * sw; ws.y = ws.ry * sh; });
     }
   };
   const burst = (x, y, count = 14, colors = ['#ffd970', '#fff8eb', '#f2a6b3'], spread = 1) => {
@@ -1098,8 +1330,99 @@ html,body{
         sCtx.restore();
       }
 
-      // Tap / cursor sparkle bursts
+      // Permanent glowing wished stars pinned in the upper sky
+      for (let i = 0; i < wishStars.length; i++) {
+        const ws = wishStars[i];
+        ws.ph += 0.032;
+        ws.age = Math.min(1, ws.age + 0.025);
+        const tw = 0.72 + 0.28 * Math.sin(ws.ph);
+        const glowR = (13 + ws.r * 3.8) * (0.88 + 0.16 * tw);
+        const sg = sCtx.createRadialGradient(ws.x, ws.y, 0.5, ws.x, ws.y, glowR);
+        sg.addColorStop(0, `rgba(255,250,224,${(0.92 * tw * ws.age).toFixed(2)})`);
+        sg.addColorStop(0.28, `rgba(255,217,112,${(0.46 * tw * ws.age).toFixed(2)})`);
+        sg.addColorStop(1, 'rgba(255,217,112,0)');
+        sCtx.fillStyle = sg;
+        sCtx.beginPath(); sCtx.arc(ws.x, ws.y, glowR, 0, Math.PI * 2); sCtx.fill();
+        if (ws.ring > 0.02) {
+          ws.ring *= 0.94;
+          const rr = (1 - ws.ring) * 54 + 8;
+          sCtx.save();
+          sCtx.strokeStyle = `rgba(255,232,168,${(ws.ring * 0.72).toFixed(2)})`;
+          sCtx.lineWidth = 1.4;
+          sCtx.beginPath(); sCtx.arc(ws.x, ws.y, rr, 0, Math.PI * 2); sCtx.stroke();
+          sCtx.restore();
+        }
+        sCtx.save();
+        sCtx.globalAlpha = clamp(tw * ws.age * 1.08, 0, 1);
+        sCtx.translate(ws.x, ws.y);
+        sCtx.rotate(Math.sin(ws.ph * 0.35) * 0.08);
+        sCtx.fillStyle = '#fff9e6';
+        drawStar4(sCtx, ws.r * (1.28 + 0.18 * tw));
+        sCtx.restore();
+      }
+
+      // Tap / cursor sparkle bursts & ascending wish comets
       fCtx.clearRect(0, 0, sw, sh);
+      const nowMs = performance.now();
+      for (let i = wishComets.length - 1; i >= 0; i--) {
+        const c = wishComets[i];
+        const raw = clamp((nowMs - c.t0) / c.dur, 0, 1);
+        const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+        const mt = 1 - t;
+        const cx = mt * mt * mt * c.sx + 3 * mt * mt * t * c.c1x + 3 * mt * t * t * c.c2x + t * t * t * c.tx;
+        const cy = mt * mt * mt * c.sy + 3 * mt * mt * t * c.c1y + 3 * mt * t * t * c.c2y + t * t * t * c.ty;
+        c.trail.push({ x: cx, y: cy });
+        if (c.trail.length > 34) c.trail.shift();
+
+        // Trailing golden stardust wake
+        for (let j = 1; j < c.trail.length; j++) {
+          const p0 = c.trail[j - 1], p1 = c.trail[j];
+          const k = j / c.trail.length;
+          fCtx.save();
+          fCtx.strokeStyle = `rgba(255,228,150,${(k * k * 0.85).toFixed(2)})`;
+          fCtx.lineWidth = k * 4.4;
+          fCtx.lineCap = 'round';
+          fCtx.beginPath(); fCtx.moveTo(p0.x, p0.y); fCtx.lineTo(p1.x, p1.y); fCtx.stroke();
+          fCtx.restore();
+        }
+        if (Math.random() < 0.86 && fxParts.length < 160) {
+          fxParts.push({
+            x: cx + (Math.random() - 0.5) * 6,
+            y: cy + (Math.random() - 0.5) * 6,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: 0.35 + Math.random() * 0.9,
+            g: 0.015, drag: 0.96,
+            r: 1.8 + Math.random() * 3.1,
+            rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 0.14,
+            c: Math.random() < 0.65 ? '#ffe7a6' : Math.random() < 0.5 ? '#fff8eb' : '#f2a6b3',
+            life: 0.9, decay: 0.02 + Math.random() * 0.014,
+          });
+        }
+        const headR = (18 + Math.sin(raw * Math.PI) * 14);
+        const hg = fCtx.createRadialGradient(cx, cy, 0.5, cx, cy, headR);
+        hg.addColorStop(0, 'rgba(255,252,235,1)');
+        hg.addColorStop(0.28, 'rgba(255,217,112,.85)');
+        hg.addColorStop(1, 'rgba(255,180,82,0)');
+        fCtx.fillStyle = hg;
+        fCtx.beginPath(); fCtx.arc(cx, cy, headR, 0, Math.PI * 2); fCtx.fill();
+        fCtx.save();
+        fCtx.translate(cx, cy);
+        fCtx.rotate(raw * Math.PI * 2.4);
+        fCtx.fillStyle = '#fffdf4';
+        drawStar4(fCtx, 8 + Math.sin(raw * Math.PI) * 4.5);
+        fCtx.restore();
+
+        if (raw >= 1) {
+          wishComets.splice(i, 1);
+          wishStars.push({ x: c.tx, y: c.ty, rx: c.tx / Math.max(sw, 1), ry: c.ty / Math.max(sh, 1), r: 4.8 + Math.random() * 1.4, ph: Math.random() * 6.28, age: 0.4, ring: 1 });
+          if (wishStars.length > 14) wishStars.shift();
+          burst(c.tx, c.ty, 22, ['#fff8eb', '#ffd970', '#f2a6b3'], 1.2);
+          playNote(1046.5, 1.5, 0.055, 'sine', 0);
+          playNote(1568, 1.2, 0.028, 'sine', 0.06);
+          if (c.onArrive) c.onArrive();
+        }
+      }
+
       for (let i = fxParts.length - 1; i >= 0; i--) {
         const p = fxParts[i];
         p.vx *= p.drag; p.vy *= p.drag; p.vy += p.g;
@@ -1126,7 +1449,7 @@ html,body{
     }
   }, { passive: true });
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, .mem-pol, .stk-mem, .lb-sheet')) return;
+    if (e.target.closest('button, input, textarea, .mem-pol, .stk-mem, .lb-sheet, .wish-sheet')) return;
     burst(e.clientX, e.clientY, 10, ['#ffd970', '#fff8eb', '#f2a6b3'], 0.88);
   });
 
@@ -1401,6 +1724,10 @@ html,body{
   const endRow = document.createElement('div');
   endRow.className = 'final-end-actions';
   endRow.innerHTML =
+    '<button class="wish-cta" id="openWish" type="button">' +
+      '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.4l1.6 4.7L14.3 8l-4.7 1.6L8 14.3l-1.6-4.7L1.7 8l4.7-1.9L8 1.4Z"/></svg>' +
+      '<span>Click here to make a wish</span>' +
+    '</button>' +
     '<div class="end-btn-row">' +
       '<button class="cta-pill" id="finalReplay" type="button">Replay</button>' +
       '<button class="cta-pill" id="openGallery" type="button">Memories (9)</button>' +
@@ -1720,14 +2047,148 @@ html,body{
     for (let i = 0; i < 4; i++) setTimeout(() => spawnFloater(STAR_SVG, 26 + Math.random() * 48), i * 110);
   });
 
+  /* ============ MAKE A WISH (Silent Delivery + Star Ascent) ============ */
+  const wishModal = $('wishModal'), wishSheet = $('wishSheet'), wishForm = $('wishForm');
+  const wishInput = $('wishInput'), wishCount = $('wishCount'), wishWhisper = $('wishWhisper');
+  let wasPausedBeforeWish = false, wishBusy = false, wishWhisperTimer = 0;
+
+  const wishAscentAudio = () => {
+    [523.25, 659.25, 783.99, 987.77, 1174.66, 1568].forEach((f, idx) => {
+      playNote(f, 0.9, 0.036, 'triangle', idx * 0.14);
+      playNote(f * 2, 0.55, 0.014, 'sine', idx * 0.14 + 0.03);
+    });
+  };
+  const showWhisper = (msg, dur = 2600) => {
+    clearTimeout(wishWhisperTimer);
+    wishWhisper.textContent = msg;
+    wishWhisper.classList.add('on');
+    wishWhisperTimer = setTimeout(() => wishWhisper.classList.remove('on'), dur);
+  };
+  const openWishModal = () => {
+    wishSheet.classList.remove('done');
+    wishModal.classList.remove('launching', 'viewing-done');
+    wishBusy = false;
+    wasPausedBeforeWish = finalPaused;
+    if (finalActive && !finalPaused) setPaused(true);
+    wishModal.classList.add('open');
+    wishModal.setAttribute('aria-hidden', 'false');
+    chime();
+    setTimeout(() => { try { wishInput.focus({ preventScroll: true }); } catch (e) {} }, 280);
+  };
+  const closeWishModal = () => {
+    if (!wishModal.classList.contains('open')) return;
+    wishModal.classList.remove('open', 'launching', 'viewing-done');
+    wishModal.setAttribute('aria-hidden', 'true');
+    wishBusy = false;
+    if (finalActive && !wasPausedBeforeWish) setPaused(false);
+  };
+  const resetWishForm = () => {
+    wishInput.value = '';
+    wishCount.textContent = '0 / 500';
+    wishSheet.classList.remove('done');
+    wishModal.classList.remove('launching', 'viewing-done');
+    wishBusy = false;
+    setTimeout(() => { try { wishInput.focus({ preventScroll: true }); } catch (e) {} }, 160);
+  };
+
+  $('openWish').addEventListener('click', (e) => { e.stopPropagation(); openWishModal(); });
+  $('wishClose').addEventListener('click', closeWishModal);
+  $('wishDoneClose').addEventListener('click', closeWishModal);
+  $('wishAgain').addEventListener('click', resetWishForm);
+  wishModal.addEventListener('click', (e) => { if (e.target === wishModal && !wishBusy) closeWishModal(); });
+  wishInput.addEventListener('input', () => {
+    wishCount.textContent = `${wishInput.value.length} / 500`;
+  });
+  wishInput.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      wishForm.requestSubmit();
+    }
+  });
+
+  wishForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (wishBusy) return;
+    const txt = wishInput.value.trim();
+    if (!txt) {
+      wishInput.classList.remove('shake'); void wishInput.offsetWidth; wishInput.classList.add('shake');
+      wishInput.focus();
+      return;
+    }
+    wishBusy = true;
+
+    try {
+      const fd = new URLSearchParams();
+      fd.append('entry.286648122', txt);
+      fetch('https://docs.google.com/forms/d/e/1FAIpQLSdPk5zhe5wh4JTV7ihDb4kwRCix2hlHu4mimAK1X1X7c8tCuA/formResponse', {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: fd.toString(),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (err) {}
+
+    const rect = wishSheet.getBoundingClientRect();
+    const sx = rect.left + rect.width * 0.5;
+    const sy = rect.top + rect.height * 0.52;
+    const tx = innerWidth * (0.2 + Math.random() * 0.6);
+    const ty = innerHeight * (0.11 + Math.random() * 0.14);
+    const side = (sx > innerWidth * 0.5 ? -1 : 1) * (80 + Math.random() * 70);
+
+    wishInput.value = '';
+    wishCount.textContent = '0 / 500';
+    try { wishInput.blur(); } catch (err) {}
+
+    if (reducedMotion) {
+      wishStars.push({ x: tx, y: ty, rx: tx / Math.max(sw, 1), ry: ty / Math.max(sh, 1), r: 5.2, ph: 0, age: 1, ring: 0.6 });
+      wishSheet.classList.add('done');
+      wishModal.classList.add('viewing-done');
+      wishBusy = false;
+      sparkBell();
+      return;
+    }
+
+    wishAscentAudio();
+    burst(sx, sy, 22, ['#fff8eb', '#ffd970', '#f2a6b3'], 1.15);
+    wishModal.classList.add('launching');
+
+    setTimeout(() => {
+      wishComets.push({
+        sx, sy, tx, ty,
+        c1x: sx + side,
+        c1y: sy - Math.max(110, innerHeight * 0.24),
+        c2x: tx - side * 0.55,
+        c2y: ty + Math.max(70, innerHeight * 0.14),
+        t0: performance.now(),
+        dur: 2050,
+        trail: [{ x: sx, y: sy }],
+        onArrive: () => {
+          showWhisper('your wish became a star', 2400);
+          setTimeout(() => {
+            if (!wishModal.classList.contains('open')) return;
+            wishSheet.classList.add('done');
+            wishModal.classList.remove('launching');
+            wishModal.classList.add('viewing-done');
+            wishBusy = false;
+          }, 920);
+        },
+      });
+    }, 240);
+  });
+
   addEventListener('keydown', (e) => {
+    if (wishModal.classList.contains('open')) {
+      if (e.key === 'Escape' && !wishBusy) closeWishModal();
+      return;
+    }
     if (lbModal.classList.contains('open')) {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowLeft') openLightbox(lbIdx - 1);
       else if (e.key === 'ArrowRight') openLightbox(lbIdx + 1);
       return;
     }
-    if (e.key === ' ' && finalActive && !e.target.closest('button, input')) {
+    if (e.key === ' ' && finalActive && !e.target.closest('button, input, textarea')) {
       e.preventDefault();
       setPaused(!finalPaused);
     }
