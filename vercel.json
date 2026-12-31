@@ -49,6 +49,8 @@
     { "source": "/giftforjiwoo/", "destination": "/giftforjiwoo/index.html" },
     { "source": "/emi", "destination": "/emi/index.html" },
     { "source": "/emi/", "destination": "/emi/index.html" },
+    { "source": "/2027", "destination": "/2027/index.html" },
+    { "source": "/2027/", "destination": "/2027/index.html" },
     { "source": "/anyabot", "destination": "/anyabot.html" },
     { "source": "/anyabot/", "destination": "/anyabot.html" },
     { "source": "/d/:id*", "destination": "/api/upload?action=drive_view&id=:id*" },
